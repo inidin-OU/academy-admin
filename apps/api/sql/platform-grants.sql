@@ -1,3 +1,5 @@
+-- platform-grants: begin (made by `pnpm --filter @academy-admin/api core-grants` from the console's code,
+-- apps/api/src/core-grants.ts; test/database-rights.test.ts fails when the two part).
 do $$
 declare g record;
 begin
@@ -99,6 +101,7 @@ begin
     execute format('grant update (%s) on platform.%I to %I', (select string_agg(quote_ident(x), ', ') from unnest(g.cols) x), g.t, '{{core_role}}');
   end loop;
 end $$;
+-- platform-grants: end
 
 do $$
 declare

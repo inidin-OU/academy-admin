@@ -78,13 +78,12 @@ describe("deploy/release.json and the runtime of a release (deploy/update.sh)", 
 
 describe("the public copy's CI on GitHub (.github/workflows/ci.yml)", () => {
   const github = read(".github/workflows/ci.yml");
-  const ci = read(".gitea/workflows/ci.yml");
   const image = (wf: string) => wf.match(/pgvector\/pgvector:[^\s]+/)?.[0];
 
-  it("runs on GitHub only, in GitHub's syntax; Gitea keeps to .gitea/workflows", () => {
+  it("runs on GitHub only, with no private CI configuration", () => {
     expect(github).toMatch(/^\s+if: github\.server_url == 'https:\/\/github\.com'$/m);
     expect(github).not.toMatch(/uses: https:\/\//);
-    expect(existsSync(join(root, ".gitea/workflows/ci.yml"))).toBe(true);
+    expect(existsSync(join(root, ".gitea/workflows/ci.yml"))).toBe(false);
   });
 
   it("runs the project's checks on the same PostgreSQL image, and never deploys or uploads", () => {
@@ -97,12 +96,9 @@ describe("the public copy's CI on GitHub (.github/workflows/ci.yml)", () => {
       "pnpm test",
       "pnpm build",
     ]) {
-      expect(ci, step).toContain(step);
       expect(github, step).toContain(step);
     }
     expect(image(github)).toMatch(/-pg17@sha256:[0-9a-f]{64}$/);
-    // Gitea's CI takes it from versions.json (the versions bench), so a candidate run can try another.
-    expect(ci).toContain('"$(node scripts/versions-check.mjs --image postgres)"');
     expect(image(github)).toBe(JSON.parse(read("versions.json")).ci.postgres);
     expect(github).toContain("\npermissions:\n  contents: read\n");
     expect(github).not.toMatch(/secrets\.|upload\.mjs|packages: write/);

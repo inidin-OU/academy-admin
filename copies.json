@@ -44,7 +44,7 @@
     {
       "file": "apps/api/src/dev-keys.ts",
       "from": "apps/api/src/dev-keys.ts",
-      "sha256": "6c92c73ba601d6ba8eb616fafa2a103d8490ebb7a53c02ce6125d2987cfa0372"
+      "sha256": "506fb44eb703a24ea8827625654842a55dabc28a4fd02515b3e515c6be0e1e9f"
     },
     {
       "file": "apps/api/src/mascot-alt.ts",
@@ -164,7 +164,7 @@
     {
       "file": "deploy/academy-network",
       "from": "deploy/academy-network",
-      "sha256": "089574edc60bf3411bddf4578e49b5861a4590ffae1911b5d95916e3aad0a81a"
+      "sha256": "b7ce5dcfda3026efe43b1cdfdf21393845757af3f4192c163f151a9686f3f8e7"
     },
     {
       "file": "deploy/answers.sh",
@@ -174,7 +174,7 @@
     {
       "file": "deploy/data-dir.sh",
       "from": "deploy/data-dir.sh",
-      "sha256": "634909ed14d740163e8d3ca8c8cdaf7183586a6a8827a58eedc84795427a94c0"
+      "sha256": "dac0459f6ac52f839239644cfc7cd44f4ba1f4d50b51e1fe752e4fee22791d88"
     },
     {
       "file": "deploy/db/ask.sh",
@@ -224,7 +224,7 @@
     {
       "file": "docs/development-keys.md",
       "from": "docs/development-keys.md",
-      "sha256": "c66113814a67270e2886e58bd399ebf913b733d90a94d7a89b21dd24787c0c3d"
+      "sha256": "e8c7184a30e42d2d3301cfa4d0e5656819928d4821ad67b859e13d315ff05338"
     },
     {
       "file": "LICENSE",
@@ -345,6 +345,11 @@
       "file": "apps/api/test/lines-check.test.ts",
       "from": "apps/api/test/lines-check.test.ts",
       "sha256": "c3d01cc8efc534e1a59e4250c143469dbd72b5cd9a79a2f1d1310142ea479fb1"
+    },
+    {
+      "file": "deploy/data-dir-folders.sh",
+      "from": "deploy/data-dir-folders.sh",
+      "sha256": "233b78bda90be746584571c96f98fe0f8eaad9eab5f32b4e896260ea26a1a9f4"
     }
   ]
 }

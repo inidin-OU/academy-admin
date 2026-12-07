@@ -211,19 +211,17 @@ describe("add-ons for organisations", () => {
       expect(before.addons[0]).toMatchObject({
         key: "lab_node",
         kind: "recurring",
-        monthlyCents: 24900,
-        yearlyCents: 249000,
+        monthlyCents: 0,
+        yearlyCents: 0,
         onceCents: null,
         plans: ["business", "enterprise"],
         maxQuantity: 5,
-        costCents: 8700,
+        costCents: 0,
         published: false,
         currency: "eur",
       });
       // The portal's migration 0443 gave every plan its runs.
-      expect(before.plans.map((p: { quotas: { factoryRuns?: number } }) => p.quotas.factoryRuns)).toEqual([
-        2, 10, 50, 200,
-      ]);
+      expect(before.plans.map((p: { quotas: { factoryRuns?: number } }) => p.quotas.factoryRuns)).toEqual([0, 0, 0, 0]);
 
       // A price that doesn't apply to the kind is cleared; unknown effects are left out; plans in the portal's order.
       const saved = await admin.put("/api/pricing", {
@@ -279,7 +277,7 @@ describe("add-ons for organisations", () => {
         (await admin.put("/api/pricing", { addons: { factory_runs_25: { ...RUNS, onceCents: null } } })).json().error,
       ).toBe("addon_price_missing");
       expect(
-        (await admin.put("/api/pricing", { addons: { consulting_hour: { ...RUNS, onceCents: 0 } } })).json().error,
+        (await admin.put("/api/pricing", { addons: { consulting_hour: { ...RUNS, onceCents: -1 } } })).json().error,
       ).toBe("validation_failed");
       expect((await admin.put("/api/pricing", { addons: { free_lunch: RUNS } })).json().error).toBe(
         "validation_failed",

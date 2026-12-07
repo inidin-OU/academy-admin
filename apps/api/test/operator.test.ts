@@ -50,7 +50,7 @@ describe("the operator's data (the portal's platform_operator)", () => {
   it("starts with the portal's defaults and every open point of the contracts", async () => {
     const ops = await member(["operations"]);
     const view = (await ops.get("/api/operator")).json();
-    expect(view.operator).toMatchObject({ operationMode: "saas", productName: "Academy", companyName: null });
+    expect(view.operator).toMatchObject({ operationMode: "single", productName: "Academy", companyName: null });
     expect(view.openPoints).toEqual([
       "companyName",
       "address",

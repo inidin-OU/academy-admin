@@ -31,6 +31,8 @@ export default defineConfig({
     setupFiles: ["./test/zone-setup.ts"],
     env: {
       NODE_ENV: "test",
+      // Synthetic operator for calendar/DST cases; installations default to UTC.
+      COMPANY_TIME_ZONE: "Europe/Helsinki",
       TEST_SUPERUSER_URL: superuser.href,
       DATABASE_URL: consoleRole.href,
       CORE_DATABASE_URL: coreRole.href,

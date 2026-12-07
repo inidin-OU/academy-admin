@@ -55,6 +55,17 @@ do $$ begin
     execute format('alter default privileges for role %I in schema public grant usage, select on sequences to %I', '{{owner}}', '{{core_role}}');
   end if;
 end $$;
+-- core-grants: begin (made by `pnpm --filter @academy-admin/api core-grants` from the console's code,
+-- apps/api/src/core-grants.ts; test/core-grants.test.ts fails when the two part). Every right of
+-- {{core_role}} on the portal's tables goes, then only these come back, in one statement: a table the
+-- console doesn't name stays closed to it, also one the portal makes later (no default privileges).
+-- A table that isn't there yet (an older portal) is skipped. Where columns are named (a sign-in's
+-- secrets), those stay closed: the rights go to the other columns.
+-- {{core_role}} has no BYPASSRLS (portal ADR 0442): on a table with row-level security it sees rows
+-- only through its own policies, console_core_<right>, made here for exactly the rights granted
+-- (and dropped first, with any of an earlier run): reading every organisation's rows (the
+-- platform's view) unless the fourth column narrows it (the platform's support queue), writing only
+-- where the fifth says (the platform's own rows, its own academy, its queue). A table with row-level security that isn't named has none: closed, also a new one.
 do $$ begin
   if exists (select from pg_roles where rolname = '{{owner}}') then
     execute format('alter default privileges for role %I in schema public revoke all on tables from %I', '{{owner}}', '{{core_role}}');
@@ -310,6 +321,8 @@ begin
       end if;
     end loop;
   end loop;
+  -- The portal's figures-only functions (its migration 0486): for the core role alone, also where
+  -- PUBLIC still had them (a schema restored without its privileges). Without them yet: skipped.
   foreach r in array array['console_active_learners(uuid[], timestamptz, timestamptz)', 'console_media_bytes(uuid[])', 'console_learning_totals()', 'console_learning_weeks()', 'console_lab_old_own_projects()', 'console_account_has_password(uuid)', 'console_account_has_second_step(uuid)', 'console_course_orders()', 'console_live_sessions()', 'console_organisation_signups()'] loop
     if to_regprocedure('public.' || r) is not null then
       execute format('revoke all on function public.%s from public', r);
@@ -317,6 +330,7 @@ begin
     end if;
   end loop;
 end $$;
+-- core-grants: end
 do $$ begin
   if to_regclass('public.platform_jobs') is not null then
     revoke update, delete, truncate on public.platform_jobs from "{{core_role}}", "{{role}}";

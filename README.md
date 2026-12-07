@@ -1,5 +1,9 @@
 <h1 align="center">Academy admin console</h1>
 
+Developed by **inidin OÜ**. [About inidin](https://www.i3-innovation.com/en) · [Academy project](https://www.inidin.academy) · [Source repositories](https://github.com/inidin-OU).
+
+These links identify the project and its creators. Each self-hosted installation uses its own operator details, domains, infrastructure, provider accounts and credentials. Starting prices and budgets are zero; configure your own values before publishing offers.
+
 <p align="center">
   <strong>The control room of an Academy installation.</strong><br>
   Operation, support, courses, AI, finance and the team, behind its own sign-in, apart from the learning platform.

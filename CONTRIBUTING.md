@@ -35,10 +35,10 @@ must keep it one:
 
 - **No code from the portal, and no calls to its API.** If the console needs something the portal
   does, it inserts a platform job, and the portal carries it out (the portal's
-  [docs/platform-jobs.md](https://github.com/example-org/academy-portal/blob/main/docs/platform-jobs.md)).
+  [docs/platform-jobs.md](https://github.com/inidin-OU/academy-portal/blob/main/docs/platform-jobs.md)).
   A duplicated helper is fine. A shared package is not.
 - **Only the portal tables the console is allowed to use.** The portal's
-  [docs/database-consumers.md](https://github.com/example-org/academy-portal/blob/main/docs/database-consumers.md)
+  [docs/database-consumers.md](https://github.com/inidin-OU/academy-portal/blob/main/docs/database-consumers.md)
   lists them. A new one needs a change on both sides.
 - **The console's own data stays in the schema `admin`**, changed only by new migrations in
   `apps/api/migrations/`. Never edit a migration that has been merged. Each new migration says in

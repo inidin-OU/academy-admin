@@ -13,8 +13,8 @@
 | [Security](../SECURITY.md) | Everyone: how to report a vulnerability |
 
 The contracts the console shares with the portal are described in the portal's repository:
-[platform jobs](https://github.com/example-org/academy-portal/blob/main/docs/platform-jobs.md)
-and [database consumers](https://github.com/example-org/academy-portal/blob/main/docs/database-consumers.md).
+[platform jobs](https://github.com/inidin-OU/academy-portal/blob/main/docs/platform-jobs.md)
+and [database consumers](https://github.com/inidin-OU/academy-portal/blob/main/docs/database-consumers.md).
 The decisions behind the split are the portal's
 ADR 0261
 and ADR 0264.

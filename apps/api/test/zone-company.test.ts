@@ -14,8 +14,8 @@ import { companyDay, companyMonth, documentDay, issueStamp } from "../src/time/c
 import { connect } from "./db.js";
 import { atInstant } from "./time.js";
 
-// What the company behind the platform issues counts in its zone, UTC (the portal's ADR 0535, stage 3,
-// bundle Z5), in the console as in the portal. Every instant is written out in UTC. UTC is +02:00 in winter, one
+// What the company behind the platform issues counts in its zone, Europe/Helsinki (the portal's ADR 0535, stage 3,
+// bundle Z5), in the console as in the portal. Every instant is written out in UTC. Helsinki is +02:00 in winter, one
 // hour ahead of Paris: its year begins at 22:00Z on 31 December, Paris's at 23:00Z.
 
 const config = loadConfig();
@@ -56,19 +56,19 @@ const sale = (s: { tenantId: string; orderId: string }, at: string, commission: 
     values (${s.tenantId}, ${s.orderId}, 'sale', ${`z5:${s.orderId}:${at}`}, ${commission * 10}, ${commission}, ${commission * 9}, 'eur', ${new Date(at)})`;
 
 describe("the company's calendar in the console", () => {
-  it("dates and numbers a document from one instant in UTC", async () => {
+  it("dates and numbers a document from one instant in Helsinki", async () => {
     await atInstant("2026-12-31T22:30:00Z", () => {
       expect(companyDay()).toBe("2027-01-01");
       expect(issueStamp().year).toBe(2027);
       expect(defaultReportYear()).toBe(2026);
     });
-    expect(issueStamp("UTC", new Date("2026-12-31T21:59:59Z")).year).toBe(2026);
+    expect(issueStamp("Europe/Helsinki", new Date("2026-12-31T21:59:59Z")).year).toBe(2026);
     expect(documentDay("UTC", new Date("2026-12-31T23:30:00Z"))).toBe("2026-12-31");
-    expect(documentDay("UTC", new Date("2026-12-31T23:30:00Z"))).toBe("2027-01-01 (UTC)");
+    expect(documentDay("Europe/Helsinki", new Date("2026-12-31T23:30:00Z"))).toBe("2027-01-01 (Europe/Helsinki)");
   });
 
-  it("counts the DSA's six months in UTC", () => {
-    // 22:30Z on 31 January is 1 February in UTC: August to January count.
+  it("counts the DSA's six months in Helsinki", () => {
+    // 22:30Z on 31 January is 1 February in Helsinki: August to January count.
     expect(lastSixMonths(new Date("2027-01-31T22:30:00Z"))).toEqual([
       "2026-08-01",
       "2026-09-01",
@@ -79,7 +79,7 @@ describe("the company's calendar in the console", () => {
     ]);
   });
 
-  it("opens a month at its end in UTC (F2), bounded by the invoices of its neighbours", () => {
+  it("opens a month at its end in Helsinki (F2), bounded by the invoices of its neighbours", () => {
     expect(commissionIssuable("2026-12", new Date("2026-12-31T21:59:59.999Z"))).toBe(false);
     expect(commissionIssuable("2026-12", new Date("2026-12-31T22:00:00Z"))).toBe(true);
     const parisNovember = { start: new Date("2026-10-31T23:00:00Z"), next: new Date("2026-11-30T23:00:00Z") };
@@ -93,7 +93,7 @@ describe("the company's calendar in the console", () => {
 describe("a commission invoice the console issues", () => {
   it("sums the hour after a Paris month once and keeps its period, zone and year", async () => {
     const s = await agency();
-    await sale(s, "2026-11-30T22:30:00Z", 10); // 23:30 Paris (November), 00:30 UTC (December)
+    await sale(s, "2026-11-30T22:30:00Z", 10); // 23:30 Paris (November), 00:30 Helsinki (December)
     await sale(s, "2026-12-10T10:00:00Z", 1000);
     // November as the portal issued it before Z5, in a Paris session: the migration's trigger keeps that period.
     await sql.begin(async (tx) => {
@@ -110,7 +110,7 @@ describe("a commission invoice the console issues", () => {
       { grossCents: number; number: string; timeZone: string; periodStart: Date; periodEnd: Date }[]
     >`
       select gross_cents, number, time_zone, period_start, period_end from marketplace_commission_invoices where id = ${issued!.id}`;
-    expect(row).toMatchObject({ grossCents: 1000, timeZone: "UTC" });
+    expect(row).toMatchObject({ grossCents: 1000, timeZone: "Europe/Helsinki" });
     expect(row!.number).toMatch(/^COM-2027-\d{5}$/);
     expect([iso(row!.periodStart), iso(row!.periodEnd)]).toEqual([
       "2026-11-30T23:00:00.000Z",
@@ -133,7 +133,7 @@ describe("a sale reported after its month's invoice (the portal's ADR 0552)", ()
     expect(await atInstant("2026-12-31T22:20:00Z", () => issueCommissionCorrection(sql, s.tenantId, "2026-12"))).toBe(
       null,
     );
-    await sale(s, "2026-12-31T21:00:00Z", 30); // 23:00 on New Year's Eve in UTC, reported at 00:30
+    await sale(s, "2026-12-31T21:00:00Z", 30); // 23:00 on New Year's Eve in Helsinki, reported at 00:30
     const [a, b] = await atInstant("2026-12-31T22:30:00Z", () =>
       Promise.all([
         issueCommissionCorrection(sql, s.tenantId, "2026-12"),
