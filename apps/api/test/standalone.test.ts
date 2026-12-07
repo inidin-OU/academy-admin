@@ -127,7 +127,7 @@ async function admin() {
 }
 
 describe("the console without a portal", () => {
-  it("finds no portal and has the operator's tables in its own schema, with the beta mode on", async () => {
+  it("finds no portal and has the operator's tables in its own schema, with beta mode off until configured", async () => {
     expect(await portalState(db.core, config.coreSchemaMin)).toBe("missing");
     const [t] = await db.core<{ n: number }[]>`select count(*)::int as n from pg_tables where schemaname = 'platform'`;
     // The 20 moved from the portal (ADR 0449; migration 0012's lab_image_mirror and 0030's lab_base_images came
@@ -154,7 +154,7 @@ describe("the console without a portal", () => {
         and (column_name = 'sandbox' or column_name like 'provision%')`;
     expect(cols.map((c) => c.name)).toEqual(["sandbox"]);
     const [beta] = await db.core<{ value: unknown }[]>`select value from platform_settings where key = 'betaMode'`;
-    expect(beta!.value).toBe(true);
+    expect(beta!.value).toBe(false);
     const plans = await db.core<{ key: string }[]>`select key from pricing_plans order by position`;
     expect(plans.map((p) => p.key)).toEqual(["free", "pro", "business", "enterprise"]);
   });

@@ -42,7 +42,7 @@ describe("the web search accounts", () => {
       vendor: "mojeek",
       keyHint: "mojeek…6789",
       position: 0,
-      pricePer1000: 2.3,
+      pricePer1000: 0,
       monthlyBudget: 5,
       checkError: null,
     });
@@ -70,7 +70,7 @@ describe("the web search accounts", () => {
       select id, name, vendor, api_key, key_hint, position, price_per_1000, monthly_budget_eur, checked_at, check_error, updated_by
       from search_connections where tenant_id is null order by position, created_at`;
     expect(rows.map((r) => [r.id, r.position, r.pricePer1000])).toEqual([
-      [mojeek, 0, "2.3000"],
+      [mojeek, 0, "0.0000"],
       [brave, 1, null],
     ]);
     expect(rows.map((r) => openSecret(consoleKey, Buffer.from(r.apiKey, "base64")))).toEqual([MOJEEK_KEY, BRAVE_KEY]);

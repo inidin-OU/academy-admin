@@ -302,7 +302,7 @@ Updates:     sudo git -C $here pull --ff-only && sudo $here/deploy/update.sh   (
 Keys:        $KEYS_DIR (CONSOLE_KMS_KEY, MAIL_SETTINGS_KEY; root only, the portal and the website read them): keep a copy elsewhere
 Database:    sudo ./install.sh --db-setup when deploy/update.sh says the console's grants changed
 Portal:      sudo ./install.sh --portal-settings after a change of the settings shared with the portal
-Backups:     $BACKUP_DIR (pg_dump of the schema admin before each migration, the last 5)
+Backups:     $BACKUP_DIR (pg_dump of the schemas admin and platform before each migration, the last 5)
 Network:     $ROLES_FILE; the firewall: sudo academy-network check, then apply, then confirm from a new SSH session
 Data:        ${DATA_DIR:-on the system disk (no DATA_DIR)}$( [ -z "${DATA_DIR:-}" ] || echo "; sudo academy-data-dir status" )
 Logs:        journalctl -u academy-admin-api -u academy-admin

@@ -104,7 +104,7 @@ describe("add-on invoices and ordered lab nodes", () => {
       expect(list.requests.find((r: { id: string }) => r.id === id)).toMatchObject({
         addon: "consulting_hour",
         quantity: 6,
-        unitCents: 15000,
+        unitCents: 0,
         organisation: { id: org.id },
         started: null,
       });

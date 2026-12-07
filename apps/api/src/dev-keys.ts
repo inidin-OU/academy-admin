@@ -1,5 +1,3 @@
-import { isIP } from "node:net";
-
 /*
  * The rule for development keys, the same in the portal and in the admin console (docs/development-keys.md).
  * This file is kept word for word alike in both repositories, and both test it against the same cases
@@ -20,9 +18,11 @@ import { isIP } from "node:net";
  * may also be a subdomain of localhost (app.localhost: browsers keep it on the machine);
  * a database or a Redis may not, as their clients ask the DNS for it.
  */
-
+import { isIP } from "node:net";
+/** Runtime environment used when deciding whether development credentials may be used. */
 export type DevMode = "development" | "test" | "production";
 
+/** Collects the service and storage addresses checked before development keys are allowed. */
 export interface DevPlaces {
   /** NODE_ENV as set; unset counts as development. */
   mode: string | undefined;

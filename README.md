@@ -1,5 +1,9 @@
 <h1 align="center">Academy admin console</h1>
 
+Developed by **inidin OÜ**. [About inidin](https://www.i3-innovation.com/en) · [Academy project](https://www.inidin.academy) · [Source repositories](https://github.com/inidin-OU).
+
+These links identify the project and its creators. Each self-hosted installation uses its own operator details, domains, infrastructure, provider accounts and credentials. Starting prices and budgets are zero; configure your own values before publishing offers.
+
 <p align="center">
   <strong>The control room of an Academy installation.</strong><br>
   Operation, support, courses, AI, finance and the team, behind its own sign-in, apart from the learning platform.
@@ -12,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://www.example.org">Website</a> ·
-  <a href="https://github.com/example-org/academy-portal">Portal</a> ·
+  <a href="https://www.i3-innovation.com/en">Website</a> ·
+  <a href="https://github.com/inidin-OU/academy-portal">Portal</a> ·
   <a href="docs/install.md">Install</a> ·
   <a href="docs/handbooks/platform/README.md">Platform handbook</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
@@ -26,11 +30,11 @@ Every Academy installation has a team that runs it. That team keeps the servers 
 answers tickets. It moderates content, sets prices, chooses AI models and pays out sellers. The
 admin console is where it does all of this, across every organisation on the platform.
 
-The console belongs with the [Academy portal](https://github.com/example-org/academy-portal)
+The console belongs with the [Academy portal](https://github.com/inidin-OU/academy-portal)
 and runs beside it. It is a separate application on purpose: the most powerful accounts of an
 installation never share a sign-in, a session or a line of code with the platform its users see.
 
-Academy is the name of our own installation, not of the code. Every installation sets its own
+Academy is developed by inidin OÜ for independently operated installations. Every installation sets its own
 product name and logo on the console's Operator page; without them the console says "Academy".
 
 > [!NOTE]
@@ -86,14 +90,14 @@ workspaces.
 
 | Repository | |
 |---|---|
-| [portal](https://github.com/example-org/academy-portal) | The learning platform, its API and the docs site |
+| [portal](https://github.com/inidin-OU/academy-portal) | The learning platform, its API and the docs site |
 | **admin** (this one) | The admin console of the team that runs an installation |
-| [learning-companion](https://github.com/example-org/academy-learning-companion) | The learning app for Android, Windows and Linux, with on-device AI |
+| [learning-companion](https://github.com/inidin-OU/academy-learning-companion) | The learning app for Android, Windows and Linux, with on-device AI |
 
-How the projects meet: [developing and integrating](https://docs.example.org/en/develop/)
+How the projects meet: [developing and integrating](https://github.com/inidin-OU/academy-portal/blob/main/docs/developers/quickstart.md)
 on the docs site, and the console's contracts with the portal,
-[platform jobs](https://github.com/example-org/academy-portal/blob/main/docs/platform-jobs.md) and
-[database consumers](https://github.com/example-org/academy-portal/blob/main/docs/database-consumers.md).
+[platform jobs](https://github.com/inidin-OU/academy-portal/blob/main/docs/platform-jobs.md) and
+[database consumers](https://github.com/inidin-OU/academy-portal/blob/main/docs/database-consumers.md).
 
 ## Contributing and security
 

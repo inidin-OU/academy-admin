@@ -105,8 +105,9 @@ describe("topic kits", () => {
     await sql`delete from platform.ai_cost_estimates where tenant_id is null`;
 
     // Writing: in line, then at work on its second step.
-    const job = (await content.post(`/api/kits/${id}/blocks/first-page/jobs`, { kind: "write" })).json().job;
-    expect(job.costCap).toBe(5);
+    const job = (await content.post(`/api/kits/${id}/blocks/first-page/jobs`, { kind: "write", costCap: 7 })).json()
+      .job;
+    expect(job.costCap).toBe(7);
     o = (await content.get(`/api/kits/${id}/overview`)).json().overview;
     expect(o.phase).not.toBe("publish");
     expect(o.modules[0].blocks[0]).toMatchObject({ state: "inLine" });
@@ -134,7 +135,7 @@ describe("topic kits", () => {
       { status: string; costCapEur: string }[]
     >`select status, cost_cap_eur from kit_jobs where id = ${job.id}`;
     expect(row!.status).toBe("queued");
-    expect(Number(row!.costCapEur)).toBeGreaterThanOrEqual(5);
+    expect(Number(row!.costCapEur)).toBeGreaterThanOrEqual(7);
     // Lowered, though with room left, nothing that waits goes on: only a raise does.
     await sql`update kit_jobs set status = 'waiting', wait_reason = 'cost' where id = ${job.id}`;
     expect((await content.put(`/api/kits/${id}/budget`, { budget: 40 })).json()).toMatchObject({

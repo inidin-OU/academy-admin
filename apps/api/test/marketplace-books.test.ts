@@ -439,7 +439,7 @@ describe("the marketplace's money", () => {
     expect(xml.body).toContain("<dpi:TransmittingCountry>EE</dpi:TransmittingCountry>");
     expect(xml.body).toContain("<dpi:Name>Platform &amp; Co Ltd</dpi:Name>");
     expect(xml.body).toContain('<dpi:TIN issuedBy="EE">87654321</dpi:TIN>');
-    expect(xml.body).toContain("Pikk 1, 10123 UTC");
+    expect(xml.body).toContain("Pikk 1, 10123 Example City");
     expect(xml.body).toContain('<dpi:Identifier AccountNumberType="IBAN">EE382200221020145685</dpi:Identifier>');
     expect(xml.body).toContain(`<dpi:ConsQ${q + 1} currCode="EUR">17</dpi:ConsQ${q + 1}>`);
     expect(xml.body).toContain(`<dpi:NumbQ${q + 1}>1</dpi:NumbQ${q + 1}>`);

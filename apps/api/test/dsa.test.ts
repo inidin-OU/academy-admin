@@ -168,7 +168,7 @@ describe("user numbers (Art. 24(3) DSA)", () => {
     for (const [m, all, outside, unknown, excluded] of counts) {
       await sql`insert into dsa_recipient_months (month, recipients, outside_eu, unknown, excluded) values (${m!}::date, ${all}, ${outside}, ${unknown}, ${excluded})`;
     }
-    // fixed clock: this month in the company's zone (UTC), as the code takes it a moment later
+    // fixed clock: this month in the company's zone (Europe/Helsinki), as the code takes it a moment later
     const thisMonth = companyPeriod("month").key;
     await sql`insert into dsa_recipient_months (month, recipients, outside_eu, unknown, excluded) values (${thisMonth}::date, 9999, 0, 0, 0)`;
     const r = (await ops.get("/api/dsa/recipients", false)).json();

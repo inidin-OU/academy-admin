@@ -164,6 +164,8 @@ describe("the price sync of the platform's models (portal ADR 0421)", () => {
     const ai = await member(["ai"]);
     const auditor = await member(["auditor"]);
     expect((await auditor.post("/api/ai/prices/sync")).statusCode).toBe(403);
+    // Public installations leave automatic price updates off; this test opts in.
+    expect((await ai.put("/api/ai/prices/settings", { autoApply: true, tolerance: 0.05 })).statusCode).toBe(200);
     const synced = (await ai.post("/api/ai/prices/sync")).json().prices;
     expect(synced.run).toMatchObject({
       usdPerEur: 1.25,

@@ -36,7 +36,7 @@ deliver() {
   mv "$stage" "$dest"
 }
 
-# pg_dump of the schema admin over the network, as the console's own role (its password from the
+# pg_dump of the schemas admin and platform over the network, as the console's own role (its password from the
 # settings, in pg_dump's environment only), into BACKUP_DIR; the last 5 stay.
 backup() {
   local url file
@@ -44,7 +44,7 @@ backup() {
   [ -n "$url" ] || return 1
   install -d -m 700 "$BACKUP_DIR"
   file=$BACKUP_DIR/admin-$(date -u +%Y%m%dT%H%M%SZ).dump
-  log "Backup of the schema admin ($file)"
+  log "Backup of the schemas admin and platform ($file)"
   db_env "$url" "${pg_bin:+$pg_bin/}pg_dump" -Fc -n admin -n platform -f "$file" 9>&- || { rm -f "$file"; return 1; }
   chmod 600 "$file"
   last_backup=$file

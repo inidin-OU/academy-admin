@@ -50,7 +50,7 @@ describe("the probe's installer", () => {
     expect(r.out).toContain("client_ca_file: /etc/prometheus/academy-probe/client-ca.crt");
     expect(r.out).toContain("min_version: TLS13");
     const args = r.out.split("---\n")[1]!;
-    expect(args).toMatch(/^--web\.listen-address=10\.10\.10\.20:9100 /);
+    expect(args).toMatch(/^--web\.listen-address=10\.20\.30\.20:9100 /);
     expect(args).toContain("--collector.disable-defaults");
     for (const c of ["cpu", "loadavg", "meminfo", "filesystem", "uname", "time", "stat", "systemd", "textfile"])
       expect(args).toContain(`--collector.${c} `);

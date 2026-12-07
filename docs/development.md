@@ -9,7 +9,7 @@ For a server, read [Installing the admin console](install.md).
   corepack any more: `npm install -g corepack@0.36.0 && corepack enable` gives you the pnpm that
   `package.json` names.
 - A PostgreSQL 17 with pgvector and the portal's database. The easiest way is the portal's own
-  development setup ([its local development guide](https://github.com/example-org/academy-portal/blob/main/docs/development.md)),
+  development setup ([its local development guide](https://github.com/inidin-OU/academy-portal/blob/main/docs/development.md)),
   because the console works on the portal's core schema. The console needs no Redis.
 
 ## Start it
