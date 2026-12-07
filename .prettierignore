@@ -1,0 +1,12 @@
+# Formatted by Prettier: TypeScript, JavaScript, JSON, CSS, YAML. Not formatted: Markdown (prose),
+# HTML served as it is, the public files, lock files.
+*.md
+*.html
+pnpm-lock.yaml
+apps/web/public/
+apps/web/next-env.d.ts
+.next/
+# Written by scripts/size-check.mjs --update.
+size-baseline.json
+comment-baseline.json
+cycle-baseline.json

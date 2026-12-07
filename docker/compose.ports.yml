@@ -1,0 +1,7 @@
+# The API and the web app on 127.0.0.1 only, for a proxy of yours: / to the web app, /api/ to the API,
+# on the one host (deploy/nginx-admin.conf is such a site for nginx).
+services:
+  admin-api:
+    ports: ["127.0.0.1:${ADMIN_API_PORT:-4100}:4100"]
+  admin-web:
+    ports: ["127.0.0.1:${ADMIN_WEB_PORT:-3002}:3002"]

@@ -1,0 +1,230 @@
+[
+  {
+    "name": "kits-list",
+    "path": "/kits",
+    "height": 640
+  },
+  {
+    "name": "kits-new-topic",
+    "path": "/kits",
+    "steps": [
+      {
+        "click": "New topic"
+      }
+    ],
+    "height": 760
+  },
+  {
+    "name": "kits-topic",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "height": 1300
+  },
+  {
+    "name": "kits-topic-block",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "text": "Password hashing",
+        "nth": 1
+      }
+    ],
+    "height": 900
+  },
+  {
+    "name": "kits-module-reader",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "click": "Read the module",
+        "nth": 1
+      },
+      {
+        "wait": 1500
+      },
+      {
+        "text": "Explain forms and input in your own words"
+      }
+    ],
+    "height": 1000
+  },
+  {
+    "name": "kits-version",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "tab": "Review"
+      },
+      {
+        "text": "Forms and input"
+      },
+      {
+        "wait": 1200
+      }
+    ],
+    "height": 1100
+  },
+  {
+    "name": "kits-version-thinner",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "tab": "Review"
+      },
+      {
+        "text": "Sessions and cookies"
+      },
+      {
+        "wait": 1200
+      }
+    ],
+    "height": 1000
+  },
+  {
+    "name": "kits-topic-sources",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "tab": "Sources"
+      }
+    ],
+    "height": 900,
+    "full": true
+  },
+  {
+    "name": "kits-give-source",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "tab": "Sources"
+      },
+      {
+        "click": "Give the topic this source"
+      }
+    ],
+    "height": 800
+  },
+  {
+    "name": "kits-topic-languages",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "tab": "Languages"
+      }
+    ],
+    "height": 900,
+    "full": true
+  },
+  {
+    "name": "kits-topic-activity",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "tab": "Activity"
+      },
+      {
+        "text": "1.3 Arrays and strings"
+      }
+    ],
+    "height": 1200
+  },
+  {
+    "name": "kits-topic-settings",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "tab": "Settings"
+      },
+      {
+        "text": "Lab environment"
+      },
+      {
+        "text": "Project templates"
+      },
+      {
+        "text": "Guest book with moderation"
+      }
+    ],
+    "height": 1100
+  },
+  {
+    "name": "kits-design-dialog",
+    "path": "/kits/d1000000-0000-4000-8000-002000000001",
+    "steps": [
+      {
+        "tab": "Settings"
+      },
+      {
+        "click": "Design it anew"
+      }
+    ],
+    "height": 900
+  },
+  {
+    "name": "kits-budget-first",
+    "path": "/kits/d1000000-0000-4000-8000-002000000004",
+    "height": 640
+  },
+  {
+    "name": "kits-jobs",
+    "path": "/kits/jobs",
+    "height": 640
+  },
+  {
+    "name": "kits-jobs-every",
+    "path": "/kits/jobs",
+    "steps": [
+      {
+        "text": "Every single job"
+      }
+    ],
+    "height": 1100
+  },
+  {
+    "name": "kits-design-step",
+    "path": "/kits/d1000000-0000-4000-8000-002000000003",
+    "steps": [
+      {
+        "tab": "Activity"
+      },
+      {
+        "text": "Designing the course"
+      }
+    ],
+    "height": 1000
+  },
+  {
+    "name": "kits-sources",
+    "path": "/kits/sources",
+    "height": 1000
+  },
+  {
+    "name": "kits-let-source-in",
+    "path": "/kits/sources",
+    "steps": [
+      {
+        "click": "Let a source in"
+      }
+    ],
+    "height": 760
+  },
+  {
+    "name": "kits-upload-files",
+    "path": "/kits/sources",
+    "steps": [
+      {
+        "click": "Upload files"
+      }
+    ],
+    "height": 800
+  },
+  {
+    "name": "kits-source-file",
+    "path": "/kits/sources",
+    "steps": [
+      {
+        "text": "File: Web security standard 2026"
+      }
+    ],
+    "height": 900
+  }
+]

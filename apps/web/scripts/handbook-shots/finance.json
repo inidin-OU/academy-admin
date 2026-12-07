@@ -1,0 +1,123 @@
+[
+  { "name": "finance-overview", "path": "/finance" },
+  {
+    "name": "finance-overview-languages",
+    "path": "/finance",
+    "steps": [{ "tab": "What the languages cost and bring" }]
+  },
+  { "name": "finance-payments", "path": "/finance/payments", "height": 1000 },
+  { "name": "finance-customers", "path": "/finance/customers" },
+  { "name": "finance-customer-dialog", "path": "/finance/customers", "steps": [{ "text": "kai.muller@example.com" }] },
+  { "name": "finance-paying-accounts", "path": "/learners" },
+  { "name": "finance-paying-account", "path": "/learners", "steps": [{ "text": "Oliver Kim" }], "height": 900 },
+  { "name": "finance-org-plans", "path": "/finance/organisation-plans" },
+  {
+    "name": "finance-org-plan-dialog",
+    "path": "/finance/organisation-plans",
+    "steps": [{ "text": "Harbour Logistics" }],
+    "height": 1000
+  },
+  {
+    "name": "finance-org-plan-set",
+    "path": "/finance/organisation-plans",
+    "steps": [{ "text": "Harbour Logistics" }, { "click": "Set plan by hand" }],
+    "height": 1000
+  },
+  { "name": "finance-addon-invoices", "path": "/finance/addon-invoices" },
+  {
+    "name": "finance-addon-invoice-write",
+    "path": "/finance/addon-invoices",
+    "steps": [{ "click": "Write invoice" }],
+    "height": 1000
+  },
+  { "name": "finance-addon-invoices-sent", "path": "/finance/addon-invoices", "steps": [{ "tab": "Invoices sent" }] },
+  { "name": "finance-pro", "path": "/finance/premium" },
+  { "name": "finance-pro-edit", "path": "/finance/premium", "steps": [{ "click": "Change prices and terms" }] },
+  {
+    "name": "finance-pro-terminations",
+    "path": "/finance/premium",
+    "steps": [{ "tab": "Cancellations and withdrawals" }],
+    "height": 1000
+  },
+  { "name": "finance-vouchers", "path": "/finance/vouchers" },
+  { "name": "finance-voucher-new", "path": "/finance/vouchers", "steps": [{ "click": "New voucher" }] },
+  { "name": "finance-pricing", "path": "/finance/pricing" },
+  {
+    "name": "finance-pricing-plan",
+    "path": "/finance/pricing",
+    "steps": [{ "text": "Business", "exact": true }],
+    "height": 1300
+  },
+  { "name": "finance-pricing-addons", "path": "/finance/pricing", "steps": [{ "tab": "Add-ons" }], "height": 1000 },
+  {
+    "name": "finance-pricing-learners",
+    "path": "/finance/pricing",
+    "steps": [{ "tab": "Learners (Pro)" }],
+    "height": 1000
+  },
+  { "name": "finance-pricing-courses", "path": "/finance/pricing", "steps": [{ "tab": "Courses on request" }] },
+  { "name": "finance-pricing-features", "path": "/finance/pricing", "steps": [{ "tab": "Course features" }] },
+  {
+    "name": "finance-pricing-costs",
+    "path": "/finance/pricing",
+    "steps": [{ "tab": "Cost assumptions" }],
+    "height": 1100
+  },
+  { "name": "finance-providers", "path": "/finance/providers" },
+  { "name": "finance-providers-pick", "path": "/finance/providers", "steps": [{ "click": "Add payment provider" }] },
+  {
+    "name": "finance-providers-stripe",
+    "path": "/finance/providers",
+    "steps": [{ "click": "Add payment provider" }, { "click": "Stripe" }],
+    "height": 1000
+  },
+  { "name": "finance-marketplace", "path": "/finance/marketplace", "height": 1100 },
+  {
+    "name": "finance-marketplace-terms",
+    "path": "/finance/marketplace",
+    "steps": [{ "text": "Announced changes of the terms" }]
+  },
+  {
+    "name": "finance-marketplace-payout-ways",
+    "path": "/finance/marketplace",
+    "steps": [{ "tab": "Payout ways" }],
+    "height": 1200
+  },
+  {
+    "name": "finance-marketplace-commission",
+    "path": "/finance/marketplace",
+    "steps": [{ "tab": "Commission and schedule" }],
+    "height": 1100
+  },
+  {
+    "name": "finance-marketplace-refunds",
+    "path": "/finance/marketplace",
+    "steps": [{ "tab": "Refunds and disputes" }],
+    "height": 1000
+  },
+  {
+    "name": "finance-marketplace-documents",
+    "path": "/finance/marketplace",
+    "steps": [{ "tab": "Seller data and invoices" }],
+    "height": 1100
+  },
+  { "name": "finance-marketplace-exceptions", "path": "/finance/marketplace", "steps": [{ "tab": "Exceptions" }] },
+  {
+    "name": "finance-marketplace-exception-new",
+    "path": "/finance/marketplace",
+    "steps": [{ "tab": "Exceptions" }, { "click": "Add exception" }],
+    "height": 1000
+  },
+  { "name": "finance-balances", "path": "/finance/marketplace/balances" },
+  { "name": "finance-balances-claims", "path": "/finance/marketplace/balances", "steps": [{ "tab": "Claims" }] },
+  {
+    "name": "finance-balances-invoices",
+    "path": "/finance/marketplace/balances",
+    "steps": [{ "tab": "Commission invoices" }]
+  },
+  { "name": "finance-payout-runs", "path": "/finance/marketplace/runs", "height": 1100 },
+  { "name": "finance-payout-prepare", "path": "/finance/marketplace/runs", "steps": [{ "click": "Prepare a run" }] },
+  { "name": "finance-seller-report", "path": "/finance/marketplace/seller-report" },
+  { "name": "finance-tax-rates", "path": "/finance/marketplace/tax-rates" },
+  { "name": "finance-archive", "path": "/finance/archive", "as": "accounting", "height": 480 }
+]

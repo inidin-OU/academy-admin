@@ -1,0 +1,10 @@
+[Unit]
+Description=Academy restore check: the newest backup brought back, compared and deleted again (the portal ADR 0380, the console ADR 0007)
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/academy-restore-check timer
+TimeoutStartSec=3h
+Nice=10
+IOSchedulingClass=idle

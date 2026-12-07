@@ -1,0 +1,15 @@
+# The console's site: the web app, and its API under /api on the same host (as deploy/nginx-admin.conf).
+# Its own Caddy reads ADMIN_HOST from its environment; for the portal's Caddy install.sh writes it into
+# the portal's deploy/docker/sites/admin.caddy with the host filled in.
+{$ADMIN_HOST} {
+	handle /api/* {
+		# Pictures of up to 5 MB, also through the MCP; the mascot's up to 15 MB.
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy admin-api:4100
+	}
+	handle {
+		reverse_proxy admin-web:3002
+	}
+}

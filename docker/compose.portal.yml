@@ -1,0 +1,12 @@
+# Beside the portal's Docker installation: the console joins its network, so it reaches the database
+# as postgres:5432 and the portal's Caddy reaches it as admin-web and admin-api (docker/site.caddy).
+services:
+  admin-api:
+    networks: [default, portal]
+  admin-web:
+    networks: [default, portal]
+
+networks:
+  portal:
+    external: true
+    name: ${PORTAL_NETWORK:?run install.sh}

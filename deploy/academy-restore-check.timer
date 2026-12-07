@@ -1,0 +1,10 @@
+[Unit]
+Description=Academy restore check once a month (the portal ADR 0380)
+
+[Timer]
+OnCalendar=*-*-03 03:30:00 UTC
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

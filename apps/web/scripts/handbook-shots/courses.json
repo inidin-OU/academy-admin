@@ -1,0 +1,32 @@
+[
+  { "name": "courses-creative", "path": "/creative", "height": 700 },
+  { "name": "courses-knowledge", "path": "/knowledge", "height": 1000 },
+  { "name": "courses-knowledge-blocked", "path": "/knowledge", "steps": [{ "tab": "Blocked" }], "height": 1000 },
+  { "name": "courses-knowledge-settings", "path": "/knowledge", "steps": [{ "click": "Settings" }], "height": 1000 },
+  { "name": "courses-providers", "path": "/knowledge/providers#d0000000-0000-4000-8000-002500000101", "height": 800 },
+  {
+    "name": "courses-provider-form",
+    "path": "/knowledge/providers",
+    "steps": [{ "click": "Change", "nth": 1 }],
+    "height": 1300
+  },
+  { "name": "courses-trusted", "path": "/knowledge/trust", "height": 1000 },
+  { "name": "courses-trusted-form", "path": "/knowledge/trust", "steps": [{ "click": "Add a site" }], "height": 1000 },
+  { "name": "courses-glossary", "path": "/knowledge/terms", "height": 900 },
+  {
+    "name": "courses-glossary-form",
+    "path": "/knowledge/terms",
+    "steps": [{ "click": "Change", "nth": 2 }],
+    "height": 800
+  },
+  { "name": "courses-material", "path": "/material", "height": 1000 },
+  { "name": "courses-material-form", "path": "/material", "steps": [{ "click": "Change" }], "height": 1100 },
+  { "name": "courses-web-search", "path": "/web-search", "height": 700 },
+  {
+    "name": "courses-web-search-add",
+    "path": "/web-search",
+    "steps": [{ "click": "Add a search account" }, { "click": "Mojeek (recommended)", "nth": 1 }],
+    "height": 800
+  },
+  { "name": "courses-web-search-try", "path": "/web-search", "steps": [{ "tab": "Try the search" }], "height": 700 }
+]

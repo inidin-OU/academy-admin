@@ -1,0 +1,19 @@
+# What the image build (docker/Dockerfile) doesn't need, and the installation's secrets.
+.git
+**/node_modules
+**/.next
+**/dist
+**/*.tsbuildinfo
+docker/.env
+docker/admin.env
+install.env
+# Local settings with passwords and keys, anywhere in the tree (apps/api/.env, apps/web/.env.local, …):
+# the image gets its settings from the installation, never from the checkout it was built in.
+.env
+.env.*
+**/.env
+**/.env.*
+*.env
+**/*.env
+.claude
+coverage

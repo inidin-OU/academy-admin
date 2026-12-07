@@ -1,0 +1,20 @@
+packages:
+  - apps/*
+
+# Build scripts of dependencies (as in the portal): only esbuild's runs (tsx and Next's
+# tooling need its binary). strictDepBuilds: a dependency that brings a new build script stops the
+# install, instead of being skipped unnoticed; it then goes either here, if it really must build,
+# or in ignoredBuiltDependencies with the reason next to it.
+onlyBuiltDependencies:
+  - esbuild
+strictDepBuilds: true
+
+# A version published with weaker proof of origin than an earlier one of the same package (say by
+# hand after trusted publishing) is refused, and so are dependencies of dependencies from git or
+# tarball addresses instead of the registry.
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+
+# New versions are installed only once they are a week old: a hijacked release is usually found
+# and pulled within days.
+minimumReleaseAge: 10080

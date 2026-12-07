@@ -1,0 +1,118 @@
+{
+  "apps/api/src/ai-providers/models.ts": {
+    "import/no-cycle": [
+      "./speech.js"
+    ]
+  },
+  "apps/api/src/ai-providers/speech.ts": {
+    "import/no-cycle": [
+      "./models.js",
+      "./voices.js"
+    ]
+  },
+  "apps/api/src/ai-providers/voices.ts": {
+    "import/no-cycle": [
+      "./speech.js"
+    ]
+  },
+  "apps/api/src/auth.ts": {
+    "import/no-cycle": [
+      "./passkeys.js"
+    ]
+  },
+  "apps/api/src/lab-base-offers.ts": {
+    "import/no-cycle": [
+      "./lab-images.js"
+    ]
+  },
+  "apps/api/src/lab-catalog-db.ts": {
+    "import/no-cycle": [
+      "./lab-catalog.js"
+    ]
+  },
+  "apps/api/src/lab-catalog.ts": {
+    "import/no-cycle": [
+      "./lab-catalog-db.js"
+    ]
+  },
+  "apps/api/src/lab-images.ts": {
+    "import/no-cycle": [
+      "./lab-base-offers.js"
+    ]
+  },
+  "apps/api/src/passkeys.ts": {
+    "import/no-cycle": [
+      "./auth.js"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/body.tsx": {
+    "import/no-cycle": [
+      "./overview",
+      "./prices",
+      "./provider-card",
+      "./provider-form",
+      "./tasks"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/overview.tsx": {
+    "import/no-cycle": [
+      "./body"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/prices.tsx": {
+    "import/no-cycle": [
+      "./body",
+      "./provider-card"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/provider-card.tsx": {
+    "import/no-cycle": [
+      "./body",
+      "./prices",
+      "./provider-form"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/provider-form-parts.tsx": {
+    "import/no-cycle": [
+      "./body",
+      "./prices"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/provider-form.tsx": {
+    "import/no-cycle": [
+      "./provider-form-parts"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/tasks.tsx": {
+    "import/no-cycle": [
+      "./body"
+    ]
+  },
+  "apps/web/src/components/access-purpose.tsx": {
+    "import/no-cycle": [
+      "@/components/parts",
+      "@/components/shell"
+    ]
+  },
+  "apps/web/src/components/parts.tsx": {
+    "import/no-cycle": [
+      "@/components/shell"
+    ]
+  },
+  "apps/web/src/components/shell.tsx": {
+    "import/no-cycle": [
+      "@/components/parts",
+      "@/lib/menu"
+    ]
+  },
+  "apps/web/src/lib/menu.ts": {
+    "import/no-cycle": [
+      "@/lib/moderation"
+    ]
+  },
+  "apps/web/src/lib/moderation.ts": {
+    "import/no-cycle": [
+      "@/components/access-purpose"
+    ]
+  }
+}

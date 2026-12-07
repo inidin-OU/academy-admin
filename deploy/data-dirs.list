@@ -1,0 +1,8 @@
+# The folders the admin console keeps data in (deploy/data-dir.sh, the portal's ADR 0447).
+# Each goes onto DATA_DIR as a bind mount and keeps its path. Columns:
+#   folder   roles (all: wherever the console runs)   mode and owner of a new one
+#   units stopped while it moves (systemd patterns; the services that write there)
+# On the portal's server the portal binds /var/backups/academy already: the console's dumps are in it.
+repo=admin
+/var/backups/academy  all  700 root:root  academy-admin*
+/var/cache/academy    all  755 root:root  academy-admin* Academy.service

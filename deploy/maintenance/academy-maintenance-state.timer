@@ -1,0 +1,10 @@
+[Unit]
+Description=Academy maintenance page: read the maintenance window every 30 seconds (the portal ADR 0355)
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

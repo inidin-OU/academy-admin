@@ -1,0 +1,887 @@
+#!/usr/bin/env bash
+# academy-move: moves the data of an existing installation (the old all-in-one server) onto the
+# servers installed by install.sh (db, web), without losing anything. An administrator runs it by
+# hand, as root, in a locked maintenance window (portal ADR 0443; the guide: "Daten umziehen").
+# It is the admin console's (ADR 0007): this file, deploy/academy-move of the console's
+# checkout; the console's update puts it in /usr/local/sbin/academy-move. The old server has no console:
+# copy the file there from the console's checkout (scp), as before.
+#
+#   academy-move export     [--out <dir>] [--container <name> | --pg "<prefix>"] [--live]
+#                                                                       on the old server
+#   academy-move verify     <dir>                                       anywhere: checksums, manifest
+#   academy-move import-db  <dir>                                       on the portal's server (over the network)
+#   academy-move import-web <dir> --key <file>                          on the portal's server
+#   academy-move undo-web   <id>                                        the web server as before that import
+#
+# export takes, from the old server: every schema of the database (public: the portal, admin: the
+# console, site: the website), each with pg_dump -Fc as the superuser, and its exact row counts; the
+# files (STORAGE_DIR of the portal's settings), the Git area and the erasure log, each file with its
+# SHA-256; the keys the stored data needs (KMS_MASTER_KEY, JWT_SECRET, IDENTITY_PEPPER, ADMIN_DATA_KEY,
+# the shared keys CONSOLE_KMS_KEY and MAIL_SETTINGS_KEY, from their files under /etc/academy/keys where the old
+# server has them (deploy/keys.sh), else from its settings, the console's before the portal's; the website's
+# assistant keys, the C2PA files), encrypted into secrets.enc and authenticated by secrets.hmac with a key that goes into
+# a file of its own beside the folder (<dir>.key, root only, never printed): carry it apart from the
+# folder and delete it after the move. manifest.env says what was taken and from which commits;
+# SHA256SUMS covers every file. The old server's app units are stopped first and stay stopped: no
+# write gets lost between the export and the move (--live leaves them running: a trial export only).
+#
+# import-db runs on the portal's server (the database server is a provision: nothing of the
+# applications lies there). Over the network, with the database server's admin access
+# (asked for hidden, or DB_ADMIN_PASSWORD_FILE; kept nowhere), it replaces the schemas of the freshly
+# installed database with the old ones: each one first into a backup of its own (pg_dump into
+# $MOVE_ROOT/db), then emptied and put back from the dump in one transaction; a failure puts every
+# schema already replaced back. Before the first change it stops the apps here (as import-web does): a
+# fresh API that keeps running takes its locks in another order than the restore's drops and can
+# deadlock with it. A restore that loses such a deadlock changed nothing and is tried again. Then the
+# row counts must match the old server's. The roles must exist before (each repository's install.sh
+# --db-setup): owners and grants come with the dump.
+#
+# import-web stops the units of portal, console and website here, takes their releases off the
+# switch (current), puts the files in (each one checked against its SHA-256) and the keys into the
+# settings, the shared ones into their files (deploy/keys.sh key_set; no copy stays in a settings file).
+# Everything it replaces goes to /var/backups/academy/move/<id>/ first; a failure, or
+# undo-web <id>, puts it back. Then each repository's update from its checkout (deploy/update.sh),
+# portal first: without a running release each is a first one, with the backup of its schema, the
+# migrations forward (a locked window: the one the old server had travels with the dump) and its way
+# back.
+set -Eeuo pipefail
+umask 077
+
+PORTAL_ENV=${PORTAL_ENV:-/etc/Academy-api.env}
+# The console's and the website's settings: on the old server where its deploys kept them, on the new
+# one in their CONFIG_DIR (their own install.sh, ADR 0444).
+case ${1:-} in
+  export | verify) ADMIN_ENV=${ADMIN_ENV:-/etc/Academy-admin.env} SITE_ENV=${SITE_ENV:-/etc/Academy-site.env} ;;
+  *) ADMIN_ENV=${ADMIN_ENV:-/etc/academy/admin/admin.env} SITE_ENV=${SITE_ENV:-/etc/academy/site/site.env} ;;
+esac
+SITE_ASSISTANT=${SITE_ASSISTANT:-/etc/Academy-site.assistant.json}
+C2PA_DIR=${C2PA_DIR:-/etc/academy/c2pa}
+GIT_AREA=${GIT_AREA:-/srv/academy-git}
+MOVE_ROOT=${MOVE_ROOT:-/var/backups/academy/move}
+# Each repository's runtime (APP_DIR: releases/<commit> and the switch current), /opt/academy/<repo>.
+RELEASE_ROOT=${RELEASE_ROOT:-/opt/academy}
+# The old server's units that write (those that exist are stopped), and its checkouts.
+OLD_UNITS=${OLD_UNITS:-Academy-api academy-api academy-portal academy-web academy-connectors academy-relay academy-lab-agent academy-git-gate academy-c2pa academy-admin-api academy-admin Academy}
+# Its timers that would write or restart something during the export: the organisation portals'
+# check, the certificates' renewal, the monthly restore check, the mail relay and the system's
+# automatic updates (which may restart PostgreSQL). Stopped with the units, started again with them.
+OLD_TIMERS=${OLD_TIMERS:-academy-portals academy-portal-renew academy-restore-check academy-mail-relay dnf-automatic dnf-automatic-install}
+OLD_CHECKOUTS=${OLD_CHECKOUTS:-portal=/srv/Academy-portal admin=/srv/Academy-admin site=/srv/Academy}
+SCHEMAS="public admin site platform"
+FORMAT=2
+
+say() { printf '%s\n' "$*"; }
+log() { printf '\n== %s\n' "$*"; }
+die() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+need_root() {
+  [ "$(id -u)" -eq 0 ] || [ "${ACADEMY_RELEASE_NOT_ROOT:-}" = test ] || die "run as root"
+  local tool
+  for tool in openssl tar sha256sum realpath; do
+    command -v "$tool" > /dev/null || die "$tool is needed here (dnf install $tool, or apt-get install $tool)"
+  done
+}
+value_of() { sed -n "s/^$2=//p" "$1" 2>/dev/null | tail -1 | sed -E "s/^[\"'](.*)[\"']\$/\\1/"; }
+
+# The shared keys' functions (the console's deploy/keys.sh): beside this file in a checkout, else where the
+# console's update puts them. The old server, which has neither, reads its key files without them (shared_key).
+KEYS_LIB=""
+for f in "$(dirname "$(readlink -f "$0")")/keys.sh" "${ACADEMY_LIB_DIR:-/usr/local/lib/academy}/keys.sh"; do
+  [ -f "$f" ] && { KEYS_LIB=$f; break; }
+done
+# shellcheck source=deploy/keys.sh
+[ -z "$KEYS_LIB" ] || . "$KEYS_LIB"
+KEYS_DIR=${KEYS_DIR:-${ACADEMY_KEYS_DIR:-/etc/academy/keys}}
+KEYS_SHARED=${KEYS_SHARED:-CONSOLE_KMS_KEY MAIL_SETTINGS_KEY}
+shared_key() { # $1 name: its value from its file on this server, "" when none
+  if [ -n "$KEYS_LIB" ]; then key_get "$1"; return; fi
+  case $1 in
+    CONSOLE_KMS_KEY) value_of "$KEYS_DIR/console-kms-key.env" "$1" ;;
+    MAIL_SETTINGS_KEY) value_of "$KEYS_DIR/mail-settings-key.env" "$1" ;;
+  esac
+}
+first_of() { local v; for v; do [ -z "$v" ] || { printf '%s' "$v"; return; }; done; }
+repo_of() { case $1 in public) echo portal ;; admin | platform) echo admin ;; site) echo site ;; esac; }
+stamp() { date -u +%Y%m%dT%H%M%SZ; }
+
+# The superuser's psql and pg_dump: over the local socket ("runuser -u postgres --"); in a container
+# (PG_CONTAINER, the old server's academy-postgres-1) as its POSTGRES_USER, the way the old
+# deploy/update.sh asked it; or with --pg a prefix of its own.
+PG_CONTAINER=${PG_CONTAINER:-}
+PSQL_GIVEN=${PSQL:-}
+ENGINE=${CONTAINER_ENGINE:-}
+set_pg() {
+  local prefix=${1:-runuser -u postgres --}
+  PSQL=${PSQL:-$prefix psql}
+  PG_DUMP=${PG_DUMP:-$prefix pg_dump}
+}
+engine() {
+  [ -n "$ENGINE" ] || ENGINE=$(command -v docker > /dev/null && echo docker || echo podman)
+  printf '%s' "$ENGINE"
+}
+# The running container that serves PostgreSQL on this port, or else the only one with a PostgreSQL
+# image (the old deploy/update.sh's rule); nothing without a container engine.
+find_pg_container() {
+  local port=$1 e
+  e=$(engine)
+  command -v "$e" > /dev/null || return 0
+  "$e" ps --format '{{.Names}}|{{.Image}}|{{.Ports}}' 2> /dev/null | awk -F'|' -v p=":$port->" '
+    $2 ~ /postgres|pgvector/ { n++; only = $1; if (index($3, p)) { print $1; found = 1; exit } }
+    END { if (!found && n == 1) print only }'
+}
+pg_tool() { # $1 psql or pg_dump, then its arguments
+  local tool=$1
+  shift
+  if [ -n "$PG_CONTAINER" ]; then
+    "$(engine)" exec -i "$PG_CONTAINER" sh -c 'tool=$1; shift; exec "$tool" -U "${POSTGRES_USER:-postgres}" "$@"' sh "$tool" "$@"
+  elif [ "$tool" = psql ]; then
+    # shellcheck disable=SC2086
+    $PSQL "$@"
+  else
+    # shellcheck disable=SC2086
+    $PG_DUMP "$@"
+  fi
+}
+# The database server over the network as its admin (import-db): its address from the portal's
+# settings (DATABASE_URL, DATABASE_SSL_CA_FILE), its admin user DB_ADMIN_USER (postgres), the password
+# asked for hidden or read from DB_ADMIN_PASSWORD_FILE. libpq's environment carries all of it, so no
+# command line shows the password; it is cleared when the script ends.
+admin_network() {
+  local url ca password=""
+  url=$(value_of "$PORTAL_ENV" DATABASE_URL)
+  [ -n "$url" ] || die "no DATABASE_URL in $PORTAL_ENV: install the portal here first (its install.sh)"
+  ca=$(value_of "$PORTAL_ENV" DATABASE_SSL_CA_FILE)
+  [ -z "${DB_ADMIN_PASSWORD:-}" ] || die "DB_ADMIN_PASSWORD isn't taken: it is asked for hidden, or read from DB_ADMIN_PASSWORD_FILE"
+  if [ -n "${DB_ADMIN_PASSWORD_FILE:-}" ]; then
+    [ -f "$DB_ADMIN_PASSWORD_FILE" ] || die "DB_ADMIN_PASSWORD_FILE: no file $DB_ADMIN_PASSWORD_FILE"
+    password=$(head -1 "$DB_ADMIN_PASSWORD_FILE" | tr -d '\r\n')
+  elif [ -t 0 ]; then
+    read -r -s -p "The database server's admin password (${DB_ADMIN_USER:-postgres}; not kept anywhere): " password
+    echo
+  else
+    die "no admin password: run this in a terminal (asked for hidden), or give DB_ADMIN_PASSWORD_FILE"
+  fi
+  [ -n "$password" ] || die "the admin password is empty"
+  eval "$(URL="$url" node -e '
+    const u = new URL(process.env.URL);
+    const q = (s) => "'"'"'" + String(s).replace(/'"'"'/g, "'"'"'\\'"'"''"'"'") + "'"'"'";
+    console.log(`PGHOST=${q(u.hostname.replace(/^\[|\]$/g, ""))} PGPORT=${q(u.port || "5432")} DB_NAME=${q(decodeURIComponent(u.pathname.slice(1)))} PGSSLMODE=${q(u.searchParams.get("sslmode") || "prefer")}`);')"
+  PGUSER=${DB_ADMIN_USER:-postgres} PGPASSWORD=$password PGAPPNAME=academy-move PGCONNECT_TIMEOUT=10
+  export PGHOST PGPORT PGUSER PGPASSWORD PGSSLMODE PGAPPNAME PGCONNECT_TIMEOUT
+  [ -z "$ca" ] || export PGSSLROOTCERT=$ca
+  password=""
+  trap 'unset PGPASSWORD' EXIT
+  PSQL=${PSQL:-psql} PG_DUMP=${PG_DUMP:-pg_dump} PG_RESTORE=${PG_RESTORE:-pg_restore}
+}
+
+# A repository's units here: those that run from its APP_DIR (their WorkingDirectory lies in it).
+repo_units() {
+  local dir=$RELEASE_ROOT/$1 unit wd
+  systemctl list-units --type=service --all --no-legend --plain 2> /dev/null | awk '{print $1}' | while read -r unit; do
+    wd=$(systemctl show -p WorkingDirectory --value "$unit" 2> /dev/null || true)
+    case "$wd" in "$dir"/*) printf '%s ' "$unit" ;; esac
+  done | sed 's/ $//'
+}
+
+sql() { # $1 query: one value per line, tab between columns
+  pg_tool psql -X -v ON_ERROR_STOP=1 -qtA -F $'\t' -d "$DB_NAME" -c "$1"
+}
+# Every table of the moved schemas with its exact number of rows (the superuser sees past RLS).
+COUNTS_SQL="select n.nspname, c.relname, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = any (string_to_array(:'schemas', ' ')) and c.relkind in ('r', 'p') and not c.relispartition order by 1, 2"
+counts() { # $1 the schemas
+  pg_tool psql -X -v ON_ERROR_STOP=1 -qtA -F $'\t' -d "$DB_NAME" -v schemas="$1" <<< "$COUNTS_SQL"
+}
+
+# --- export (the old server) ---------------------------------------------------------------------
+
+# Format 2 authenticates the ciphertext with a separate MAC key derived from the export's random key.
+# Only filenames cross the command line. The Python standard library streams even large C2PA archives.
+secrets_mac() {
+  python3 - "$@" <<'PY'
+import hashlib
+import hmac
+import sys
+
+mode, key_path, cipher_path, tag_path = sys.argv[1:]
+with open(key_path, "rb") as source:
+    master = source.readline(1024).rstrip(b"\r\n")
+mac_key = hmac.new(master, b"academy-move/format-2/secrets.enc/hmac-sha256", hashlib.sha256).digest()
+tag = hmac.new(mac_key, digestmod=hashlib.sha256)
+with open(cipher_path, "rb") as cipher:
+    for block in iter(lambda: cipher.read(1024 * 1024), b""):
+        tag.update(block)
+if mode == "write":
+    with open(tag_path, "xb") as target:
+        target.write(tag.digest())
+else:
+    with open(tag_path, "rb") as expected:
+        sys.exit(0 if hmac.compare_digest(tag.digest(), expected.read(33)) else 1)
+PY
+}
+
+cmd_export() {
+  local out="" pg="" live=no
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --out) out=${2:-}; shift ;;
+      --pg) pg=${2:-}; shift ;;
+      --container) PG_CONTAINER=${2:-}; [ -n "$PG_CONTAINER" ] || die "--container needs a name"; shift ;;
+      --live) live=yes ;;
+      *) die "unknown option $1" ;;
+    esac
+    shift
+  done
+  need_root
+  command -v python3 >/dev/null || die "Python 3 is required to authenticate the export"
+  [ -f "$PORTAL_ENV" ] || die "no $PORTAL_ENV: this isn't the old server's portal"
+  out=${out:-/var/backups/academy/move-export-$(stamp)}
+  [ ! -e "$out" ] || die "$out exists: name a new folder (--out)"
+  set_pg "$pg"
+  local url storage
+  url=$(value_of "$PORTAL_ENV" DATABASE_URL)
+  DB_NAME=${DB_NAME:-$(printf '%s' "$url" | sed -E 's#^[a-z]+://[^/]*/([^?]*).*#\1#')}
+  DB_NAME=${DB_NAME:-academy}
+  # The old server's PostgreSQL runs in a container (academy-postgres-1): found like the old deploy
+  # did, by the port of DATABASE_URL, unless --pg or PSQL names the way in.
+  if [ -z "$PG_CONTAINER" ] && [ -z "$pg" ] && [ -z "$PSQL_GIVEN" ]; then
+    local port
+    port=$(printf '%s' "$url" | sed -n 's|.*@[^/]*:\([0-9][0-9]*\)/.*|\1|p')
+    PG_CONTAINER=$(find_pg_container "${port:-5432}")
+  fi
+  [ -z "$PG_CONTAINER" ] || say "PostgreSQL in the container $PG_CONTAINER ($(engine)), as its POSTGRES_USER"
+  storage=$(value_of "$PORTAL_ENV" STORAGE_DIR)
+  # Unset or relative, like the old deploy/update.sh: .data/storage under the API unit's folder.
+  storage=${storage:-.data/storage}
+  if [[ $storage != /* ]]; then
+    local api_dir="" u
+    for u in $OLD_UNITS; do
+      api_dir=$(systemctl show -p WorkingDirectory --value "$u.service" 2> /dev/null || true)
+      [[ $api_dir == */apps/api ]] && break
+      api_dir=""
+    done
+    [ -n "$api_dir" ] || die "STORAGE_DIR of $PORTAL_ENV is \"$storage\" and no API unit names its folder: set STORAGE_DIR there"
+    storage="$api_dir/$storage"
+  fi
+  [ -d "$storage" ] || die "STORAGE_DIR of $PORTAL_ENV (\"$storage\") is no folder"
+  sql "select 1" > /dev/null || die "the database $DB_NAME doesn't answer the superuser (--container <name>, or --pg \"<prefix>\")"
+
+  # A locked window: no one writes, and the lock travels with the dump to the new servers, where the
+  # updates take the migrations forward only in one.
+  local locked
+  locked=$(sql "select case when exists (select 1 from public.maintenance_windows where ended_at is null and cancelled_at is null
+    and least(locked_at, case when announced_at is not null then starts_at end) <= now()) then 'yes' else 'no' end" 2>/dev/null || echo no)
+  if [ "$locked" != yes ] && [ "$live" != yes ]; then
+    die "no maintenance window is locked: lock one in the console (Operations → Maintenance) first, then export"
+  fi
+
+  local need free
+  need=$(du -sk "$storage" | cut -f1)
+  mkdir -p "$(dirname "$out")"
+  free=$(df -Pk "$(dirname "$out")" | awk 'NR == 2 { print $4 }')
+  [ "$free" -gt $((need * 2 + 1048576)) ] || die "only $((free / 1024)) MB free beside $out, the files alone take $((need / 1024)) MB"
+
+  local stopped=""
+  if [ "$live" != yes ]; then
+    log "Stopping the apps (they stay stopped: the data moves)"
+    local u
+    for u in $OLD_UNITS; do
+      systemctl cat "$u.service" > /dev/null 2>&1 || continue
+      systemctl is-active --quiet "$u.service" && stopped="$stopped $u.service"
+      systemctl stop "$u.service"
+    done
+    for u in $OLD_TIMERS; do
+      systemctl cat "$u.timer" > /dev/null 2>&1 || continue
+      systemctl is-active --quiet "$u.timer" && stopped="$stopped $u.timer"
+      systemctl stop "$u.timer"
+    done
+    say "stopped:${stopped:- none was running}"
+  else
+    say "!! --live: the apps keep running; this export is a trial, not the move"
+  fi
+
+  private_out "$out"
+  log "Database $DB_NAME"
+  local present="" s
+  for s in $SCHEMAS; do
+    [ "$(sql "select count(*) from pg_namespace where nspname = '$s'")" = 1 ] || { say "schema $s: not here"; continue; }
+    present="$present $s"
+    pg_tool pg_dump -Fc -n "$s" -d "$DB_NAME" > "$out/db-$s.dump" || die "the dump of $s failed"
+    [ -s "$out/db-$s.dump" ] || die "the dump of $s is empty"
+    say "schema $s: $(du -h "$out/db-$s.dump" | cut -f1)"
+  done
+  present=${present# }
+  [ -n "$present" ] || die "no schema public, admin, site or platform in $DB_NAME"
+  counts "$present" > "$out/counts.tsv"
+  say "rows counted in $(wc -l < "$out/counts.tsv") tables"
+
+  log "Files"
+  (cd "$storage" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum) > "$out/files.sha256"
+  tar -C "$storage" -cf "$out/storage.tar" .
+  say "storage $storage: $(wc -l < "$out/files.sha256") files, $(du -h "$out/storage.tar" | cut -f1)"
+  local erasure
+  erasure=$(value_of "$PORTAL_ENV" ERASURE_LOG_FILE)
+  erasure=$(dirname "${erasure:-$(dirname "$storage")/erasure-log/erasures.jsonl}")
+  if [ -d "$erasure" ]; then tar -C "$erasure" -cf "$out/erasure-log.tar" . && say "erasure log $erasure"; fi
+  # The old portal names its Git area GIT_ROOT (deploy/update.sh: /srv/academy-git).
+  local git_root
+  git_root=$(value_of "$PORTAL_ENV" GIT_ROOT)
+  case $git_root in /*) GIT_AREA=$git_root ;; esac
+  if [ -d "$GIT_AREA" ]; then tar -C "$GIT_AREA" -cf "$out/git.tar" . && say "Git area $GIT_AREA: $(du -h "$out/git.tar" | cut -f1)"; fi
+  [ ! -d /var/lib/academy-openbao ] || say "!! /var/lib/academy-openbao isn't moved (nothing keeps data in OpenBao yet): set it up anew"
+
+  log "Keys (encrypted; the key to them: $out.key)"
+  local work
+  work=$(mktemp -d)
+  {
+    local jwt pepper
+    jwt=$(value_of "$PORTAL_ENV" JWT_SECRET)
+    pepper=$(value_of "$PORTAL_ENV" IDENTITY_PEPPER)
+    # Without its own pepper the portal derives it from JWT_SECRET (config.ts): the new one must have that value.
+    [ -n "$pepper" ] || [ -z "$jwt" ] || pepper=$(printf 'identity:%s' "$jwt" | sha256sum | cut -d' ' -f1)
+    printf 'portal.KMS_MASTER_KEY=%s\nportal.JWT_SECRET=%s\nportal.IDENTITY_PEPPER=%s\n' "$(value_of "$PORTAL_ENV" KMS_MASTER_KEY)" "$jwt" "$pepper"
+    # The shared keys (deploy/keys.sh), on a server that has them: what they sealed opens only with them. From their
+    # files, else from the settings: the console's CONSOLE_KMS_KEY is the source (portal ADR 0442), the portal's
+    # copy only where the console has none; MAIL_SETTINGS_KEY from whichever app has it (the console's ADR 0003).
+    printf 'keys.CONSOLE_KMS_KEY=%s\n' "$(first_of "$(shared_key CONSOLE_KMS_KEY)" "$(value_of "$ADMIN_ENV" CONSOLE_KMS_KEY)" "$(value_of "$PORTAL_ENV" CONSOLE_KMS_KEY)")"
+    printf 'keys.MAIL_SETTINGS_KEY=%s\n' "$(first_of "$(shared_key MAIL_SETTINGS_KEY)" "$(value_of "$ADMIN_ENV" MAIL_SETTINGS_KEY)" "$(value_of "$PORTAL_ENV" MAIL_SETTINGS_KEY)" "$(value_of "$SITE_ENV" MAIL_SETTINGS_KEY)")"
+    printf 'admin.ADMIN_DATA_KEY=%s\n' "$(value_of "$ADMIN_ENV" ADMIN_DATA_KEY)"
+    printf 'site.ASSISTANT_SEAL_KEY=%s\nsite.ASSISTANT_SECRET=%s\n' "$(value_of "$SITE_ENV" ASSISTANT_SEAL_KEY)" "$(value_of "$SITE_ENV" ASSISTANT_SECRET)"
+  } > "$work/secrets.env"
+  grep -q '^portal.KMS_MASTER_KEY=.' "$work/secrets.env" || { rm -rf "$work"; die "no KMS_MASTER_KEY in $PORTAL_ENV: without it nothing sealed can be opened"; }
+  [ ! -d "$C2PA_DIR" ] || cp -a "$C2PA_DIR" "$work/c2pa"
+  [ ! -f "$SITE_ASSISTANT" ] || cp -a "$SITE_ASSISTANT" "$work/site-assistant.json"
+  tar -C "$work" -cf "$work/secrets.tar" --exclude=secrets.tar .
+  (umask 077; head -c 48 /dev/urandom | base64 | tr -d '\n' > "$out.key")
+  openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$out.key" -in "$work/secrets.tar" -out "$out/secrets.enc"
+  secrets_mac write "$out.key" "$out/secrets.enc" "$out/secrets.hmac" || { rm -rf "$work"; die "could not authenticate the export"; }
+  local secrets_sha
+  secrets_sha=$(sha256sum "$work/secrets.tar" | cut -d' ' -f1)
+  rm -rf "$work"
+
+  log "Manifest and checksums"
+  {
+    printf 'FORMAT=%s\nCREATED=%s\nHOST=%s\nDATABASE=%s\n' "$FORMAT" "$(stamp)" "$(hostname -s 2>/dev/null || echo old)" "$DB_NAME"
+    printf 'POSTGRES=%s\n' "$(sql "show server_version_num")"
+    printf 'SCHEMAS="%s"\n' "$present"
+    for s in $present; do
+      printf 'LAST_MIGRATION_%s=%s\nMIGRATIONS_%s=%s\n' "$s" "$(sql "select coalesce(max(name), '') from $s.schema_migrations" 2>/dev/null || true)" "$s" "$(sql "select count(*) from $s.schema_migrations" 2>/dev/null || echo 0)"
+    done
+    printf 'EXTENSIONS="%s"\n' "$(sql "select string_agg(extname, ' ' order by extname) from pg_extension where extname <> 'plpgsql'")"
+    local pair repo dir commit
+    for pair in $OLD_CHECKOUTS; do
+      repo=${pair%%=*}; dir=${pair#*=}; commit=""
+      if [ -d "$dir/.git" ]; then commit=$(git -c safe.directory="$dir" -C "$dir" rev-parse HEAD 2>/dev/null || true)
+      elif [ -L "$RELEASE_ROOT/$repo/current" ]; then commit=$(basename "$(readlink "$RELEASE_ROOT/$repo/current")"); fi
+      printf 'COMMIT_%s=%s\n' "$repo" "$commit"
+    done
+    printf 'WINDOW_LOCKED=%s\nLIVE=%s\nSTOPPED="%s"\nFILES=%s\nSECRETS_SHA256=%s\n' "$locked" "$live" "${stopped# }" "$(wc -l < "$out/files.sha256")" "$secrets_sha"
+  } > "$out/manifest.env"
+  (cd "$out" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort | xargs sha256sum) > "$out/SHA256SUMS"
+  log "Exported to $out ($(du -sh "$out" | cut -f1))"
+  say "commits: $(grep '^COMMIT_' "$out/manifest.env" | tr '\n' ' ')"
+  say "Next: copy $out to the portal's server (scp -r or rsync), and $out.key apart from it, there too."
+  say "Delete $out.key everywhere after the move."
+  [ -z "$stopped" ] || say "Back on this server instead (nothing was changed here): systemctl start${stopped}"
+}
+
+private_out() { mkdir -p "$1"; chmod 700 "$1"; }
+
+# --- verify --------------------------------------------------------------------------------------
+
+verify_dir() {
+  local dir=$1
+  [ -f "$dir/manifest.env" ] && [ -f "$dir/SHA256SUMS" ] || die "$dir holds no export (manifest.env, SHA256SUMS)"
+  (cd "$dir" && sha256sum --quiet -c SHA256SUMS) || die "$dir doesn't match its SHA256SUMS: copy it again"
+  local listed have
+  listed=$(awk '{ print $2 }' "$dir/SHA256SUMS" | sed 's/^\*//' | sort)
+  have=$(cd "$dir" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort)
+  [ "$listed" = "$have" ] || die "$dir holds other files than its SHA256SUMS names"
+  case $(value_of "$dir/manifest.env" FORMAT) in
+    "$FORMAT") ;;
+    1) die "unsigned format 1 export: make a new format 2 export on the source server" ;;
+    *) die "$dir is an export of another format" ;;
+  esac
+  [ -s "$dir/secrets.enc" ] && [ -f "$dir/secrets.hmac" ] || die "format 2 requires secrets.enc and its authentication tag secrets.hmac"
+  M_SCHEMAS=$(value_of "$dir/manifest.env" SCHEMAS)
+  [[ $M_SCHEMAS =~ ^(public|admin|site|platform)( (public|admin|site|platform))*$ ]] || die "manifest.env names no schemas"
+  local s
+  for s in $M_SCHEMAS; do [ -s "$dir/db-$s.dump" ] || die "no dump of $s in $dir"; done
+}
+
+cmd_verify() {
+  local dir=${1:-}
+  [ -n "$dir" ] || die "usage: academy-move verify <dir>"
+  verify_dir "$dir"
+  say "$dir: complete and unchanged"
+  grep -E '^(CREATED|HOST|POSTGRES|SCHEMAS|COMMIT_[a-z]+|LAST_MIGRATION_[a-z]+|FILES|WINDOW_LOCKED|LIVE)=' "$dir/manifest.env" | sed 's/^/  /'
+}
+
+# --- import-db (the database server) -------------------------------------------------------------
+
+cmd_import_db() {
+  local dir=${1:-}
+  [ -n "$dir" ] || die "usage: academy-move import-db <dir>"
+  need_root
+  dir=$(realpath "$dir")
+  verify_dir "$dir"
+  [ "$(value_of "$dir/manifest.env" LIVE)" != yes ] || [ "${MOVE_ALLOW_LIVE:-}" = yes ] ||
+    die "$dir is a trial export (--live): the old server kept writing; export again in a locked window"
+  admin_network
+  command -v "${PG_RESTORE%% *}" > /dev/null || die "pg_restore is needed here (postgresql-client-17)"
+  sql "select 1" > /dev/null || die "the database server $PGHOST doesn't let ${PGUSER} in (DB_ADMIN_USER, the password, TLS)"
+  # A schema goes back in one transaction: PostgreSQL's 64 locks per transaction aren't enough.
+  local locks
+  locks=$(sql "show max_locks_per_transaction")
+  [ "${locks:-0}" -ge 1024 ] || die "max_locks_per_transaction is $locks on $PGHOST: a whole schema in one transaction needs 1024 (there: alter system set max_locks_per_transaction = 1024, then restart PostgreSQL)"
+
+  log "Before anything changes"
+  local old_pg new_pg
+  old_pg=$(value_of "$dir/manifest.env" POSTGRES)
+  new_pg=$(sql "show server_version_num")
+  [ "${new_pg:-0}" -ge "${old_pg:-0}" ] || die "PostgreSQL here ($new_pg) is older than the old server's ($old_pg)"
+  local ext missing=""
+  for ext in $(value_of "$dir/manifest.env" EXTENSIONS); do
+    [ "$(sql "select count(*) from pg_extension where extname = '$ext'")" = 1 ] || missing="$missing $ext"
+  done
+  [ -z "$missing" ] || die "extensions missing on $PGHOST:$missing (the portal's install.sh --db-setup makes them)"
+  local s owners grantees role
+  # Roles an old server had that no installer makes any more (academy_monitor: the console reads the
+  # ops_* views with its core role since ADR 0449): made here without login, only so that the dump's
+  # grants to them can go in; after the import they and their rights go again (ADR 0465).
+  for role in academy_monitor; do
+    if [ "$(sql "select count(*) from pg_roles where rolname = '$role'")" != 1 ] && { $PG_RESTORE -s -f - "$dir/db-public.dump" 2>/dev/null || true; } | grep "$role" > /dev/null; then
+      sql "create role $role nologin nosuperuser nocreatedb nocreaterole nobypassrls" > /dev/null || die "the old server's role $role could not be made (without login)"
+      MADE_ROLES="${MADE_ROLES:-} $role"
+      say "role $role: made without login (the old server's dump grants it rights), until the import is done"
+    fi
+  done
+  for s in $M_SCHEMAS; do
+    # The owner is the last field of each entry of the dump's table of contents.
+    owners=$($PG_RESTORE -l "$dir/db-$s.dump" | awk '!/^;/ && NF > 5 { print $NF }' | sort -u)
+    for role in $owners; do
+      [ "$(sql "select count(*) from pg_roles where rolname = '$role'")" = 1 ] ||
+        die "the role $role (owner in the dump of $s) doesn't exist on $PGHOST: the $(repo_of "$s")'s install.sh --db-setup first"
+    done
+    # Every role a GRANT, a REVOKE or default privileges name (academy_app, academy_admin_core, the
+    # relay's, the website's …): one missing here fails that schema's restore, so it is asked first.
+    grantees=$($PG_RESTORE -s -f - "$dir/db-$s.dump" | sed -nE -e h \
+      -e 's/^ALTER DEFAULT PRIVILEGES FOR ROLE ([^ ]+) .*/\1/p' -e g \
+      -e 's/^(ALTER DEFAULT PRIVILEGES .*)?GRANT .* TO (.+);$/\2/p' -e g \
+      -e 's/^(ALTER DEFAULT PRIVILEGES .*)?REVOKE .* FROM (.+);$/\2/p' |
+      sed -E 's/ WITH (GRANT|ADMIN) OPTION$//' | tr ',' '\n' | sed -E 's/^ +//; s/ +$//; s/^"(.*)"$/\1/' |
+      grep -vxE 'PUBLIC|' | sort -u || true)
+    for role in $grantees; do
+      [ "$(sql "select count(*) from pg_roles where rolname = '$role'")" = 1 ] ||
+        die "the role $role (granted rights in the dump of $s) doesn't exist on $PGHOST: the $(repo_of "$s")'s install.sh --db-setup first, or make it as on the old server"
+    done
+    [ "$(sql "select count(*) from pg_namespace where nspname = '$s'")" = 1 ] ||
+      die "no schema $s on $PGHOST: the $(repo_of "$s")'s install.sh --db-setup first"
+  done
+  say "PostgreSQL $new_pg (old $old_pg), roles and extensions here"
+
+  # The apps here stop before anything changes: the fresh installation's API keeps reading and writing
+  # while it runs, and its locks and a restore's drops can deadlock (the move e2e of 29.11.2026).
+  # import-web stops them anyway; the updates it names start them again.
+  log "The apps here: stopped while the schemas change"
+  local repo units stopped=""
+  for repo in portal admin site; do
+    [ -d "$RELEASE_ROOT/$repo" ] || continue
+    units=$(repo_units "$repo")
+    [ -n "$units" ] || continue
+    # shellcheck disable=SC2086
+    systemctl stop $units
+    stopped="$stopped $units"
+  done
+  if [ -n "$stopped" ]; then
+    say "stopped:$stopped (import-web keeps them stopped; should the import fail: systemctl start$stopped)"
+  else
+    say "none ran here"
+  fi
+
+  local id done_list="" base
+  base="$(stamp)-$$"
+  # An export from before the console's schema platform (ADR 0449) has the operator's tables in public.
+  # The fresh console's own (made by its install, nearly empty) give way, so that its install.sh
+  # --db-setup moves the old ones there after the portal's update; backed up first like the others.
+  case " $M_SCHEMAS " in
+    *" platform "*) ;;
+    *)
+      if [ "$(sql "select count(*) from pg_tables where schemaname = 'platform'")" != 0 ]; then
+        log "Schema platform (the fresh console's; the export has the operator's tables in public)"
+        db_backup platform "$base-admin" || die "the backup of platform failed: nothing was changed"
+        sql "do \$\$ declare t text; begin for t in select tablename from pg_tables where schemaname = 'platform' loop execute format('drop table platform.%I cascade', t); end loop; end \$\$" > /dev/null ||
+          { undo_db "$base" platform; die "the fresh platform tables could not be put aside: every schema is as before"; }
+        done_list=platform
+      fi
+      ;;
+  esac
+  for s in $M_SCHEMAS; do
+    id="$base-$(repo_of "$s")"
+    log "Schema $s"
+    if ! db_backup "$s" "$id"; then
+      undo_db "$base" "$done_list"
+      die "the backup of $s failed: every schema is as before"
+    fi
+    if ! replay "$s" "$dir/db-$s.dump"; then
+      undo_db "$base" "$done_list"
+      die "the old $s could not be put in: every schema is as before"
+    fi
+    done_list="$done_list $s"
+  done
+
+  log "Row counts"
+  local diffs
+  diffs=$(mktemp)
+  if ! counts "$M_SCHEMAS" | diff -u "$dir/counts.tsv" - > "$diffs"; then
+    head -40 "$diffs" >&2
+    rm -f "$diffs"
+    undo_db "$base" "$done_list"
+    die "the row counts differ from the old server's: every schema is as before"
+  fi
+  rm -f "$diffs"
+  say "$(wc -l < "$dir/counts.tsv") tables, the same rows as on the old server"
+  # The roles made only for the dump's grants: their rights in this database go, then they do.
+  for role in ${MADE_ROLES:-}; do
+    if sql "drop owned by $role" > /dev/null && sql "drop role $role" > /dev/null; then
+      say "role $role: dropped again (nothing uses it; its rights went with it)"
+    else
+      say "role $role: stays, without login (it could not be dropped: drop it by hand when nothing needs it)"
+    fi
+  done
+  log "Imported: $M_SCHEMAS (the fresh ones' backups: $MOVE_ROOT/db/$base-<repo>-<schema>.dump)"
+  say "Next, here: academy-move import-web $dir --key <the .key file>"
+}
+
+undo_db() { # $1 the backups' base id, $2 the schemas already replaced
+  local s file
+  for s in $2; do
+    file=$MOVE_ROOT/db/$1-$(repo_of "$s")-$s.dump
+    replay "$s" "$file" || say "!! $s could not be put back: academy-move puts it back from $file the same way (pg_restore of it into the emptied schema, in one transaction)"
+  done
+}
+
+# A schema as it is, before the move replaces it: pg_dump over the network into $MOVE_ROOT/db.
+db_backup() { # $1 schema, $2 id
+  local schema=$1 id=$2 file
+  private_out "$MOVE_ROOT"
+  private_out "$MOVE_ROOT/db"
+  file=$MOVE_ROOT/db/$id-$schema.dump
+  if ! $PG_DUMP -Fc -n "$schema" -d "$DB_NAME" > "$file.part" || [ ! -s "$file.part" ]; then
+    rm -f "$file.part"
+    return 1
+  fi
+  mv "$file.part" "$file"
+  say "backup of $schema: $(du -h "$file" | cut -f1)"
+}
+
+# A schema from a dump, in one transaction: its objects dropped first (an extension's, pgvector's in
+# public, stay), the schema itself, its comment and its grants as they are; a failure changes nothing.
+replay() { # $1 schema, $2 the dump
+  local schema=$1 file=$2 work
+  [[ $schema =~ ^(public|admin|site|platform)$ ]] || return 1
+  [ -s "$file" ] || { say "!! no dump $file"; return 1; }
+  work=$(mktemp -d)
+  cat > "$work/restore.sql" <<SQL
+\\set ON_ERROR_STOP on
+set lock_timeout = '30s';
+do \$\$
+declare
+  s oid := '$schema'::regnamespace;
+  names text[];
+  n text;
+begin
+  select coalesce(array_agg(format('drop %s if exists %I.%I cascade', case c.relkind when 'v' then 'view' when 'm' then 'materialized view' when 'f' then 'foreign table' else 'table' end, '$schema', c.relname)), '{}') into names
+    from pg_class c where c.relnamespace = s and c.relkind in ('r', 'p', 'v', 'm', 'f') and not c.relispartition
+      and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e');
+  foreach n in array names loop execute n; end loop;
+  select coalesce(array_agg(format('drop sequence if exists %I.%I cascade', '$schema', c.relname)), '{}') into names
+    from pg_class c where c.relnamespace = s and c.relkind = 'S'
+      and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e');
+  foreach n in array names loop execute n; end loop;
+  select coalesce(array_agg(format('drop %s if exists %I.%I(%s) cascade', case p.prokind when 'a' then 'aggregate' else 'routine' end, '$schema', p.proname, pg_get_function_identity_arguments(p.oid))), '{}') into names
+    from pg_proc p where p.pronamespace = s
+      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e');
+  foreach n in array names loop execute n; end loop;
+  select coalesce(array_agg(format('drop type if exists %I.%I cascade', '$schema', t.typname)), '{}') into names
+    from pg_type t where t.typnamespace = s and t.typtype in ('c', 'e', 'd', 'r', 'm') and t.typelem = 0
+      and (t.typrelid = 0 or (select relkind from pg_class where oid = t.typrelid) = 'c')
+      and not exists (select 1 from pg_depend d where d.objid = t.oid and d.deptype = 'e');
+  foreach n in array names loop execute n; end loop;
+end \$\$;
+SQL
+  $PG_RESTORE -l "$file" | grep -vE "^[0-9]+; [0-9]+ [0-9]+ (SCHEMA|COMMENT|ACL) - ($schema|SCHEMA $schema) " > "$work/list"
+  $PG_RESTORE -L "$work/list" -f - "$file" >> "$work/restore.sql"
+  # Another session's locks (SQLSTATE 40P01 deadlock or 55P03 lock timeout, shown by VERBOSITY=verbose
+  # whatever language the server answers in): the transaction changed nothing, so it
+  # is tried again, up to three times.
+  local try=1
+  while ! $PSQL -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=verbose --single-transaction -d "$DB_NAME" -f "$work/restore.sql" > "$work/out" 2>&1; do
+    if [ "$try" -lt 3 ] && grep -qE "ERROR: +(40P01|55P03):" "$work/out"; then
+      say "the restore of $schema met another session's locks (try $try of 3, nothing changed): again"
+      try=$((try + 1))
+      sleep "${MOVE_LOCK_RETRY_WAIT:-5}"
+      continue
+    fi
+    tail -20 "$work/out" >&2
+    rm -rf "$work"
+    say "!! the restore of $schema failed; the schema is as it was before the restore"
+    return 1
+  done
+  rm -rf "$work"
+  say "schema $schema from $(basename "$file")"
+}
+
+# --- import-web (the web server) -----------------------------------------------------------------
+
+UNDO_DIR=""
+cmd_import_web() {
+  local dir="" key=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --key) key=${2:-}; shift ;;
+      -*) die "unknown option $1" ;;
+      *) dir=$1 ;;
+    esac
+    shift
+  done
+  [ -n "$dir" ] && [ -n "$key" ] || die "usage: academy-move import-web <dir> --key <file>"
+  need_root
+  dir=$(realpath "$dir"); key=$(realpath "$key")
+  verify_dir "$dir"
+  [ -s "$key" ] || die "no key in $key"
+  command -v python3 >/dev/null || die "Python 3 is required to authenticate the export"
+  [ -f "$PORTAL_ENV" ] || die "no $PORTAL_ENV: install the portal here first (install.sh --roles portal)"
+  [ -n "$KEYS_LIB" ] || die "no deploy/keys.sh beside $0 or in ${ACADEMY_LIB_DIR:-/usr/local/lib/academy}: install or update the console here first"
+
+  local id work
+  id=$(stamp)
+  UNDO_DIR=$MOVE_ROOT/$id
+  private_out "$MOVE_ROOT"
+  private_out "$UNDO_DIR"
+  work=$(mktemp -d)
+  log "Keys"
+  # The private snapshot is the exact byte stream passed to OpenSSL after authentication.
+  cp -- "$key" "$work/move.key" && cp -- "$dir/secrets.enc" "$work/secrets.enc" &&
+    secrets_mac verify "$work/move.key" "$work/secrets.enc" "$dir/secrets.hmac" ||
+    { rm -rf "$work" "$UNDO_DIR"; die "secrets.enc authentication failed: check the export and its own .key file"; }
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$work/move.key" -in "$work/secrets.enc" -out "$work/secrets.tar" 2>/dev/null ||
+    { rm -rf "$work" "$UNDO_DIR"; die "secrets.enc doesn't open with $key: the export's own .key file?"; }
+  [ "$(sha256sum "$work/secrets.tar" | cut -d' ' -f1)" = "$(value_of "$dir/manifest.env" SECRETS_SHA256)" ] ||
+    { rm -rf "$work" "$UNDO_DIR"; die "secrets.enc opened into something else than was exported"; }
+  mkdir "$work/s"
+  tar -C "$work/s" -xf "$work/secrets.tar"
+
+  trap 'say "!! the import stopped: everything back as before"; undo_web_dir "$UNDO_DIR" || true; rm -rf "$work"' ERR
+
+  log "The apps here: stopped and off the switch"
+  local repo units current
+  : > "$UNDO_DIR/currents"
+  for repo in portal admin site; do
+    [ -d "$RELEASE_ROOT/$repo" ] || continue
+    units=$(repo_units "$repo")
+    # shellcheck disable=SC2086
+    [ -z "$units" ] || systemctl stop $units
+    if [ -L "$RELEASE_ROOT/$repo/current" ]; then
+      current=$(readlink "$RELEASE_ROOT/$repo/current")
+      printf '%s\t%s\n' "$repo" "$current" >> "$UNDO_DIR/currents"
+      rm -f "$RELEASE_ROOT/$repo/current"
+      say "$repo: stopped, $(basename "$current") off the switch"
+    fi
+  done
+
+  local storage
+  storage=$(value_of "$PORTAL_ENV" STORAGE_DIR)
+  storage=${storage:-/var/lib/academy/storage}
+  log "Files ($storage)"
+  put_tree "$dir/storage.tar" "$storage" storage
+  (cd "$storage" && sha256sum --quiet -c "$dir/files.sha256") || false
+  say "$(wc -l < "$dir/files.sha256") files, each as on the old server"
+  if [ -f "$dir/erasure-log.tar" ]; then
+    local erasure
+    erasure=$(value_of "$PORTAL_ENV" ERASURE_LOG_FILE)
+    erasure=$(dirname "${erasure:-$(dirname "$storage")/erasure-log/erasures.jsonl}")
+    put_tree "$dir/erasure-log.tar" "$erasure" erasure-log
+    say "erasure log $erasure"
+  fi
+  if [ -f "$dir/git.tar" ]; then
+    local git_dir
+    git_dir=$(value_of "$PORTAL_ENV" GIT_ROOT)
+    put_tree "$dir/git.tar" "${git_dir:-$GIT_AREA}" git
+    say "Git area ${git_dir:-$GIT_AREA}"
+  fi
+
+  log "Settings"
+  local f
+  for f in "$PORTAL_ENV" "$ADMIN_ENV" "$SITE_ENV"; do
+    [ ! -f "$f" ] || { cp -p "$f" "$UNDO_DIR/env.$(basename "$f")"; printf '%s\n' "$f" >> "$UNDO_DIR/envs"; }
+  done
+  local name value target
+  while IFS= read -r line; do
+    name=${line%%=*}; value=${line#*=}
+    [ -n "$value" ] || continue
+    # The shared keys go into their files below, never into a settings file (an export from before them had the
+    # console's key as portal.CONSOLE_KMS_KEY).
+    case ${name#*.} in CONSOLE_KMS_KEY | MAIL_SETTINGS_KEY) continue ;; esac
+    case ${name%%.*} in portal) target=$PORTAL_ENV ;; admin) target=$ADMIN_ENV ;; site) target=$SITE_ENV ;; *) continue ;; esac
+    [ -f "$target" ] || { say "!! ${name#*.}: no $target here, not set"; continue; }
+    set_value "$target" "${name#*.}" "$value"
+    say "${name#*.} -> $target"
+  done < "$work/s/secrets.env"
+  # Before ADR 0442 the console opened the portal's secrets with a copy of the master key: kept in step.
+  value=$(sed -n 's/^portal.KMS_MASTER_KEY=//p' "$work/s/secrets.env")
+  if [ -f "$ADMIN_ENV" ] && grep -q '^KMS_MASTER_KEY=' "$ADMIN_ENV"; then set_value "$ADMIN_ENV" KMS_MASTER_KEY "$value"; say "KMS_MASTER_KEY -> $ADMIN_ENV (its copy)"; fi
+  # The shared keys (deploy/keys.sh): the old server's into their files here, with key_set. An old server before
+  # CONSOLE_KMS_KEY (ADR 0442) had none: the one the console's install.sh made here stays, or one is made now (a web
+  # server of an older release), before the portal's migrations, whose run moves what the console manages from the
+  # master key to it (rekey). An old server without MAIL_SETTINGS_KEY leaves this one's (the console's update makes
+  # it where there is none). The files as they were go to the undo folder first.
+  log "The shared keys ($KEYS_DIR)"
+  [ ! -d "$KEYS_DIR" ] || cp -a "$KEYS_DIR" "$UNDO_DIR/keys.before"
+  printf 'keys\n' >> "$UNDO_DIR/placed"
+  for name in $KEYS_SHARED; do
+    value=$(first_of "$(sed -n "s/^keys\.$name=//p" "$work/s/secrets.env")" "$(sed -n "s/^portal\.$name=//p" "$work/s/secrets.env")")
+    [ -n "$value" ] || continue
+    # Its own return counts (|| false: the ERR trap undoes the import), not every step inside it.
+    key_set "$name" "$value" || false
+    say "$name -> $(key_file "$name")"
+  done
+  # A key the old server hadn't and this one keeps only in a settings file (an older installation): into its file
+  # before that copy goes below. A copy that differs from an imported key is the fresh one's and goes.
+  # shellcheck disable=SC2086 # the names, one word each
+  keys_take_over "$ADMIN_ENV" $KEYS_SHARED > /dev/null 2>&1 || true
+  # shellcheck disable=SC2086
+  keys_take_over "$PORTAL_ENV" $KEYS_SHARED > /dev/null 2>&1 || true
+  if ! keys_ready CONSOLE_KMS_KEY; then
+    key_set CONSOLE_KMS_KEY "$(openssl rand -base64 32 | tr -d '\n')" || false
+    say "CONSOLE_KMS_KEY made in $(key_file CONSOLE_KMS_KEY): keep a copy, like KMS_MASTER_KEY's"
+  fi
+  # No copy of them stays in a settings file: their files are the one source (the settings as they were are in the
+  # undo folder).
+  for f in "$PORTAL_ENV" "$ADMIN_ENV" "$SITE_ENV"; do
+    [ -f "$f" ] && grep -qE '^(CONSOLE_KMS_KEY|MAIL_SETTINGS_KEY)=' "$f" || continue
+    drop_values "$f" CONSOLE_KMS_KEY MAIL_SETTINGS_KEY
+    say "the shared keys: no copy in $f any more"
+  done
+  # The old server's user and group numbers mean nothing here: the files get the owner of what the
+  # installer put in their place (C2PA: root and the API's group, the modes kept), else the one
+  # running this (root).
+  local owner
+  if [ -d "$work/s/c2pa" ]; then
+    owner=$(id -u):$(id -g)
+    [ ! -e "$C2PA_DIR" ] || { owner=$(stat -c %u:%g "$C2PA_DIR"); mv "$C2PA_DIR" "$UNDO_DIR/c2pa.before"; }
+    mkdir -p "$(dirname "$C2PA_DIR")"
+    cp -a "$work/s/c2pa" "$C2PA_DIR"
+    chown -R "$owner" "$C2PA_DIR"
+    printf 'c2pa\n' >> "$UNDO_DIR/placed"
+    say "C2PA files -> $C2PA_DIR"
+  fi
+  if [ -f "$work/s/site-assistant.json" ]; then
+    owner=$(id -u):$(id -g)
+    [ ! -e "$SITE_ASSISTANT" ] || { owner=$(stat -c %u:%g "$SITE_ASSISTANT"); cp -p "$SITE_ASSISTANT" "$UNDO_DIR/site-assistant.before"; }
+    cp -p "$work/s/site-assistant.json" "$SITE_ASSISTANT"
+    chown "$owner" "$SITE_ASSISTANT"
+    printf 'site-assistant\n' >> "$UNDO_DIR/placed"
+    say "the website's assistant -> $SITE_ASSISTANT"
+  fi
+  trap - ERR
+  rm -rf "$work"
+  cp "$dir/manifest.env" "$UNDO_DIR/manifest.env"
+  touch "$UNDO_DIR/done"
+
+  log "Imported (undo: academy-move undo-web $id)"
+  say "Next, in this order (each a first release from its checkout, with the migrations forward; a locked window):"
+  # The portal first: the console needs its migrations (0486), and their run moves the console's
+  # secrets to its own key (console-keys rekey, ADR 0442). The restored schema public brought the old
+  # server's rights of the console's core role and none of its policies: the console's database setup,
+  # run again after those migrations, takes the old rights back and makes the policies and grants for
+  # the tables and functions there are now. The website's the same: each setup marks its schema with
+  # its role file's hash, which the dump doesn't carry, so its update waits for the setup.
+  while IFS=$'\t' read -r repo current; do
+    case $repo in
+      portal) say "  the portal's checkout: sudo deploy/update.sh   (its log names \"console keys (rekey)\")" ;;
+      admin) say "  the console's checkout: sudo ./install.sh --db-setup   (again, after the portal's migrations)"
+        say "  the console's checkout: sudo deploy/update.sh" ;;
+      site) say "  the website's checkout: sudo ./install.sh --db-setup   (again, after the restore)"
+        say "  the website's checkout: sudo deploy/update.sh" ;;
+    esac
+  done < <(sort -t$'\t' -k1,1 "$UNDO_DIR/currents" | awk -F'\t' '{ o = ($1 == "portal") ? 1 : ($1 == "admin") ? 2 : 3; print o "\t" $0 }' | sort -n | cut -f2-)
+  say "Then end the maintenance window in the console, and delete the .key file."
+}
+
+# A folder's content from a tar: what was there goes to the undo folder first, owner and mode stay.
+put_tree() { # $1 tar, $2 folder, $3 name in the undo folder
+  local tarball=$1 target=$2 name=$3 owner="" mode=""
+  if [ -d "$target" ]; then
+    owner=$(stat -c %u:%g "$target"); mode=$(stat -c %a "$target")
+    mv "$target" "$UNDO_DIR/$name.before"
+  fi
+  printf '%s\t%s\n' "$name" "$target" >> "$UNDO_DIR/trees"
+  mkdir -p "$target"
+  tar -C "$target" -xf "$tarball" --no-same-owner
+  [ -z "$mode" ] || chmod "$mode" "$target"
+  [ -z "$owner" ] || chown -R "$owner" "$target"
+}
+
+set_value() { # $1 file, $2 name, $3 value: replaced where it stands, else added; owner and mode stay
+  local tmp
+  tmp=$(mktemp)
+  NAME=$2 VALUE=$3 awk 'BEGIN { n = ENVIRON["NAME"]; v = ENVIRON["VALUE"] }
+    index($0, n "=") == 1 { if (!done) print n "=" v; done = 1; next }
+    { print } END { if (!done) print n "=" v }' "$1" > "$tmp"
+  cat "$tmp" > "$1"
+  rm -f "$tmp"
+}
+drop_values() { # $1 file, then the names whose lines go; owner and mode stay
+  local file=$1 tmp pattern
+  shift
+  pattern=$(IFS='|'; printf '%s' "$*")
+  tmp=$(mktemp)
+  grep -vE "^($pattern)=" "$file" > "$tmp" || true
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+}
+
+undo_web_dir() { # $1 the undo folder
+  local u=$1 name target repo current f
+  [ -d "$u" ] || die "no import $u"
+  if [ -f "$u/trees" ]; then
+    while IFS=$'\t' read -r name target; do
+      [[ $target == /?* ]] || continue
+      rm -rf "$target"
+      [ ! -d "$u/$name.before" ] || mv "$u/$name.before" "$target"
+    done < "$u/trees"
+  fi
+  if [ -f "$u/envs" ]; then
+    while IFS= read -r f; do cat "$u/env.$(basename "$f")" > "$f"; done < "$u/envs"
+  fi
+  if grep -qx c2pa "$u/placed" 2>/dev/null; then rm -rf "$C2PA_DIR"; [ ! -d "$u/c2pa.before" ] || mv "$u/c2pa.before" "$C2PA_DIR"; fi
+  if grep -qx keys "$u/placed" 2>/dev/null; then rm -rf "$KEYS_DIR"; [ ! -d "$u/keys.before" ] || cp -a "$u/keys.before" "$KEYS_DIR"; fi
+  if grep -qx site-assistant "$u/placed" 2>/dev/null; then
+    if [ -f "$u/site-assistant.before" ]; then cp -p "$u/site-assistant.before" "$SITE_ASSISTANT"; else rm -f "$SITE_ASSISTANT"; fi
+  fi
+  if [ -f "$u/currents" ]; then
+    while IFS=$'\t' read -r repo current; do
+      ln -sfn "$current" "$RELEASE_ROOT/$repo/current"
+    done < "$u/currents"
+  fi
+  say "as before the import: files, settings and releases (the units stay stopped; start them, or update from the checkouts)"
+}
+
+cmd_undo_web() {
+  local id=${1:-}
+  [[ $id =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || die "usage: academy-move undo-web <id> (ls $MOVE_ROOT)"
+  need_root
+  undo_web_dir "$MOVE_ROOT/$id"
+  rm -f "$MOVE_ROOT/$id/done"
+  say "The schemas: import-db put them back itself when it failed; the fresh ones' dumps are in $MOVE_ROOT/db"
+}
+
+case ${1:-} in
+  export) shift; cmd_export "$@" ;;
+  verify) shift; cmd_verify "$@" ;;
+  import-db) shift; cmd_import_db "$@" ;;
+  import-web) shift; cmd_import_web "$@" ;;
+  undo-web) shift; cmd_undo_web "$@" ;;
+  *) die "usage: academy-move export|verify|import-db|import-web|undo-web (the header of $0)" ;;
+esac

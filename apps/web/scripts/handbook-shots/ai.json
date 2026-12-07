@@ -1,0 +1,112 @@
+[
+  { "name": "ai-overview", "path": "/ai", "height": 1250 },
+  { "name": "ai-providers", "path": "/ai", "steps": [{ "tab": "Providers" }], "height": 1000 },
+  {
+    "name": "ai-providers-open",
+    "path": "/ai",
+    "steps": [{ "tab": "Providers" }, { "text": "last run" }, { "text": "sk-ant…h7Qa" }],
+    "height": 1300
+  },
+  {
+    "name": "ai-provider-form",
+    "path": "/ai",
+    "steps": [{ "tab": "Providers" }, { "click": "Add provider" }],
+    "height": 900
+  },
+  {
+    "name": "ai-provider-edit",
+    "path": "/ai",
+    "steps": [{ "tab": "Providers" }, { "text": "sk-pro…x2Lm" }, { "click": "Edit" }],
+    "height": 1300
+  },
+  {
+    "name": "ai-tasks",
+    "path": "/ai",
+    "steps": [{ "tab": "Tasks" }, { "text": "Text and embeddings" }],
+    "height": 1500
+  },
+  {
+    "name": "ai-tasks-studio",
+    "path": "/ai",
+    "steps": [{ "tab": "Tasks" }, { "text": "Course studio (takes effect" }],
+    "height": 1400
+  },
+  { "name": "ai-auto-assign", "path": "/ai", "steps": [{ "tab": "Tasks" }, { "text": "Auto-assign" }], "height": 700 },
+  { "name": "ai-speech", "path": "/ai", "steps": [{ "tab": "Speech" }], "height": 600 },
+  { "name": "ai-usage", "path": "/ai", "steps": [{ "tab": "Use" }], "height": 900 },
+  { "name": "ai-deepl", "path": "/ai/deepl", "height": 600 },
+  {
+    "name": "ai-live-providers",
+    "path": "/ai/live-providers",
+    "steps": [{ "text": "Live conversation" }],
+    "height": 900
+  },
+  {
+    "name": "ai-live-provider-form",
+    "path": "/ai/live-providers",
+    "steps": [{ "text": "Real-time recognition" }, { "click": "Add entry" }],
+    "height": 1000
+  },
+  { "name": "ai-site-overview", "path": "/ai/website-assistant", "height": 1250 },
+  {
+    "name": "ai-site-spend",
+    "path": "/ai/website-assistant",
+    "steps": [{ "text": "Spend over the last" }],
+    "height": 1700
+  },
+  {
+    "name": "ai-site-knowledge",
+    "path": "/ai/website-assistant",
+    "steps": [{ "tab": "Knowledge" }, { "text": "Links: 3" }],
+    "height": 1200
+  },
+  {
+    "name": "ai-site-memory",
+    "path": "/ai/website-assistant",
+    "steps": [{ "tab": "Knowledge" }, { "text": "Entries: 3" }],
+    "height": 1200
+  },
+  {
+    "name": "ai-site-memory-form",
+    "path": "/ai/website-assistant",
+    "steps": [{ "tab": "Knowledge" }, { "text": "Entries: 3" }, { "click": "Add entry" }],
+    "height": 1000
+  },
+  {
+    "name": "ai-site-link-form",
+    "path": "/ai/website-assistant",
+    "steps": [{ "tab": "Knowledge" }, { "text": "Links: 3" }, { "click": "Add link" }],
+    "height": 900
+  },
+  {
+    "name": "ai-site-models",
+    "path": "/ai/website-assistant",
+    "steps": [{ "tab": "Models" }, { "text": "Chat models" }],
+    "height": 1300
+  },
+  {
+    "name": "ai-site-models-open",
+    "path": "/ai/website-assistant",
+    "steps": [
+      { "tab": "Models" },
+      { "text": "Speech models" },
+      { "text": "1. mistral · voxtral-mini-tts-3", "nth": 1 }
+    ],
+    "height": 1300
+  },
+  {
+    "name": "ai-site-accounts",
+    "path": "/ai/website-assistant",
+    "steps": [{ "tab": "Provider accounts" }],
+    "height": 800
+  },
+  {
+    "name": "ai-site-account-form",
+    "path": "/ai/website-assistant",
+    "steps": [{ "tab": "Provider accounts" }, { "click": "Add account" }],
+    "height": 900
+  },
+  { "name": "ai-site-test", "path": "/ai/website-assistant", "steps": [{ "tab": "Test" }], "height": 1100 },
+  { "name": "ai-quotas", "path": "/ai/quotas", "height": 800 },
+  { "name": "ai-quotas-accounting", "path": "/ai/quotas", "as": "accounting", "height": 800 }
+]

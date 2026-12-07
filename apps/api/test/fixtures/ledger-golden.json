@@ -1,0 +1,296 @@
+{
+  "note": "The golden fixture of the platform's payments ledger (ADR 0024 of the console; the ledger is the portal's ADR 0152). The portal makes a platform_payments row from each Stripe webhook event (apps/api/src/finance/ledger.ts, recordPlatformPayment); the console makes the same rows from the same Stripe objects when it reads them back from Stripe (apps/api/src/finance-ledger.ts, backfillPlatformPayments). Each event's object is what Stripe sends or lists; `expected` is the row each Stripe id must end as, or null where no row may be made. The seed rows have fixed ids so the subscriptions' metadata can name them. Change how a row is made in the portal first, then in the console and here, or the console's test (test/ledger-golden.test.ts) fails.",
+  "seed": {
+    "accounts": [
+      { "key": "learner", "id": "0f1e0000-0000-4000-8000-000000000001", "email": "ledger-golden@example.test" }
+    ],
+    "tenants": [{ "key": "org", "id": "0f1e0000-0000-4000-8000-000000000002", "slug": "ledger-golden" }],
+    "premium": [
+      { "id": "0f1e0000-0000-4000-8000-000000000011", "account": "learner", "subscriptionId": null },
+      { "id": "0f1e0000-0000-4000-8000-000000000012", "account": "learner", "subscriptionId": "sub_golden_known" }
+    ],
+    "plans": [
+      { "id": "0f1e0000-0000-4000-8000-000000000021", "tenant": "org", "plan": "business", "subscriptionId": null }
+    ],
+    "addonOrders": [
+      { "id": "0f1e0000-0000-4000-8000-000000000031", "tenant": "org", "addon": "consulting_hour", "quantity": 6 }
+    ]
+  },
+  "events": [
+    {
+      "case": "A new Premium's first invoice, before its Checkout stored the subscription: the metadata under parent (API 2025+) names the row",
+      "type": "invoice.paid",
+      "object": {
+        "id": "in_golden_premium_first",
+        "object": "invoice",
+        "parent": {
+          "type": "subscription_details",
+          "subscription_details": {
+            "subscription": "sub_golden_new",
+            "metadata": { "academy_premium": "0f1e0000-0000-4000-8000-000000000011" }
+          }
+        },
+        "payment_intent": "pi_golden_premium_first",
+        "customer_email": "ledger-golden@example.test",
+        "customer_name": "Golden Learner",
+        "lines": { "data": [{ "description": "1 × Premium (at €24.90 / month)" }] },
+        "amount_paid": 2490,
+        "total": 2490,
+        "total_tax_amounts": [{ "amount": 397 }],
+        "currency": "eur",
+        "hosted_invoice_url": "https://invoice.stripe.test/in_golden_premium_first",
+        "invoice_pdf": "https://invoice.stripe.test/in_golden_premium_first.pdf",
+        "livemode": false,
+        "status": "paid",
+        "status_transitions": { "paid_at": 1764590400 },
+        "created": 1764590000
+      }
+    },
+    {
+      "case": "An organisation plan's first invoice: the metadata on the invoice itself (API 2024-06-20)",
+      "type": "invoice.paid",
+      "object": {
+        "id": "in_golden_plan_first",
+        "object": "invoice",
+        "subscription": "sub_golden_plan",
+        "subscription_details": { "metadata": { "academy_org_plan": "0f1e0000-0000-4000-8000-000000000021" } },
+        "payment_intent": "pi_golden_plan_first",
+        "customer_email": "finance@ledger-golden.example.test",
+        "customer_name": "Ledger Golden Ltd",
+        "lines": { "data": [{ "description": "1 × Business (at €490.00 / month)" }] },
+        "amount_paid": 58310,
+        "total": 58310,
+        "tax": 9310,
+        "currency": "eur",
+        "livemode": false,
+        "status": "paid",
+        "status_transitions": { "paid_at": 1764594000 },
+        "created": 1764593000
+      }
+    },
+    {
+      "case": "A later Premium invoice: the row knows its subscription",
+      "type": "invoice.paid",
+      "object": {
+        "id": "in_golden_premium_known",
+        "object": "invoice",
+        "subscription": "sub_golden_known",
+        "payment_intent": "pi_golden_premium_known",
+        "customer_email": "ledger-golden@example.test",
+        "lines": { "data": [{ "description": "1 × Premium (at €199.00 / year)" }] },
+        "amount_paid": 19900,
+        "total": 19900,
+        "total_tax_amounts": [{ "amount": 3176 }],
+        "currency": "eur",
+        "livemode": false,
+        "status": "paid",
+        "status_transitions": { "paid_at": 1764597600 },
+        "created": 1764597000
+      }
+    },
+    {
+      "case": "A subscription no row knows, whose metadata is no id: recorded as other, never a cast error",
+      "type": "invoice.paid",
+      "object": {
+        "id": "in_golden_bad_meta",
+        "object": "invoice",
+        "parent": {
+          "subscription_details": {
+            "subscription": "sub_golden_unknown",
+            "metadata": { "academy_premium": "premium-7" }
+          }
+        },
+        "payment_intent": "pi_golden_bad_meta",
+        "customer_email": "someone@example.test",
+        "lines": { "data": [{ "description": "1 × Something" }] },
+        "amount_paid": 1000,
+        "total": 1000,
+        "currency": "eur",
+        "livemode": false,
+        "status": "paid",
+        "status_transitions": { "paid_at": 1764601200 },
+        "created": 1764601000
+      }
+    },
+    {
+      "case": "An add-on the platform's team invoiced: named after the add-on and its quantity, not the invoice's first line",
+      "type": "invoice.paid",
+      "object": {
+        "id": "in_golden_addon",
+        "object": "invoice",
+        "metadata": { "academy_addon_order": "0f1e0000-0000-4000-8000-000000000031" },
+        "payment_intent": "pi_golden_addon",
+        "customer_email": "finance@ledger-golden.example.test",
+        "lines": { "data": [{ "description": "Consulting, six hours" }, { "description": "Travel" }] },
+        "amount_paid": 107100,
+        "total": 107100,
+        "tax": 17100,
+        "currency": "eur",
+        "livemode": false,
+        "status": "paid",
+        "status_transitions": { "paid_at": 1764604800 },
+        "created": 1764604000
+      }
+    },
+    {
+      "case": "An add-on invoice whose order is no id: no row, never a cast error",
+      "type": "invoice.paid",
+      "object": {
+        "id": "in_golden_addon_bad",
+        "object": "invoice",
+        "metadata": { "academy_addon_order": "order-7" },
+        "payment_intent": "pi_golden_addon_bad",
+        "lines": { "data": [{ "description": "Consulting" }] },
+        "amount_paid": 15000,
+        "total": 15000,
+        "currency": "eur",
+        "livemode": false,
+        "status": "paid",
+        "status_transitions": { "paid_at": 1764608400 },
+        "created": 1764608000
+      }
+    },
+    {
+      "case": "An add-on bought once through Checkout: the same name",
+      "type": "checkout.session.completed",
+      "object": {
+        "id": "cs_golden_addon",
+        "object": "checkout.session",
+        "mode": "payment",
+        "payment_status": "paid",
+        "status": "complete",
+        "metadata": { "academy_addon_order": "0f1e0000-0000-4000-8000-000000000031" },
+        "payment_intent": "pi_golden_addon_checkout",
+        "customer_details": { "email": "finance@ledger-golden.example.test", "name": "Ledger Golden Ltd" },
+        "amount_total": 107100,
+        "total_details": { "amount_tax": 17100 },
+        "currency": "eur",
+        "livemode": false,
+        "created": 1764612000
+      }
+    },
+    {
+      "case": "The yearly Premium refunded in full",
+      "type": "charge.refunded",
+      "object": {
+        "id": "ch_golden_premium_known",
+        "object": "charge",
+        "payment_intent": "pi_golden_premium_known",
+        "amount": 19900,
+        "amount_refunded": 19900,
+        "refunded": true
+      }
+    }
+  ],
+  "expected": {
+    "in_golden_premium_first": {
+      "kind": "premium",
+      "account": "learner",
+      "tenant": null,
+      "paymentIntent": "pi_golden_premium_first",
+      "email": "ledger-golden@example.test",
+      "name": "Golden Learner",
+      "description": "1 × Premium (at €24.90 / month)",
+      "amountCents": 2490,
+      "taxCents": 397,
+      "refundedCents": 0,
+      "currency": "eur",
+      "status": "paid",
+      "invoiceUrl": "https://invoice.stripe.test/in_golden_premium_first",
+      "invoicePdf": "https://invoice.stripe.test/in_golden_premium_first.pdf",
+      "live": false,
+      "occurredAt": "2025-12-01T12:00:00.000Z"
+    },
+    "in_golden_plan_first": {
+      "kind": "organisation_plan",
+      "account": null,
+      "tenant": "org",
+      "paymentIntent": "pi_golden_plan_first",
+      "email": "finance@ledger-golden.example.test",
+      "name": "Ledger Golden Ltd",
+      "description": "1 × Business (at €490.00 / month)",
+      "amountCents": 58310,
+      "taxCents": 9310,
+      "refundedCents": 0,
+      "currency": "eur",
+      "status": "paid",
+      "invoiceUrl": null,
+      "invoicePdf": null,
+      "live": false,
+      "occurredAt": "2025-12-01T13:00:00.000Z"
+    },
+    "in_golden_premium_known": {
+      "kind": "premium",
+      "account": "learner",
+      "tenant": null,
+      "paymentIntent": "pi_golden_premium_known",
+      "email": "ledger-golden@example.test",
+      "name": null,
+      "description": "1 × Premium (at €199.00 / year)",
+      "amountCents": 19900,
+      "taxCents": 3176,
+      "refundedCents": 19900,
+      "currency": "eur",
+      "status": "refunded",
+      "invoiceUrl": null,
+      "invoicePdf": null,
+      "live": false,
+      "occurredAt": "2025-12-01T14:00:00.000Z"
+    },
+    "in_golden_bad_meta": {
+      "kind": "other",
+      "account": null,
+      "tenant": null,
+      "paymentIntent": "pi_golden_bad_meta",
+      "email": "someone@example.test",
+      "name": null,
+      "description": "1 × Something",
+      "amountCents": 1000,
+      "taxCents": 0,
+      "refundedCents": 0,
+      "currency": "eur",
+      "status": "paid",
+      "invoiceUrl": null,
+      "invoicePdf": null,
+      "live": false,
+      "occurredAt": "2025-12-01T15:00:00.000Z"
+    },
+    "in_golden_addon": {
+      "kind": "organisation_addon",
+      "account": null,
+      "tenant": "org",
+      "paymentIntent": "pi_golden_addon",
+      "email": "finance@ledger-golden.example.test",
+      "name": null,
+      "description": "consulting_hour × 6",
+      "amountCents": 107100,
+      "taxCents": 17100,
+      "refundedCents": 0,
+      "currency": "eur",
+      "status": "paid",
+      "invoiceUrl": null,
+      "invoicePdf": null,
+      "live": false,
+      "occurredAt": "2025-12-01T16:00:00.000Z"
+    },
+    "in_golden_addon_bad": null,
+    "cs_golden_addon": {
+      "kind": "organisation_addon",
+      "account": null,
+      "tenant": "org",
+      "paymentIntent": "pi_golden_addon_checkout",
+      "email": "finance@ledger-golden.example.test",
+      "name": "Ledger Golden Ltd",
+      "description": "consulting_hour × 6",
+      "amountCents": 107100,
+      "taxCents": 17100,
+      "refundedCents": 0,
+      "currency": "eur",
+      "status": "paid",
+      "invoiceUrl": null,
+      "invoicePdf": null,
+      "live": false,
+      "occurredAt": "2025-12-01T18:00:00.000Z"
+    }
+  }
+}

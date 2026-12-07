@@ -1,0 +1,9 @@
+# Text files are stored with LF, whatever the checkout (portal ADR 0537). The rules below take precedence.
+* text=auto eol=lf
+# PDFs keep their bytes: their cross-reference offsets count.
+*.pdf -text
+
+# Shell scripts run on Linux servers: LF on every checkout.
+*.sh text eol=lf
+# The commands update.sh puts in /usr/local/sbin have no .sh: LF as well.
+deploy/academy-* text eol=lf

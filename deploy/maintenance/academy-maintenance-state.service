@@ -1,0 +1,11 @@
+[Unit]
+Description=Academy maintenance page: the maintenance window for nginx's static page (the portal ADR 0355, the console ADR 0007)
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/academy-maintenance-state
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=read-only

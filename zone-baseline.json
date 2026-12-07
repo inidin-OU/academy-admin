@@ -1,0 +1,21 @@
+{
+  "apps/api/src/accounts.ts": 1,
+  "apps/api/src/beta-codes.ts": 1,
+  "apps/api/src/billing.ts": 3,
+  "apps/api/src/content-credentials.ts": 3,
+  "apps/api/src/contracts.ts": 1,
+  "apps/api/src/course-points.ts": 1,
+  "apps/api/src/dsa.ts": 2,
+  "apps/api/src/erasures.ts": 1,
+  "apps/api/src/finance.ts": 5,
+  "apps/api/src/lab.ts": 3,
+  "apps/api/src/marketplace-documents.ts": 4,
+  "apps/api/src/marketplace-money.ts": 1,
+  "apps/api/src/marketplace-scheduler.ts": 2,
+  "apps/api/src/model-catalog.ts": 1,
+  "apps/api/src/operations.ts": 1,
+  "apps/api/src/price-sync.ts": 1,
+  "apps/api/src/restore-alarm.ts": 3,
+  "apps/api/src/retention.ts": 1,
+  "apps/api/src/web-search.ts": 2
+}

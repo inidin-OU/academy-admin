@@ -1,0 +1,50 @@
+# The admin console with Docker Compose (install.sh --docker, docs/install.md). install.sh writes the
+# settings: .env (this installation's names, and COMPOSE_FILE: which of the files here it uses) and
+# admin.env (the API's, with its own database role academy_admin), both root only.
+#   compose.portal.yml  joins the portal's Docker network (its database, its Caddy)
+#   compose.caddy.yml   a Caddy of its own on 80 and 443, for a server without the portal
+#   compose.ports.yml   the API and the web app on 127.0.0.1, for a proxy of yours
+# The services are named admin-api and admin-web: on the portal's network, api and web are the portal's.
+name: academy-admin
+
+services:
+  admin-api:
+    build: { context: .., dockerfile: docker/Dockerfile, target: api }
+    image: academy-admin-api
+    env_file: [admin.env]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4100/api/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      start_period: 30s
+      retries: 10
+    restart: unless-stopped
+
+  admin-web:
+    build: { context: .., dockerfile: docker/Dockerfile, target: web }
+    image: academy-admin-web
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      admin-api: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3002/login').then(r => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      start_period: 30s
+      retries: 10
+    restart: unless-stopped

@@ -1,0 +1,87 @@
+[
+  { "name": "frame-overview", "path": "/", "height": 1000 },
+  { "name": "frame-rail-pages", "path": "/attention", "steps": [{ "click": "Lab", "exact": true }], "height": 760 },
+  {
+    "name": "frame-search",
+    "path": "/",
+    "steps": [
+      { "press": "Control+k" },
+      { "press": "b" },
+      { "press": "a" },
+      { "press": "c" },
+      { "press": "k" },
+      { "wait": 500 }
+    ],
+    "height": 760
+  },
+  { "name": "frame-account-menu", "path": "/", "steps": [{ "click": "Your account" }], "height": 700 },
+  { "name": "frame-help", "path": "/help", "height": 900 },
+  { "name": "frame-account", "path": "/account", "height": 700 },
+  { "name": "frame-account-add", "path": "/account", "steps": [{ "click": "Add passkey" }], "height": 800 },
+  { "name": "frame-mcp", "path": "/mcp", "height": 900 },
+  { "name": "frame-mcp-new", "path": "/mcp", "steps": [{ "click": "New token" }], "height": 900 },
+  { "name": "frame-mcp-skills", "path": "/mcp", "steps": [{ "scrollTo": "Skills for your assistant" }], "height": 800 },
+  { "name": "frame-attention", "path": "/attention", "height": 1000 },
+  { "name": "frame-server-now", "path": "/server", "height": 1900 },
+  { "name": "frame-server-history", "path": "/server#history/lab-1", "height": 1300 },
+  {
+    "name": "frame-server-database",
+    "path": "/server",
+    "steps": [{ "tab": "Database" }, { "text": "Largest tables" }],
+    "height": 1100
+  },
+  {
+    "name": "frame-server-restore",
+    "path": "/server",
+    "steps": [{ "tab": "Restore checks" }, { "text": "Settings" }],
+    "height": 1150
+  },
+  { "name": "frame-team", "path": "/team", "height": 1150 },
+  { "name": "frame-team-roles", "path": "/team", "steps": [{ "tab": "Roles & rights" }], "height": 1300 },
+  { "name": "frame-team-add", "path": "/team", "steps": [{ "click": "Add a team member" }], "height": 1000 },
+  { "name": "frame-team-member", "path": "/team/70000000-0000-4000-8000-007000000002", "height": 900 },
+  {
+    "name": "frame-team-member-roles",
+    "path": "/team/70000000-0000-4000-8000-007000000002",
+    "steps": [{ "tab": "Roles", "exact": true }, { "click": "Change roles" }],
+    "height": 1000
+  },
+  {
+    "name": "frame-team-member-activity",
+    "path": "/team/70000000-0000-4000-8000-007000000006",
+    "steps": [{ "tab": "Activity" }],
+    "height": 900
+  },
+  { "name": "frame-logs-console", "path": "/logs/console", "height": 1100 },
+  { "name": "frame-logs-changes", "path": "/logs/changes", "height": 800 },
+  { "name": "frame-logs-sign-ins", "path": "/logs/sign-ins", "height": 900 },
+  {
+    "name": "frame-logs-access",
+    "path": "/logs/access",
+    "height": 800,
+    "steps": [
+      { "text": "Who in the platform team looked at" },
+      { "press": "Tab" },
+      { "press": "Tab" },
+      { "press": "p" },
+      { "press": "u" },
+      { "press": "r" },
+      { "press": "p" },
+      { "press": "o" },
+      { "press": "s" },
+      { "press": "e" },
+      { "press": "Enter" },
+      { "wait": 800 }
+    ]
+  },
+  { "name": "frame-logs-team", "path": "/logs/team", "height": 800 },
+  { "name": "frame-logs-mcp", "path": "/logs/mcp", "height": 700 },
+  {
+    "name": "frame-logs-platform",
+    "path": "/logs/platform",
+    "height": 900,
+    "steps": [{ "click": "Organisation", "exact": true }]
+  },
+  { "name": "frame-logs-jobs", "path": "/logs/jobs", "height": 700 },
+  { "name": "frame-job", "path": "/jobs/70000007-0000-4000-8000-007000000003", "height": 700 }
+]

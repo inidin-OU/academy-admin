@@ -1,0 +1,144 @@
+@import "tailwindcss";
+/* Self-hosted: the font files are built into the console's own assets (the CSP allows fonts from self only). */
+@import "@fontsource-variable/inter";
+
+/* Low windows (a 1366×768 laptop leaves about 650 px): the menu tightens so it fits without scrolling. */
+@custom-variant short (@media (max-height: 800px));
+
+/* The portal's theme (apps/web/src/app/globals.css there), so the console looks like the Academy. */
+@theme {
+  /* Navy (#1a3865): primary actions, headings, links. */
+  --color-brand-50: #eef3fa;
+  --color-brand-100: #dbe5f3;
+  --color-brand-200: #b9cbe6;
+  --color-brand-500: #2f5f9e;
+  --color-brand-600: #1a3865;
+  --color-brand-700: #142c50;
+  /* Turquoise: progress, highlights, success and friendly accents. */
+  --color-teal-50: #e6f7f6;
+  --color-teal-100: #c9efec;
+  --color-teal-500: #1fb5b0;
+  --color-teal-600: #0e8c88;
+  --color-teal-700: #0b6f6c;
+  /* Neutrals with a hint of blue. */
+  --color-slate-50: #f6f9fc;
+  --color-slate-100: #eef2f7;
+  --color-slate-200: #e2e9f2;
+  --color-slate-300: #cdd7e4;
+  --color-slate-400: #94a2b8;
+  --color-slate-500: #5a6a84;
+  --color-slate-600: #475670;
+  --color-slate-700: #34425a;
+  --color-slate-800: #1f2c42;
+  --color-slate-900: #1b2a44;
+  --color-slate-950: #0f1a2e;
+  --font-sans:
+    "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --shadow-sm: 0 1px 2px rgb(26 56 101 / 0.04), 0 4px 14px -6px rgb(26 56 101 / 0.1);
+  --shadow-md: 0 1px 2px rgb(26 56 101 / 0.05), 0 12px 32px -12px rgb(26 56 101 / 0.18);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-slate-50 font-sans text-slate-900 antialiased;
+}
+
+/* A visible ring for keyboard focus everywhere, also where a page sets no focus style of its own. */
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+/*
+ * Behind the pages: from the portal's blue through white into the platform's rose (the colour the
+ * portal's platform area had), so white cards stand out and one sees where one is.
+ */
+.app-canvas {
+  background: linear-gradient(135deg, rgb(186 230 253 / 0.6) 0%, #fff 48%, rgb(254 205 211 / 0.5) 100%) fixed;
+}
+
+/*
+ * The menu's columns: a thin scrollbar that shows only under the pointer or keyboard focus, and a
+ * soft shadow at the edge where more follows (the covers scroll with the list, the shadows don't,
+ * so a shadow only shows where the list goes on).
+ */
+.nav-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  background:
+    linear-gradient(#fff 30%, rgb(255 255 255 / 0)) top / 100% 24px no-repeat local,
+    linear-gradient(rgb(255 255 255 / 0), #fff 70%) bottom / 100% 24px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(26 56 101 / 0.12), transparent) top / 100% 8px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(26 56 101 / 0.12), transparent) bottom / 100% 8px no-repeat scroll,
+    #fff;
+}
+.nav-scroll:hover,
+.nav-scroll:focus-within {
+  scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+}
+.nav-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nav-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+.nav-scroll:hover::-webkit-scrollbar-thumb,
+.nav-scroll:focus-within::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.5);
+}
+
+/* The preview of an own legal text (Legal texts): the plain structure the portal shows, roughly. */
+.legal-preview {
+  line-height: 1.6;
+}
+.legal-preview h2 {
+  margin-top: 1.25rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.legal-preview h3,
+.legal-preview h4 {
+  margin-top: 1rem;
+  font-weight: 600;
+}
+.legal-preview p,
+.legal-preview ul,
+.legal-preview ol,
+.legal-preview table,
+.legal-preview blockquote {
+  margin-top: 0.5rem;
+}
+.legal-preview ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+}
+.legal-preview ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+}
+.legal-preview a {
+  text-decoration: underline;
+}
+.legal-preview th,
+.legal-preview td {
+  border: 1px solid #e2e8f0;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}
+.legal-preview blockquote {
+  border-left: 3px solid #e2e8f0;
+  padding-left: 0.75rem;
+  color: #475569;
+}

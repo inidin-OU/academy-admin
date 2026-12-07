@@ -1,0 +1,355 @@
+{
+  "repository": "Academy-admin",
+  "copies": [
+    {
+      "file": ".editorconfig",
+      "from": ".editorconfig",
+      "sha256": "0b2a64814f8c99d05ae2a15e97f004bf5c0208fecf8a34a842594f14b58b5e06"
+    },
+    {
+      "file": ".github/ISSUE_TEMPLATE/bug_report.yml",
+      "from": ".github/ISSUE_TEMPLATE/bug_report.yml",
+      "sha256": "e70a1abaa9541205a7bce27187b71ed48270346c88c3b9f57d97f277d7b78abd"
+    },
+    {
+      "file": ".github/ISSUE_TEMPLATE/config.yml",
+      "from": ".github/ISSUE_TEMPLATE/config.yml",
+      "sha256": "5aff73b8aff0d7f10e17d77e52a77ee28a4a6310d26ea52ad3b0d8ed5e549e06"
+    },
+    {
+      "file": ".github/ISSUE_TEMPLATE/feature_request.yml",
+      "from": ".github/ISSUE_TEMPLATE/feature_request.yml",
+      "sha256": "de947a76645247a1147309a1413ffbbdf95f32132fea66eba0b1cbd8855734d0"
+    },
+    {
+      "file": ".github/PULL_REQUEST_TEMPLATE.md",
+      "from": ".github/PULL_REQUEST_TEMPLATE.md",
+      "sha256": "2c13076a038d320420cc1f1fbb98bc1e0932a286dc6ff672ba326ed38640fa85"
+    },
+    {
+      "file": ".github/SUPPORT.md",
+      "from": ".github/SUPPORT.md",
+      "sha256": "d7a87685e5000d1ec7d8d586c4abaf7bf7c734c08d5b3eaabd47ecde8fb2e10d"
+    },
+    {
+      "file": "apps/api/src/passwords.ts",
+      "from": "apps/api/src/auth/passwords.ts",
+      "sha256": "813a221f40e5d897dac8d9addbe735595baf22078d90ba4746d9bc3a0c82992c"
+    },
+    {
+      "file": "apps/api/src/totp.ts",
+      "from": "apps/api/src/auth/totp.ts",
+      "sha256": "14f45d8ef44855127fd99222afa70ab5ec301111558d10bfcaabe20fe9dae3f3"
+    },
+    {
+      "file": "apps/api/src/dev-keys.ts",
+      "from": "apps/api/src/dev-keys.ts",
+      "sha256": "6c92c73ba601d6ba8eb616fafa2a103d8490ebb7a53c02ce6125d2987cfa0372"
+    },
+    {
+      "file": "apps/api/src/mascot-alt.ts",
+      "from": "apps/api/src/mascot/alt.ts",
+      "sha256": "fa2eacd66c752a21c1cb6543cc1e0cd70485013167fef348d0eb5bb3d1f2aff2"
+    },
+    {
+      "file": "apps/api/src/mascot-slot-alts/emoji.ts",
+      "from": "apps/api/src/mascot/mascot-slot-alts/emoji.ts",
+      "sha256": "99acc9de77f48e29705448bb8145ae6cdf247100569a5985fb52aaa13181d850"
+    },
+    {
+      "file": "apps/api/src/mascot-slot-alts/poses.ts",
+      "from": "apps/api/src/mascot/mascot-slot-alts/poses.ts",
+      "sha256": "17f527fcced4510ce569fea42af1f483a3cdc33975a080d1db4d42f0aa7a9a3f"
+    },
+    {
+      "file": "apps/api/src/mascot-slot-alts/roles.ts",
+      "from": "apps/api/src/mascot/mascot-slot-alts/roles.ts",
+      "sha256": "e166a3b4a8c7d1a23ec0bfa19e0a2b34254e050a4ad9fb34b1043b07269d3f40"
+    },
+    {
+      "file": "apps/api/src/mascot-slots.ts",
+      "from": "apps/api/src/mascot/slots.ts",
+      "sha256": "89d68ba917749693591ba1e971c3f638013e516544f7cf35f2b7731cda5d53ba"
+    },
+    {
+      "file": "apps/web/src/lib/withdrawal-templates.ts",
+      "from": "apps/api/src/operator/withdrawal-templates.ts",
+      "sha256": "7470f5b2c70db016a5a4c680694e8156e4cb8ee41a641ef01f809c046afbc092"
+    },
+    {
+      "file": "apps/api/src/time/clock.ts",
+      "from": "apps/api/src/time/clock.ts",
+      "sha256": "d2b4f30f9d5f973291edef52dd962dd3ff14da084fc3eed842cca03c3dedfc20"
+    },
+    {
+      "file": "apps/api/src/time/company.ts",
+      "from": "apps/api/src/time/company.ts",
+      "sha256": "ebe73778f3ca63cf5c425929eb1d0465652df5f6065d2329db2e4e93748b70a8"
+    },
+    {
+      "file": "apps/api/src/time/platform-zone.ts",
+      "from": "apps/api/src/time/platform-zone.ts",
+      "sha256": "e459d7ca49078ca8b4bd12d1ea2c485c8b4d3766bdc6dc2f5ebd5095727cd9da"
+    },
+    {
+      "file": "apps/api/src/time/set-process-zone.ts",
+      "from": "apps/api/src/time/set-process-zone.ts",
+      "sha256": "84a2653e97b42b7cb6d6fc164dc52df092269e8c4179cc477cfe524b1c781084"
+    },
+    {
+      "file": "apps/api/test/comment-check.test.ts",
+      "from": "apps/api/test/comment-check.test.ts",
+      "sha256": "eb611ce8b7e995cc315a933e331815b62368a9e58cb0143fc7deb50492d1fd1c"
+    },
+    {
+      "file": "apps/api/test/copy-check.test.ts",
+      "from": "apps/api/test/copy-check.test.ts",
+      "sha256": "d5d9fe2832b71ee60ad9c476c05bea1db131e6125b46ed0933ecb2e2c0a2611a"
+    },
+    {
+      "file": "apps/api/test/cycle-check.test.ts",
+      "from": "apps/api/test/cycle-check.test.ts",
+      "sha256": "d3c197d787e7c22e24145cfea781ab3f26510e51ed746c4d6990696000a76a45"
+    },
+    {
+      "file": "apps/api/test/dev-key-cases.json",
+      "from": "apps/api/test/dev-key-cases.json",
+      "sha256": "89e6ffa787a33653ea822de5bab22be7452189d768853e9dd84956fe6cde026a"
+    },
+    {
+      "file": "apps/api/test/dev-keys.test.ts",
+      "from": "apps/api/test/dev-keys.test.ts",
+      "sha256": "3fbd3bd816eb0bf587d2698237e9d43257a373b99aae58a2d1dbe9a42d5de418"
+    },
+    {
+      "file": "apps/api/test/fixtures/payout-golden.json",
+      "from": "apps/api/test/fixtures/payout-golden.json",
+      "sha256": "649f5a5a8c3a5246c5ec265265f84fddf5a3f1512979fcea2a8e0bba17cabeda"
+    },
+    {
+      "file": "apps/api/test/fixtures/quality-examples.ts",
+      "from": "apps/api/test/fixtures/quality-examples.ts",
+      "sha256": "02bca7e39184bb81b3d58d4fb71428fabd05d6e109847404519c22f831c6812b"
+    },
+    {
+      "file": "apps/api/test/lab-environments-copy.json",
+      "from": "apps/api/test/lab-environments-copy.json",
+      "sha256": "9f524f694357bf9f4898c3676f067ade5dbf0066f0031bfad7d1eed159ea0262"
+    },
+    {
+      "file": "apps/web/src/lib/texts-per-language.test.ts",
+      "from": "apps/web/src/lib/texts-per-language.test.ts",
+      "sha256": "7f597069dec63e46949beb264b75a84895e5836c456dc655fbc0c6643518666d"
+    },
+    {
+      "file": "apps/web/src/lib/texts-per-language.ts",
+      "from": "apps/web/src/lib/texts-per-language.ts",
+      "sha256": "53133c6e7f06f11ef5f715f6f1548fd5ee27280352256212a4becdf8013c2365"
+    },
+    {
+      "file": "apps/web/src/lib/time-zone.test.ts",
+      "from": "apps/web/src/lib/time-zone.test.ts",
+      "sha256": "5470c6f5d3449d29c6d2b3dcc9aa2c7e595c47309976fa4ca010a96eba43a2d7"
+    },
+    {
+      "file": "apps/web/src/lib/time-zone.ts",
+      "from": "apps/web/src/lib/time-zone.ts",
+      "sha256": "a70aacad5e86e989221dea78eb26d4d775292a7d9c786646a20b845462cdf42f"
+    },
+    {
+      "file": "apps/web/tsconfig.json",
+      "from": "apps/web/tsconfig.json",
+      "sha256": "0a81c53f16eefc5d53fbef11776149a68da1d9240aa932708a53bff9a5ab1aff"
+    },
+    {
+      "file": "deploy/academy-network",
+      "from": "deploy/academy-network",
+      "sha256": "089574edc60bf3411bddf4578e49b5861a4590ffae1911b5d95916e3aad0a81a"
+    },
+    {
+      "file": "deploy/answers.sh",
+      "from": "deploy/answers.sh",
+      "sha256": "8ec07294e397041f99a26e8fc4c394927ab1aa84315f06f4576ce4c31a1613cd"
+    },
+    {
+      "file": "deploy/data-dir.sh",
+      "from": "deploy/data-dir.sh",
+      "sha256": "634909ed14d740163e8d3ca8c8cdaf7183586a6a8827a58eedc84795427a94c0"
+    },
+    {
+      "file": "deploy/db/ask.sh",
+      "from": "deploy/db/ask.sh",
+      "sha256": "f823427602684257a87411c3fcf4b7a7b86ce7ed057e81db9b07d0d4278b0b1d"
+    },
+    {
+      "file": "deploy/epel.sh",
+      "from": "deploy/epel.sh",
+      "sha256": "e53dd7dd2135f54ef3140b09eeca98b652595ff46be13b62ab9ac4929778f6b6"
+    },
+    {
+      "file": "deploy/host-probe/install.sh",
+      "from": "deploy/host-probe/install.sh",
+      "sha256": "b099a331a3559bb3fcd07a078ee37d4fd2abfef52a44031bb7af370ee0a2cf0c"
+    },
+    {
+      "file": "deploy/keys.sh",
+      "from": "deploy/keys.sh",
+      "sha256": "5d3f1c8489d4e5f86615ab21c2acdda0cc91045622a82ff245fc0853aa33d2a2"
+    },
+    {
+      "file": "deploy/maintenance/academy-maintenance.html",
+      "from": "deploy/maintenance/academy-maintenance.html",
+      "sha256": "47124f9ea5ea9dce672270a39a862d5079ca2b94b2f1e563034f06c3f24f656f"
+    },
+    {
+      "file": "deploy/maintenance/include.awk",
+      "from": "deploy/maintenance/include.awk",
+      "sha256": "a018bb72a6df9b0136c94ce11d4846294c774b12a05708bcff0e47d2bd4c2744"
+    },
+    {
+      "file": "deploy/nginx-catch-all.sh",
+      "from": "deploy/nginx-catch-all.sh",
+      "sha256": "6b7e835d2b8612dcb28ef6d2bae0aae3ad0fdad80f377233178a0ea681426a48"
+    },
+    {
+      "file": "deploy/node-release.env",
+      "from": "deploy/node-release.env",
+      "sha256": "5a64ba95f7bee672809ad59a472a1963a577e3a8cbf3bf5007a03ee6587d1256"
+    },
+    {
+      "file": "deploy/sizing.sh",
+      "from": "deploy/sizing.sh",
+      "sha256": "221af8072b776f7d6a594acf26d5abdf3f2b9f8c95688b3aabb6e0cebcd108c1"
+    },
+    {
+      "file": "docs/development-keys.md",
+      "from": "docs/development-keys.md",
+      "sha256": "c66113814a67270e2886e58bd399ebf913b733d90a94d7a89b21dd24787c0c3d"
+    },
+    {
+      "file": "LICENSE",
+      "from": "LICENSE",
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    {
+      "file": "scripts/baseline-publish.sh",
+      "from": "scripts/baseline-publish.sh",
+      "sha256": "72ff792d0a71855e949bc32cc690186bc0995ad90814bdb6601daa02cae6b7a9"
+    },
+    {
+      "file": "scripts/clock-check.mjs",
+      "from": "scripts/clock-check.mjs",
+      "sha256": "c977e6880ed7eac10f8623cbd0d33fa21e763c1e386d80a0c9b62e85d122f48e"
+    },
+    {
+      "file": "scripts/comment-check.mjs",
+      "from": "scripts/comment-check.mjs",
+      "sha256": "7a69aba03fd8490acd5851832a2c0e0fe8d89d9cc800e3692d584396f60ab8ff"
+    },
+    {
+      "file": "scripts/copy-check.mjs",
+      "from": "scripts/copy-check.mjs",
+      "sha256": "4f78adf4c90c032b82481bac47ea0800540c5bc8711702f9752ecb56a6a62d3e"
+    },
+    {
+      "file": "scripts/cycle-check.mjs",
+      "from": "scripts/cycle-check.mjs",
+      "sha256": "e603941c4376532b3d62ec66178e4dd663337a6b5d3811578b8188c181977bb9"
+    },
+    {
+      "file": "scripts/eol-check.mjs",
+      "from": "scripts/eol-check.mjs",
+      "sha256": "30dc8782b6599233b820a283ae65443560030d57d715601f83f4e0a1035792f0"
+    },
+    {
+      "file": "scripts/pin-node.sh",
+      "from": "scripts/pin-node.sh",
+      "sha256": "ae19f519eb2e2b9122c84b1e17119addaad7dbbccb8c96cbebcb1419887abd0d"
+    },
+    {
+      "file": "scripts/pre-push-check.sh",
+      "from": "scripts/pre-push-check.sh",
+      "sha256": "721283da56ff42cc1ae40c9b1f10bb98d2cb73bb57c472a59abbcb548df7d5b3"
+    },
+    {
+      "file": "scripts/public-check.sh",
+      "from": "scripts/public-check.sh",
+      "sha256": "c7a43450468e8334f8c6befdf8d45f21ff457dc87e355d8b708bf590fdc4668d"
+    },
+    {
+      "file": "scripts/public-check/gitleaks.toml",
+      "from": "scripts/public-check/gitleaks.toml",
+      "sha256": "4976d6a44ccb7a850a3e0884e4bcef7c172a0922ec610c9e4b272b8c6d752b02"
+    },
+    {
+      "file": "scripts/quality/academy-plugin.mjs",
+      "from": "scripts/quality/academy-plugin.mjs",
+      "sha256": "9e18d8658141c0dc1855406304e544c084130620a144fcfa6744b78da309e666"
+    },
+    {
+      "file": "scripts/quality/comment-rules.mjs",
+      "from": "scripts/quality/comment-rules.mjs",
+      "sha256": "0965499767cd1d3b2ba877afd5c2e7294725585a8bc418f36a4841ffa2ad3ba5"
+    },
+    {
+      "file": "scripts/quality/doc-rules.mjs",
+      "from": "scripts/quality/doc-rules.mjs",
+      "sha256": "62aa450773f0264e9025f4971e36c72aa71d07585bd7f21ae876b6b1469abddb"
+    },
+    {
+      "file": "scripts/quality/ratchet.mjs",
+      "from": "scripts/quality/ratchet.mjs",
+      "sha256": "308bbb7359e4cf871d434fd2f25abe09d027aa450ca25c40078303557b0985c1"
+    },
+    {
+      "file": "scripts/quality/text.mjs",
+      "from": "scripts/quality/text.mjs",
+      "sha256": "75c8b92460201ba06dadd7450a033d5189ff285f4baaae5bdcf8c7f9df6a9fcf"
+    },
+    {
+      "file": "deploy/load-check.mjs",
+      "from": "scripts/release/load-check.mjs",
+      "sha256": "c9f1ac9e1dca66350e68fef85cc1666b98bf641c5bf47d680a468dc25a5d440b"
+    },
+    {
+      "file": "scripts/release/migration-classes.mjs",
+      "from": "scripts/release/migration-classes.mjs",
+      "sha256": "e2746d9cea0640a3a0778a471b8e65df9e896d4627805d2317e6cdae92e1b497"
+    },
+    {
+      "file": "scripts/size-check.mjs",
+      "from": "scripts/size-check.mjs",
+      "sha256": "d840335a913d20aa87651286251520c690e6cc441a4167f1b437946278fc7e24"
+    },
+    {
+      "file": "scripts/versions-check.mjs",
+      "from": "scripts/versions-check.mjs",
+      "sha256": "22b26d90e6d0d78eca75a88fae38b195236120d703c6f96631eb5db23bdcfe12"
+    },
+    {
+      "file": "scripts/wording-check.mjs",
+      "from": "scripts/wording-check.mjs",
+      "sha256": "4fd4aed37c937c21883c4a1234104eeadecc40a22332248a4a4b36a18eeff506"
+    },
+    {
+      "file": "scripts/workflow-keys.mjs",
+      "from": "scripts/workflow-keys.mjs",
+      "sha256": "e44782a077536533541221ab1132ae6db94c30957680f5d7deba8eb118fdc1db"
+    },
+    {
+      "file": "tsconfig.base.json",
+      "from": "tsconfig.base.json",
+      "sha256": "5c683f1ea994d84869568d84dbad25fb223d5b9f0b8918788ca8ee68a53135cd"
+    },
+    {
+      "file": "scripts/lines-check.mjs",
+      "from": "scripts/lines-check.mjs",
+      "sha256": "980f595330e6c3eac701fce4b57d3e4df6d058af554c73883fe7f15664ffe6bf"
+    },
+    {
+      "file": "apps/api/test/lines-check.test.ts",
+      "from": "apps/api/test/lines-check.test.ts",
+      "sha256": "c3d01cc8efc534e1a59e4250c143469dbd72b5cd9a79a2f1d1310142ea479fb1"
+    }
+  ]
+}

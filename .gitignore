@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.local
+coverage/
+.claude/launch.json
+docker/admin.env
+install.env
+.local/

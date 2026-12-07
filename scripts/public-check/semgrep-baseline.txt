@@ -1,0 +1,3 @@
+# semgrep findings of severity ERROR accepted after review: "<rule id> <path>", one per line.
+# mail-send.ts: the tag is a fixed 16-byte slice (sealed.subarray(15, 31)), and Node 26 refuses shorter GCM tags.
+rules.javascript.node-crypto.security.gcm-no-tag-length.gcm-no-tag-length apps/api/src/mail-send.ts

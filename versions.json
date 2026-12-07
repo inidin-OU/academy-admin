@@ -1,0 +1,28 @@
+{
+  "$comment": "The versions this repository builds and tests with (the versions bench, the portal's ADR on agreed versions). Change one only with the owner's approval, in a pull request of its own, after a candidate run. scripts/versions-check.mjs checks the checkout against it.",
+  "node": "26.14.0",
+  "pnpm": "10.34.9",
+  "images": [
+    "pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd",
+    "pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7",
+    "node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc",
+    "caddy:2.11@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b"
+  ],
+  "ci": {
+    "postgres": "pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd"
+  },
+  "own": ["academy-admin-api", "academy-admin-web", "academy-lab/*", "academy-env/*", "academy-img/*"],
+  "pins": {
+    "node install.sh lays out (the tested one, portal ADR 0565)": {
+      "file": "deploy/node-release.env",
+      "pattern": "^NODE_VERSION=([0-9.]+)$",
+      "value": "26.14.0"
+    },
+    "corepack in the image": {
+      "file": "docker/Dockerfile",
+      "pattern": "corepack@([0-9.]+) &&",
+      "value": "0.36.0"
+    }
+  },
+  "allow": []
+}

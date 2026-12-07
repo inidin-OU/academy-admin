@@ -1,0 +1,25 @@
+create table admin.authority_orders (
+  id                 uuid primary key default gen_random_uuid(),
+  kind               text not null check (kind in ('content', 'information', 'art18')),
+  received_at        timestamptz not null,
+  authority          text not null check (length(authority) between 2 and 300),
+  member_state       text not null check (member_state ~ '^[A-Z]{2}$'),
+  legal_basis        text not null default '' check (length(legal_basis) <= 1000),
+  reference          text not null default '' check (length(reference) <= 200),
+  items              text not null default '' check (length(items) <= 4000),
+  deadline_at        timestamptz,
+  status             text not null default 'open' check (status in ('open', 'done', 'refused')),
+  action_taken       text not null default '' check (length(action_taken) <= 4000),
+  action_at          timestamptz,
+  answer             text not null default '' check (length(answer) <= 4000),
+  answered_at        timestamptz,
+  person_informed_at timestamptz,
+  person_not_informed_reason text not null default '' check (length(person_not_informed_reason) <= 1000),
+  person_inform_after timestamptz,
+  notes              text not null default '' check (length(notes) <= 4000),
+  created_by         uuid references admin.staff (id) on delete set null,
+  created_at         timestamptz not null default now(),
+  updated_by         uuid references admin.staff (id) on delete set null,
+  updated_at         timestamptz not null default now()
+);
+create index authority_orders_received on admin.authority_orders (received_at desc);

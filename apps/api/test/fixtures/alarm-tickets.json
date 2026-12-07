@@ -1,0 +1,64 @@
+{
+  "note": "What the restore-check and malware-scanner alarms file for fixed input. The same file is in the portal (apps/api/test/fixtures) and in the console (apps/api/test/fixtures): both alarms must file exactly this.",
+  "now": "2026-03-10T12:00:00.000Z",
+  "failedCheck": {
+    "startedAt": "2026-03-10T09:00:00.000Z",
+    "checks": [
+      { "key": "dump", "ok": true, "detail": "2.1G" },
+      { "key": "files", "ok": false, "detail": "3 of 5 sample files identical" },
+      { "key": "schema", "ok": false, "detail": "behind by 2" }
+    ],
+    "ticket": {
+      "queue": "platform",
+      "category": "server",
+      "priority": "high",
+      "subject": "Restore check of 2026-03-10 failed",
+      "body": "The restore check of 2026-03-10T09:00:00.000Z could not bring the newest backup back completely. What failed: files (3 of 5 sample files identical); schema (behind by 2). The protocol is in the admin console under Operations → Server. Run the check again on the portal's server (deploy/update.sh restore-check) once the cause is fixed."
+    }
+  },
+  "overduePassed": {
+    "passedAt": "2026-01-20T08:00:00.000Z",
+    "ticket": {
+      "queue": "platform",
+      "category": "server",
+      "priority": "high",
+      "subject": "No restore check passed for 35 days",
+      "body": "The last restore check that passed was 2026-01-20. The monthly timer (academy-restore-check.timer) may have stopped, or the checks keep failing. Run one on the portal's server (deploy/update.sh restore-check); the protocols are in the admin console under Operations → Server. Where the installation checks its backups another way, switch the restore check off there."
+    }
+  },
+  "overdueNeverRun": {
+    "switchedOnAt": "2026-01-15T00:00:00.000Z",
+    "ticket": {
+      "queue": "platform",
+      "category": "server",
+      "priority": "high",
+      "subject": "No restore check passed for 35 days",
+      "body": "The restore check is switched on since 2026-01-15, but none has run. The server may lack its settings file (docs/backups.md, Checking a restore), or the backup system chosen in the console isn't the one named there. Run one on the portal's server (deploy/update.sh restore-check); the protocols are in the admin console under Operations → Server. Where the installation checks its backups another way, switch the restore check off there."
+    }
+  },
+  "scanner": {
+    "host": "web-1",
+    "alertKey": "service:malware_scanner:web-1",
+    "off": {
+      "alertDetail": "Malware scanner (ClamAV): not set up",
+      "ticket": {
+        "queue": "platform",
+        "category": "server",
+        "priority": "urgent",
+        "subject": "Malware scanner (ClamAV): not set up on web-1: uploads are refused",
+        "body": "The API on web-1 runs in production without a malware scanner (no CLAMD_SOCKET in its settings). Every upload is refused until one is set up: deploy/install-clamav.sh installs ClamAV and sets CLAMD_SOCKET (docs/configuration.md). This ticket hears when it is back."
+      }
+    },
+    "down": {
+      "alertDetail": "Malware scanner (ClamAV): not answering",
+      "ticket": {
+        "queue": "platform",
+        "category": "server",
+        "priority": "urgent",
+        "subject": "Malware scanner (ClamAV): not answering on web-1: uploads are refused",
+        "body": "The malware scanner the API on web-1 uses (CLAMD_SOCKET) doesn't answer. Every upload is refused until it does: check the clamd service on the host. This ticket hears when it is back."
+      }
+    },
+    "back": "Back to normal: the malware scanner on web-1 answers again."
+  }
+}

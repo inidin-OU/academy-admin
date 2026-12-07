@@ -1,0 +1,6 @@
+# The console's own Caddy (compose.caddy.yml); the names come from .env.
+{
+	email {$CERT_EMAIL}
+}
+
+import site.caddy

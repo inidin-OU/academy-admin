@@ -1,0 +1,130 @@
+[
+  {
+    "name": "services-providers",
+    "path": "/providers",
+    "steps": [{ "text": "Hosting" }, { "text": "AI language models" }],
+    "height": 1150
+  },
+  {
+    "name": "services-providers-form",
+    "path": "/providers",
+    "steps": [{ "text": "Hosting" }, { "click": "Edit" }],
+    "height": 1500
+  },
+  {
+    "name": "services-companion-models",
+    "path": "/companion-models",
+    "steps": [{ "text": "Brook 3B Instruct" }],
+    "height": 1000
+  },
+  {
+    "name": "services-companion-models-form",
+    "path": "/companion-models",
+    "steps": [{ "click": "Add a model" }],
+    "height": 1500
+  },
+  { "name": "services-dsa-orders", "path": "/dsa/orders", "height": 700 },
+  { "name": "services-dsa-art18", "path": "/dsa/orders", "steps": [{ "tab": "Art. 18 notification" }], "height": 1000 },
+  { "name": "services-dsa-recipients", "path": "/dsa/recipients", "height": 900 },
+  { "name": "services-mail", "path": "/mail", "height": 1300 },
+  {
+    "name": "services-mail-applications",
+    "path": "/mail",
+    "steps": [{ "tab": "Applications" }, { "text": "Admin console" }],
+    "height": 900
+  },
+  {
+    "name": "services-mail-answers",
+    "path": "/mail",
+    "steps": [{ "tab": "Answers" }, { "text": "The mail server on this machine" }],
+    "height": 1300
+  },
+  {
+    "name": "services-legal",
+    "path": "/legal",
+    "steps": [{ "text": "Imprint" }, { "text": "Privacy notice" }],
+    "height": 1150
+  },
+  {
+    "name": "services-legal-editor",
+    "path": "/legal",
+    "steps": [{ "text": "Imprint" }, { "click": "Edit" }, { "wait": 800 }, { "click": "Preview" }, { "wait": 1200 }],
+    "height": 900
+  },
+  {
+    "name": "services-legal-translate",
+    "path": "/legal",
+    "steps": [{ "text": "Imprint" }, { "click": "Translate with DeepL" }],
+    "height": 900
+  },
+  { "name": "services-age-groups", "path": "/age-groups", "height": 700 },
+  {
+    "name": "services-age-groups-kinds",
+    "path": "/age-groups",
+    "steps": [{ "tab": "Kinds of organisation" }],
+    "height": 700
+  },
+  { "name": "services-slack", "path": "/slack", "height": 800 },
+  { "name": "services-proxies", "path": "/proxies", "height": 700 },
+  { "name": "services-proxies-form", "path": "/proxies", "steps": [{ "click": "Add proxy" }], "height": 800 },
+  { "name": "services-proxies-areas", "path": "/proxies", "steps": [{ "tab": "Areas" }], "height": 600 },
+  { "name": "services-proxies-recent", "path": "/proxies", "steps": [{ "tab": "Recent uses" }], "height": 700 },
+  { "name": "services-live-relay", "path": "/live", "steps": [{ "click": "Sessions" }], "height": 900 },
+  { "name": "services-live-rtc", "path": "/live", "steps": [{ "tab": "RTC targets" }], "height": 1100 },
+  {
+    "name": "services-live-rtc-form",
+    "path": "/live",
+    "steps": [{ "tab": "RTC targets" }, { "text": "rtc-main-1" }],
+    "height": 1000
+  },
+  {
+    "name": "services-content-credentials",
+    "path": "/content-credentials",
+    "steps": [{ "text": "Self-test" }],
+    "height": 1300
+  },
+  {
+    "name": "services-content-credentials-settings",
+    "path": "/content-credentials",
+    "steps": [{ "tab": "Settings" }, { "text": "Mode and key" }],
+    "height": 1000
+  },
+  {
+    "name": "services-content-credentials-certificate",
+    "path": "/content-credentials",
+    "steps": [{ "tab": "Certificate" }],
+    "height": 600
+  },
+  {
+    "name": "services-content-credentials-log",
+    "path": "/content-credentials",
+    "steps": [{ "tab": "Log" }, { "text": "The last files" }],
+    "height": 1200
+  },
+  { "name": "services-maintenance", "path": "/maintenance", "steps": [{ "text": "not announced" }], "height": 1200 },
+  {
+    "name": "services-maintenance-plan",
+    "path": "/maintenance",
+    "steps": [{ "click": "Plan a window" }],
+    "height": 1100
+  },
+  {
+    "name": "services-maintenance-past",
+    "path": "/maintenance",
+    "steps": [{ "tab": "Past" }, { "text": "Ended", "exact": true }],
+    "height": 1000
+  },
+  { "name": "services-maintenance-settings", "path": "/maintenance", "steps": [{ "tab": "Settings" }], "height": 900 },
+  {
+    "name": "services-maintenance-lock-now",
+    "path": "/maintenance",
+    "steps": [{ "click": "Lock now (emergency)" }],
+    "height": 1100
+  },
+  {
+    "name": "services-maintenance-locked",
+    "path": "/maintenance",
+    "steps": [{ "text": "Is the portal quiet?" }],
+    "height": 1600
+  }
+]

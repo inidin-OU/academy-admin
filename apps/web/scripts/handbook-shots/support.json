@@ -1,0 +1,216 @@
+[
+  { "name": "support-people-purpose", "path": "/people", "height": 620 },
+  {
+    "name": "support-people",
+    "path": "/people?ticket=4001",
+    "steps": [
+      { "click": "Done", "exact": true },
+      { "click": "more", "exact": true, "nth": 1 },
+      { "press": "Tab" },
+      { "press": "h" },
+      { "press": "a" },
+      { "press": "Enter" },
+      { "wait": 1500 }
+    ],
+    "height": 900
+  },
+  {
+    "name": "support-people-person",
+    "path": "/people?ticket=4001",
+    "steps": [
+      { "click": "Done", "exact": true },
+      { "click": "more", "exact": true, "nth": 1 },
+      { "press": "Tab" },
+      { "press": "h" },
+      { "press": "a" },
+      { "press": "Enter" },
+      { "wait": 1500 },
+      { "text": "Mara Lindqvist" }
+    ],
+    "height": 800
+  },
+  {
+    "name": "support-people-actions",
+    "path": "/people?ticket=4001",
+    "steps": [
+      { "click": "Done", "exact": true },
+      { "click": "more", "exact": true, "nth": 1 },
+      { "press": "Tab" },
+      { "press": "h" },
+      { "press": "a" },
+      { "press": "Enter" },
+      { "wait": 1500 },
+      { "text": "Mara Lindqvist" },
+      { "tab": "Support actions" }
+    ],
+    "height": 900
+  },
+  {
+    "name": "support-account-from-ticket",
+    "path": "/people?account=b0000000-0000-4000-8000-000000000012&ticket=4007",
+    "steps": [{ "click": "Open the account" }, { "wait": 1000 }],
+    "height": 900
+  },
+  {
+    "name": "support-people-rights",
+    "path": "/people?account=b0000000-0000-4000-8000-000000000011&ticket=4006&purpose=data_request",
+    "steps": [
+      { "click": "Open the account" },
+      { "tab": "Data protection" },
+      { "click": "Data protection", "exact": true },
+      { "wait": 1000 },
+      { "text": "Consents" }
+    ],
+    "height": 1200
+  },
+  {
+    "name": "support-people-exception",
+    "path": "/people?account=b0000000-0000-4000-8000-000000000011&ticket=4006&purpose=data_request",
+    "steps": [
+      { "click": "Open the account" },
+      { "tab": "Data protection" },
+      { "click": "Data protection", "exact": true },
+      { "wait": 1000 },
+      { "click": "Record an exception (Art. 18(2))" }
+    ],
+    "height": 900
+  },
+  {
+    "name": "support-people-measures",
+    "path": "/people?account=b0000000-0000-4000-8000-000000000012&ticket=4007",
+    "steps": [
+      { "click": "Open the account" },
+      { "tab": "Measures" },
+      { "click": "Measures", "exact": true },
+      { "wait": 1000 },
+      { "text": "Measures so far" },
+      { "text": "Statements of reasons" }
+    ],
+    "height": 1200
+  },
+  {
+    "name": "support-people-measure-form",
+    "path": "/people?account=b0000000-0000-4000-8000-000000000012&ticket=4007",
+    "steps": [
+      { "click": "Open the account" },
+      { "tab": "Measures" },
+      { "click": "Measures", "exact": true },
+      { "wait": 1000 },
+      { "click": "Take the measure" }
+    ],
+    "height": 900
+  },
+  { "name": "support-messages", "path": "/messages", "height": 600 },
+  {
+    "name": "support-messages-announcement",
+    "path": "/messages",
+    "steps": [{ "tab": "Announcements" }, { "click": "New announcement" }],
+    "height": 900
+  },
+  { "name": "support-tickets", "path": "/tickets", "height": 900 },
+  {
+    "name": "support-ticket-for-account",
+    "path": "/tickets",
+    "steps": [{ "click": "Open a ticket for an account" }],
+    "height": 900
+  },
+  { "name": "support-ticket", "path": "/tickets/e1000000-0000-4000-8000-004000000001", "height": 1300 },
+  {
+    "name": "support-ticket-canned",
+    "path": "/tickets/e1000000-0000-4000-8000-004000000001",
+    "steps": [{ "click": "Prepared answers" }],
+    "height": 900
+  },
+  {
+    "name": "support-ticket-merge",
+    "path": "/tickets/e1000000-0000-4000-8000-004000000004",
+    "steps": [{ "click": "Merge…" }],
+    "height": 800
+  },
+  { "name": "support-ticket-escalated", "path": "/tickets/e1000000-0000-4000-8000-004000000005", "height": 1000 },
+  { "name": "support-community", "path": "/community", "height": 900 },
+  {
+    "name": "support-community-decide",
+    "path": "/community",
+    "steps": [{ "click": "Decide", "exact": true }],
+    "height": 1000
+  },
+  {
+    "name": "support-community-mute",
+    "path": "/community",
+    "steps": [{ "click": "Mute the author", "exact": true }],
+    "height": 1000
+  },
+  { "name": "support-community-areas", "path": "/community", "steps": [{ "tab": "General areas" }], "height": 800 },
+  { "name": "support-community-mutes", "path": "/community", "steps": [{ "tab": "Muted" }], "height": 500 },
+  { "name": "support-community-moderators", "path": "/community", "steps": [{ "tab": "Moderators" }], "height": 600 },
+  { "name": "support-privacy", "path": "/privacy", "height": 1000 },
+  {
+    "name": "support-retention",
+    "path": "/privacy/retention",
+    "steps": [{ "text": "Inactive free accounts" }],
+    "height": 1300
+  },
+  { "name": "support-retention-runs", "path": "/privacy/retention", "steps": [{ "tab": "Runs" }], "height": 900 },
+  { "name": "support-erasures", "path": "/privacy/erasures", "height": 800 },
+  {
+    "name": "support-erasures-replays",
+    "path": "/privacy/erasures",
+    "steps": [{ "tab": "Restored erasures" }],
+    "height": 700
+  },
+  { "name": "support-moderation", "path": "/moderation", "height": 900 },
+  {
+    "name": "support-moderation-illegal",
+    "path": "/moderation",
+    "steps": [{ "tab": "Illegal content at organisations" }],
+    "height": 700
+  },
+  {
+    "name": "support-moderation-organisations",
+    "path": "/moderation",
+    "steps": [{ "tab": "Open at organisations" }],
+    "height": 800
+  },
+  { "name": "support-moderation-decided", "path": "/moderation", "steps": [{ "tab": "Decided" }], "height": 800 },
+  {
+    "name": "support-moderation-statements",
+    "path": "/moderation",
+    "steps": [{ "tab": "Statements of reasons" }],
+    "height": 900
+  },
+  {
+    "name": "support-moderation-notice",
+    "path": "/moderation",
+    "steps": [{ "click": "Open", "exact": true }],
+    "height": 1400
+  },
+  {
+    "name": "support-moderation-enter",
+    "path": "/moderation",
+    "steps": [{ "click": "Enter a report received by email" }],
+    "height": 1100
+  },
+  { "name": "support-mascots", "path": "/moderation/mascots", "height": 800 },
+  {
+    "name": "support-mascots-open",
+    "path": "/moderation/mascots",
+    "steps": [{ "click": "Open", "exact": true, "nth": 1 }],
+    "height": 1100
+  },
+  {
+    "name": "support-mascots-blocks",
+    "path": "/moderation/mascots",
+    "steps": [{ "click": "Open", "exact": true, "nth": 1 }, { "tab": "Blocks" }, { "text": "Lifted blocks" }],
+    "height": 900
+  },
+  {
+    "name": "support-mascots-block",
+    "path": "/moderation/mascots",
+    "steps": [
+      { "click": "Open", "exact": true, "nth": 1 },
+      { "click": "Block…", "exact": true }
+    ],
+    "height": 1000
+  }
+]

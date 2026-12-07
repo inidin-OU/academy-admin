@@ -1,0 +1,2806 @@
+{
+  "apps/api/src/access.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Area",
+      "can",
+      "watches"
+    ]
+  },
+  "apps/api/src/account-tickets.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/account.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/accounts.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ACCOUNTS_PAGE",
+      "platformAccountRoutes"
+    ]
+  },
+  "apps/api/src/addon-invoices.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "InvoiceLine",
+      "addonInvoiceRoutes"
+    ]
+  },
+  "apps/api/src/addons.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "addonRoutes"
+    ]
+  },
+  "apps/api/src/agent-skills.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Package",
+      "SkillContext",
+      "SkillId",
+      "skillText",
+      "skillsFor",
+      "skillsVersion"
+    ]
+  },
+  "apps/api/src/ai-catalog.ts": {
+    "academy/export-doc": [
+      "AiChatRole",
+      "AiEffort",
+      "AiModelKind",
+      "AiModelRole",
+      "AiPurpose",
+      "AiSpeechPurpose",
+      "AiVendor",
+      "LlmVendor",
+      "MAX_ROUTE_MODELS",
+      "SpeechOnlyVendor",
+      "VENDOR_NAMES",
+      "aiChatRoles",
+      "aiModelKinds",
+      "aiModelRoles",
+      "aiPurposeKind",
+      "aiPurposes",
+      "aiRoleKind",
+      "aiVendors",
+      "llmVendors"
+    ]
+  },
+  "apps/api/src/ai-fallbacks.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "FallbackRow",
+      "FallbacksView",
+      "fallbackSince",
+      "platformFallbacks"
+    ]
+  },
+  "apps/api/src/ai-outage-alarm.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AI_OUTAGE_ALARM_EVERY_MS",
+      "AiOutageAlarmResult",
+      "servedAfterIn"
+    ]
+  },
+  "apps/api/src/ai-outages.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "OutageEntry",
+      "OutageQuery",
+      "aiOutageRoutes"
+    ]
+  },
+  "apps/api/src/ai-providers/models.ts": {
+    "academy/export-doc": [
+      "AZURE_SERVICES",
+      "LIST_TIMEOUT_MS",
+      "ListModelsResponse",
+      "ModelOption",
+      "NOT_CHAT",
+      "OPENAI_CHAT",
+      "OPENAI_NOT_CHAT",
+      "OpenAiModel",
+      "PAGES",
+      "anthropicModels",
+      "geminiModels",
+      "iso",
+      "isoDate",
+      "newestFirst",
+      "options"
+    ]
+  },
+  "apps/api/src/ai-providers/net.ts": {
+    "academy/export-doc": [
+      "AiUrls",
+      "agentFor",
+      "agents",
+      "bearer",
+      "globalV6",
+      "isPrivateAddress",
+      "nameOf",
+      "privateV4",
+      "privateV6",
+      "specialV6"
+    ]
+  },
+  "apps/api/src/ai-providers/speech.ts": {
+    "academy/export-doc": [
+      "AZURE",
+      "ELEVENLABS",
+      "ElevenVoice",
+      "FormatRefused",
+      "PLAIN_TEXT_MODEL",
+      "azureCall",
+      "azureKey",
+      "azureSpeak",
+      "elevenBase",
+      "elevenCall",
+      "elevenKey",
+      "escapeXml",
+      "voiceLocale"
+    ]
+  },
+  "apps/api/src/ai-providers/voices.ts": {
+    "academy/export-doc": [
+      "AiVoiceOption",
+      "ListAiVoicesResponse",
+      "VOXTRAL2",
+      "VOXTRAL2_SPEAKER",
+      "capitalised",
+      "languagesOf",
+      "twoLetters"
+    ]
+  },
+  "apps/api/src/ai-setup.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ConnectionRow",
+      "ModelRow",
+      "Routes",
+      "TaskEfforts",
+      "connection",
+      "connections",
+      "insertConnection",
+      "models",
+      "removeModel",
+      "saveScopeSettings"
+    ]
+  },
+  "apps/api/src/ai-streaming.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "STREAMING_MAX_S",
+      "STREAMING_MIN_S",
+      "SaveStreaming",
+      "Streaming",
+      "StreamingLimits"
+    ]
+  },
+  "apps/api/src/ai.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ApplyListPrice",
+      "ListPlatformModels",
+      "ListProviderModels",
+      "ListVoices",
+      "SavePlatformAi",
+      "SaveRouting",
+      "UpdateConnection"
+    ]
+  },
+  "apps/api/src/alarm-switch.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AlarmKey"
+    ]
+  },
+  "apps/api/src/alarms.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "startAlarms"
+    ]
+  },
+  "apps/api/src/app.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "buildApp"
+    ]
+  },
+  "apps/api/src/appointable.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/auth.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AuthError",
+      "MIN_PASSWORD",
+      "ROLES",
+      "Role",
+      "Staff"
+    ]
+  },
+  "apps/api/src/beta-applications.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "betaApplicationRoutes"
+    ]
+  },
+  "apps/api/src/beta-codes.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "EndBetaPlans",
+      "NewCodes",
+      "betaCodeRoutes"
+    ]
+  },
+  "apps/api/src/billing.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Addon",
+      "AddonKey",
+      "AddonKind",
+      "CreateVoucher",
+      "OrganisationAddonInput",
+      "PRICING_PLANS",
+      "PlanQuotas",
+      "PricingCosts",
+      "SavePremiumSettings",
+      "SavePricing",
+      "billingRoutes",
+      "makeVoucherCode",
+      "portalOutdated"
+    ]
+  },
+  "apps/api/src/brand.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "brandRoutes"
+    ]
+  },
+  "apps/api/src/commons-catalog.ts": {
+    "academy/export-doc": [
+      "KNOWN",
+      "KnowledgeApiCondition",
+      "KnowledgeApiKind",
+      "Known",
+      "SourceKind",
+      "SourceLicense",
+      "SourceTrust",
+      "TopicDomain",
+      "knowledgeApiConditions",
+      "knowledgeApiKinds",
+      "sourceKinds",
+      "sourceLicenses",
+      "sourceTrusts",
+      "termKinds",
+      "topicDomains"
+    ]
+  },
+  "apps/api/src/commons-providers.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/commons.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "OrderSearch",
+      "SaveApi",
+      "SaveTerm",
+      "SaveTrust",
+      "TermsQuery",
+      "TrustHost",
+      "TrySearch",
+      "UpdateSearch"
+    ]
+  },
+  "apps/api/src/community.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AreaChange",
+      "Moderator",
+      "Mute",
+      "NewArea",
+      "RemovePost",
+      "Resolve"
+    ]
+  },
+  "apps/api/src/companion-models.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ModelInput",
+      "companionModelRoutes"
+    ]
+  },
+  "apps/api/src/config.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Config",
+      "loadConfig"
+    ]
+  },
+  "apps/api/src/console-keys-cli.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/console-keys.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "RekeyResult",
+      "SealedReport"
+    ]
+  },
+  "apps/api/src/content-credentials.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "CheckedChain",
+      "PostRequest",
+      "PutChain",
+      "PutSettings",
+      "contentCredentialsRoutes"
+    ]
+  },
+  "apps/api/src/content-languages.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ContentLanguage"
+    ]
+  },
+  "apps/api/src/contracts.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ImposeRestriction",
+      "LiftRestriction",
+      "contractRoutes"
+    ]
+  },
+  "apps/api/src/core-grants-platform.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "PLATFORM_BEGIN",
+      "PLATFORM_END"
+    ]
+  },
+  "apps/api/src/core-grants.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "BEGIN",
+      "END",
+      "PLATFORM_FILE",
+      "READ_ROWS",
+      "ROLE_FILE",
+      "Right",
+      "readSchema"
+    ]
+  },
+  "apps/api/src/course-points.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "COURSE_FEATURES",
+      "CourseFeature",
+      "CourseFeatureKey",
+      "CourseFeaturePrices",
+      "FEATURE_AUDIENCES",
+      "coursePointRoutes",
+      "featuresOutdated"
+    ]
+  },
+  "apps/api/src/creative.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "CreativeSwitch",
+      "Trainer"
+    ]
+  },
+  "apps/api/src/db.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Sql",
+      "createDb",
+      "endDb"
+    ]
+  },
+  "apps/api/src/dev-keys.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "DevMode",
+      "DevPlaces"
+    ]
+  },
+  "apps/api/src/dsa.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ORDER_KINDS",
+      "ORDER_STATUSES",
+      "OrderFields",
+      "RecipientMonth",
+      "SaveOrder",
+      "dsaRoutes"
+    ]
+  },
+  "apps/api/src/erasures.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "EraseOrganisation",
+      "RetryStuck",
+      "WithdrawInstruction",
+      "erasureRoutes"
+    ]
+  },
+  "apps/api/src/finance-languages.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "languageFigures"
+    ]
+  },
+  "apps/api/src/finance-ledger.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "companyDayOf",
+      "companyLastMonthSql"
+    ]
+  },
+  "apps/api/src/finance.ts": {
+    "academy/export-doc": [
+      "financeRoutes"
+    ]
+  },
+  "apps/api/src/finance/context.ts": {
+    "academy/export-doc": [
+      "FinanceContext"
+    ]
+  },
+  "apps/api/src/finance/payments.ts": {
+    "academy/export-doc": [
+      "Fragment",
+      "PaymentRow",
+      "escapeLike",
+      "iso",
+      "toView"
+    ]
+  },
+  "apps/api/src/finance/schemas.ts": {
+    "academy/export-doc": [
+      "KINDS",
+      "PaymentFilter",
+      "STATUSES",
+      "SaveAdyen",
+      "SaveConnectWebhook",
+      "SaveMangopay",
+      "SaveMollie",
+      "SaveStripe",
+      "SaveViva",
+      "adyenKey",
+      "hexKey",
+      "vivaId",
+      "vivaSecret",
+      "whsec"
+    ]
+  },
+  "apps/api/src/finance/stripe-access.ts": {
+    "academy/export-doc": [
+      "StripeRow"
+    ]
+  },
+  "apps/api/src/fleet-export.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ExportTargets",
+      "LABEL_RULES",
+      "METRICS",
+      "Sample",
+      "allowed",
+      "collect"
+    ]
+  },
+  "apps/api/src/guard.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "review",
+      "reviewRead",
+      "reviewers"
+    ]
+  },
+  "apps/api/src/handbook.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "handbookPages",
+      "handbookRoutes"
+    ]
+  },
+  "apps/api/src/imap.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ImapLogin",
+      "imapMailbox"
+    ]
+  },
+  "apps/api/src/inventory-cli.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/inventory.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "InventoryItem",
+      "inventoryRoutes"
+    ]
+  },
+  "apps/api/src/kits-catalog.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AddKitGivenSourceRequest",
+      "ApproveKitSourceRequest",
+      "ArchiveKitTopicRequest",
+      "BlockKitVersionRequest",
+      "ComposeItems",
+      "ComposeKitCourseRequest",
+      "CreateKitVersionRequest",
+      "KitAuthor",
+      "KitBlockRole",
+      "KitCheckKind",
+      "KitCheckResult",
+      "KitCompetencyInput",
+      "KitJobKind",
+      "KitJobStatus",
+      "KitKey",
+      "KitLanguage",
+      "KitLevel",
+      "KitMilestoneInput",
+      "KitPart",
+      "KitProjectGap",
+      "KitProjectLesson",
+      "KitRuntime",
+      "KitTest",
+      "KitVariant",
+      "KitVersionGap",
+      "KitVersionStatus",
+      "KitWorkPath",
+      "LabLanguage",
+      "ResumeKitJobRequest",
+      "RetryKitJobRequest",
+      "ReturnKitStepRequest",
+      "SaveKitBlockRequest",
+      "SaveKitCompetenciesRequest",
+      "SaveKitModuleRequest",
+      "SaveKitProjectRequest",
+      "StartKitJobRequest",
+      "StartKitJobsRequest",
+      "StartKitPathRequest",
+      "StartKitPlanRequest",
+      "StartKitScoutRequest",
+      "StartKitTranslationRequest",
+      "StoredChecks",
+      "UpdateKitTopicRequest",
+      "UpdateKitVersionRequest",
+      "kitBlockRoles",
+      "kitCheckKinds",
+      "kitClaimKinds",
+      "kitJobKinds",
+      "kitJobStatuses",
+      "kitLevels",
+      "kitParts",
+      "kitVariants",
+      "kitVersionStatuses",
+      "kitWorkPaths",
+      "labLanguages"
+    ]
+  },
+  "apps/api/src/kits-overview.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "BlockState",
+      "jobSafety",
+      "topicOverview"
+    ]
+  },
+  "apps/api/src/kits-store/blocks.ts": {
+    "academy/export-doc": [
+      "blockRows",
+      "blockView",
+      "blockViews",
+      "deleteVersion",
+      "saveBlock",
+      "versionView"
+    ]
+  },
+  "apps/api/src/kits-store/common.ts": {
+    "academy/export-doc": [
+      "invalid",
+      "iso",
+      "notFound"
+    ]
+  },
+  "apps/api/src/kits-store/compositions.ts": {
+    "academy/export-doc": [
+      "compositionView"
+    ]
+  },
+  "apps/api/src/kits-store/graph.ts": {
+    "academy/export-doc": [
+      "competencyRows"
+    ]
+  },
+  "apps/api/src/kits-store/jobs.ts": {
+    "academy/export-doc": [
+      "kitJob",
+      "kitJobs",
+      "startKitJob"
+    ]
+  },
+  "apps/api/src/kits-store/languages.ts": {
+    "academy/export-doc": [
+      "translationPrices"
+    ]
+  },
+  "apps/api/src/kits-store/module-templates.ts": {
+    "academy/export-doc": [
+      "deleteModule",
+      "moduleRows",
+      "saveModule"
+    ]
+  },
+  "apps/api/src/kits-store/project-templates.ts": {
+    "academy/export-doc": [
+      "MilestoneRow",
+      "approveProject",
+      "milestoneRows",
+      "projectSummary",
+      "projectView",
+      "templateOf"
+    ]
+  },
+  "apps/api/src/kits-store/research.ts": {
+    "academy/export-doc": [
+      "topicResearch"
+    ]
+  },
+  "apps/api/src/kits-store/topic-texts.ts": {
+    "academy/export-doc": [
+      "TopicText",
+      "milestoneTexts",
+      "moduleTexts",
+      "projectTexts",
+      "textHash",
+      "textKey",
+      "translationsOf",
+      "withTexts"
+    ]
+  },
+  "apps/api/src/kits-store/topic-view.ts": {
+    "academy/export-doc": [
+      "topicView"
+    ]
+  },
+  "apps/api/src/kits-store/topics.ts": {
+    "academy/export-doc": [
+      "PlanSummary",
+      "TopicChange",
+      "archiveTopic",
+      "topicOf",
+      "topicSummaries",
+      "topicSummary",
+      "updateTopic"
+    ]
+  },
+  "apps/api/src/kits-units.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "UnitNext",
+      "UnitRow"
+    ]
+  },
+  "apps/api/src/kits.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "JOB_FILTERS",
+      "JobsQuery",
+      "KitFileQuery",
+      "REGISTER_STATUSES",
+      "RegisterQuery"
+    ]
+  },
+  "apps/api/src/knowledge-protection.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "CHECK_IDS",
+      "knowledgeProtectionRoutes"
+    ]
+  },
+  "apps/api/src/lab-base-offers.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "CheckCounts",
+      "baseOfferRoutes"
+    ]
+  },
+  "apps/api/src/lab-bases.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/lab-catalog-db.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "CatalogEntry",
+      "ENTRY_KINDS",
+      "EntryKind"
+    ]
+  },
+  "apps/api/src/lab-catalog-routes.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "labCatalogRoutes"
+    ]
+  },
+  "apps/api/src/lab-catalog.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "CODE_CATALOG",
+      "EnvBase",
+      "EnvBlock",
+      "EnvKey",
+      "EnvPreviewKind",
+      "EnvResolution",
+      "EnvResourceClass",
+      "EnvSpec",
+      "EnvTestAdapter",
+      "catalogView",
+      "envBase",
+      "envImage",
+      "envLifecycles",
+      "envPreviewKinds",
+      "envResourceClasses",
+      "envTestAdapters"
+    ]
+  },
+  "apps/api/src/lab-images.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "RECIPE_MAX_BYTES",
+      "Recipe"
+    ]
+  },
+  "apps/api/src/lab-moves.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "labMoveRoutes"
+    ]
+  },
+  "apps/api/src/lab-node-live.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "NodeImage",
+      "NodeImageState"
+    ]
+  },
+  "apps/api/src/lab-nodes.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/lab-pairing.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/lab-pool-stats.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/lab-references.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ReferenceAuthor"
+    ]
+  },
+  "apps/api/src/lab.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ChangeEnvironment",
+      "ConfirmDelete",
+      "CreateEnvironment",
+      "HISTORY_RANGES",
+      "NODE_STATUSES",
+      "StartPlaythrough",
+      "labRoutes"
+    ]
+  },
+  "apps/api/src/legal-texts.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "FetchOutcome",
+      "TermlyError",
+      "TermlyPolicy"
+    ]
+  },
+  "apps/api/src/legal.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "LEGAL",
+      "Legal",
+      "OwnText",
+      "Preview",
+      "Translate",
+      "legalRoutes"
+    ]
+  },
+  "apps/api/src/limiter.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/litellm.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "CATALOG_MODES",
+      "CATALOG_VENDORS",
+      "CatalogEntry",
+      "CatalogMode",
+      "CatalogVendor"
+    ]
+  },
+  "apps/api/src/live-providers.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "PairParams",
+      "liveProviderRoutes",
+      "transferBases"
+    ]
+  },
+  "apps/api/src/live-relay.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "RelayNodeView",
+      "RelaySessionView",
+      "SwitchNode",
+      "liveRelayRoutes",
+      "relayNodes"
+    ]
+  },
+  "apps/api/src/live-rtc.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "RTC_DEPLOYMENTS",
+      "RTC_KINDS",
+      "RTC_STATES",
+      "RtcTargetView",
+      "SaveTarget",
+      "TargetState",
+      "liveRtcRoutes",
+      "rtcTargets"
+    ]
+  },
+  "apps/api/src/live-watch.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/logs.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "LogKind",
+      "LogLine",
+      "logRoutes"
+    ]
+  },
+  "apps/api/src/mail-answers.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AnswersSettings",
+      "answersRoutes"
+    ]
+  },
+  "apps/api/src/mail-import-cli.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/mail-send.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "MailRoute",
+      "Message",
+      "Sender",
+      "SmtpTls",
+      "fromLine",
+      "openMail",
+      "readMailSettings"
+    ]
+  },
+  "apps/api/src/mail.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "mailRoutes"
+    ]
+  },
+  "apps/api/src/mailbox.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Fetched",
+      "GraphLogin",
+      "Mailbox",
+      "graphMailbox",
+      "maildirMailbox"
+    ]
+  },
+  "apps/api/src/maintenance-state-cli.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/maintenance-state.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "MaintenancePhase",
+      "StaticMaintenance"
+    ]
+  },
+  "apps/api/src/maintenance.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Announce",
+      "ChangeWindow",
+      "Extend",
+      "LockNow",
+      "Phase",
+      "PlanWindow",
+      "TestAccounts",
+      "maintenanceRoutes",
+      "phaseOf"
+    ]
+  },
+  "apps/api/src/marketplace-commission-routes.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/marketplace-commission.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/marketplace-documents.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "InvoiceParty",
+      "SepaTransfer",
+      "StatementLine",
+      "organisationParty",
+      "platformParty",
+      "runCsv"
+    ]
+  },
+  "apps/api/src/marketplace-money.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ClaimRow",
+      "DEFAULT_SELLER_REQUIRED",
+      "KLARNA_PROVIDERS",
+      "MARKETPLACE_PROVIDERS",
+      "MarkPayoutRequest",
+      "MarketplaceBalance",
+      "MarketplaceBalanceRow",
+      "MarketplacePayouts",
+      "MarketplaceProvider",
+      "MarketplaceSettings",
+      "MarketplaceTerms",
+      "OrganisationPaymentsRow",
+      "Pay",
+      "PaymentRoute",
+      "PayoutRunView",
+      "PayoutStatus",
+      "PayoutView",
+      "PayoutWithheld",
+      "PreparePayoutRunRequest",
+      "RUN_PROVIDERS",
+      "ResolvedRoute",
+      "RunProvider",
+      "SALE_MODELS",
+      "SELLER_FIELDS",
+      "SaleModel",
+      "SaveMarketplace",
+      "SaveMarketplaceException",
+      "SaveTaxRates",
+      "SellerField",
+      "SellerQuarter",
+      "SellerReportRow",
+      "SellerReportView",
+      "SellerRow",
+      "SettleClaimRequest",
+      "TAX_KINDS",
+      "TaxKind",
+      "TaxRate",
+      "agreedTenants",
+      "cancelRun",
+      "marketplaceSettings",
+      "missingByTenant",
+      "resolveRoute",
+      "saveTaxRates",
+      "taxRates",
+      "termsFor"
+    ]
+  },
+  "apps/api/src/marketplace-release.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/marketplace-scheduler.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "PayoutScheduler",
+      "SCHEDULERS",
+      "SCHEDULER_KEY",
+      "savePayoutScheduler"
+    ]
+  },
+  "apps/api/src/marketplace-terms.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "NOTICE_DAYS",
+      "TERM_KEYS",
+      "TermChangeView",
+      "TermKey",
+      "Terms"
+    ]
+  },
+  "apps/api/src/marketplace.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "marketplaceRoutes"
+    ]
+  },
+  "apps/api/src/mascot-images.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "INPUT",
+      "MadeFile",
+      "PictureError",
+      "PictureType"
+    ]
+  },
+  "apps/api/src/mascot-slots.ts": {
+    "academy/export-doc": [
+      "Alt",
+      "SPEECH_VARIANTS",
+      "SlotGroup",
+      "SlotSpec",
+      "isSpeechVariant",
+      "slotSpec"
+    ]
+  },
+  "apps/api/src/mascot-texts.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "TextOrigin",
+      "TranslateError",
+      "unprotect"
+    ]
+  },
+  "apps/api/src/mascot.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "FILE_NAME",
+      "LIMITS",
+      "mascotRoutes"
+    ]
+  },
+  "apps/api/src/material.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Entry",
+      "FromLink",
+      "Pictures",
+      "Upload"
+    ]
+  },
+  "apps/api/src/mcp-tokens.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "MAX_DAYS",
+      "NewToken",
+      "Scope"
+    ]
+  },
+  "apps/api/src/mcp-tool-kit.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "NO_SECRETS",
+      "confirm",
+      "empty",
+      "id"
+    ]
+  },
+  "apps/api/src/mcp-tools-accounts.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ACCOUNT_TOOLS"
+    ]
+  },
+  "apps/api/src/mcp-tools-ai-logs.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/mcp-tools-commission.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/mcp-tools-servers.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/mcp-tools-settings.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/mcp-tools.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "TOOL_BY_NAME"
+    ]
+  },
+  "apps/api/src/mcp-tools/fields.ts": {
+    "academy/export-doc": [
+      "SEARCH_HEADERS",
+      "SHOW_FIRST",
+      "WHY",
+      "aiCost",
+      "kit",
+      "withId"
+    ]
+  },
+  "apps/api/src/mcp-tools/part-1.ts": {
+    "academy/export-doc": [
+      "consoleTools1"
+    ]
+  },
+  "apps/api/src/mcp-tools/part-2.ts": {
+    "academy/export-doc": [
+      "consoleTools2"
+    ]
+  },
+  "apps/api/src/mcp-tools/part-3.ts": {
+    "academy/export-doc": [
+      "consoleTools3"
+    ]
+  },
+  "apps/api/src/mcp-tools/part-4.ts": {
+    "academy/export-doc": [
+      "consoleTools4"
+    ]
+  },
+  "apps/api/src/mcp-tools/part-5.ts": {
+    "academy/export-doc": [
+      "consoleTools5"
+    ]
+  },
+  "apps/api/src/mcp-tools/part-6.ts": {
+    "academy/export-doc": [
+      "consoleTools6"
+    ]
+  },
+  "apps/api/src/mcp-tools/part-7.ts": {
+    "academy/export-doc": [
+      "consoleTools7"
+    ]
+  },
+  "apps/api/src/mcp.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/messages.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Announcement",
+      "Post",
+      "Start"
+    ]
+  },
+  "apps/api/src/migrate-cli.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/mime.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ParsedMail",
+      "parseMail"
+    ]
+  },
+  "apps/api/src/model-catalog.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ASSISTANT_TASKS",
+      "AssistantTask",
+      "Offers",
+      "offersFor"
+    ]
+  },
+  "apps/api/src/moderation.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "DECISION_GROUNDS",
+      "ILLEGAL_CATEGORIES",
+      "LiftModeration",
+      "NOTICE_CATEGORIES",
+      "NOTICE_DAYS_KEY",
+      "NOTICE_DECISIONS",
+      "NOTICE_ENTERED_KINDS",
+      "NOTICE_GROUNDS",
+      "NOTICE_LOCALES",
+      "NoticeDecision",
+      "NoticeKind",
+      "NoticeQuery",
+      "SaveNoticeDays",
+      "TERMS_CATEGORIES",
+      "categoryFits",
+      "moderationRoutes",
+      "organisationDays"
+    ]
+  },
+  "apps/api/src/operations.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AiBudget",
+      "KnowledgeFiles",
+      "KnowledgeLimits",
+      "KnowledgeSources",
+      "NewOrganisation",
+      "OrganisationPlan",
+      "Settings",
+      "operationsRoutes"
+    ]
+  },
+  "apps/api/src/operator-settings.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "LabPolicy",
+      "OrganisationDefaults",
+      "PublicCatalog",
+      "SourceAgent",
+      "operatorSettingsRoutes"
+    ]
+  },
+  "apps/api/src/operator.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Logo",
+      "Operator",
+      "operatorRoutes"
+    ]
+  },
+  "apps/api/src/org-audit.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/org-findings.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/org-mascots.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "BlockPart",
+      "organisationMascotRoutes"
+    ]
+  },
+  "apps/api/src/organisation-count.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/organisation-lab-images.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/organisation-list.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/organisation-signups.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "SIGNUP_KINDS",
+      "SignupState",
+      "organisationSignupRoutes"
+    ]
+  },
+  "apps/api/src/overview.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/own-legal-texts.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "DeeplError"
+    ]
+  },
+  "apps/api/src/passkeys.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "PasskeyName",
+      "PasskeyRow",
+      "Purpose",
+      "failed",
+      "unknown"
+    ]
+  },
+  "apps/api/src/passwords.ts": {
+    "academy/export-doc": [
+      "verifyPassword"
+    ]
+  },
+  "apps/api/src/payment-providers.ts": {
+    "academy/export-doc": [
+      "AdyenAccess",
+      "AdyenUrls",
+      "MANGOPAY_PRODUCTION_URL",
+      "MANGOPAY_SANDBOX_URL",
+      "MangopayAccess",
+      "StripeAccess",
+      "VivaAccess",
+      "VivaIsv",
+      "VivaMarketplace",
+      "VivaUrls",
+      "WebhookStatus",
+      "adyenKeyHint",
+      "forgetWebhookStatus",
+      "isLiveKey",
+      "isMollieTestKey",
+      "mangopayKeyHint",
+      "mangopayUrl",
+      "mollieKeyHint",
+      "stripeKeyHint",
+      "vivaKeyHint",
+      "vivaRegisterIsvWebhooks"
+    ]
+  },
+  "apps/api/src/people.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "LearnerPlan",
+      "peopleRoutes"
+    ]
+  },
+  "apps/api/src/permissions.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "FUNCTIONS",
+      "FUNCTION_NAMES",
+      "Fn",
+      "Mode",
+      "allows"
+    ]
+  },
+  "apps/api/src/platform-jobs.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "JobKind",
+      "JobStatus",
+      "codeOf",
+      "finished",
+      "jobView"
+    ]
+  },
+  "apps/api/src/portal-readiness.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/price-sync.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Audit",
+      "Current",
+      "DEFAULT_PRICE_URLS",
+      "PRICE_SOURCES",
+      "PriceLists",
+      "PriceSource",
+      "PriceStatus",
+      "PriceUrls",
+      "PriceView",
+      "SyncSettings",
+      "inEuro",
+      "priceView",
+      "syncSettings"
+    ]
+  },
+  "apps/api/src/privacy.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Access",
+      "AccessPurposeKind",
+      "CONSENT_KINDS",
+      "EXCEPTION_BASES",
+      "Instruction",
+      "RestrictionException",
+      "RestrictionLift",
+      "SEARCH_HEADER",
+      "header",
+      "instructionOf",
+      "privacyRoutes"
+    ]
+  },
+  "apps/api/src/providers.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "TranslatePurpose",
+      "providerRoutes"
+    ]
+  },
+  "apps/api/src/proxies.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Areas",
+      "ChangeProxy",
+      "Order"
+    ]
+  },
+  "apps/api/src/registry.ts": {
+    "academy/export-doc": [
+      "Fetcher",
+      "ImageRef"
+    ]
+  },
+  "apps/api/src/restore-alarm.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "OVERDUE_DAYS",
+      "RESTORE_ALARM_EVERY_MS",
+      "RestoreAlarmResult"
+    ]
+  },
+  "apps/api/src/restore-checks.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "CheckItem",
+      "RestoreCheckRow",
+      "Switch",
+      "SwitchState",
+      "restoreCheckRoutes"
+    ]
+  },
+  "apps/api/src/retention.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ARCHIVE_SOURCES",
+      "ArchiveQuery",
+      "retentionRoutes"
+    ]
+  },
+  "apps/api/src/review-models.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Seen",
+      "reviewModelRoutes"
+    ]
+  },
+  "apps/api/src/scanner-alarm.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "SCANNER_ALARM_EVERY_MS",
+      "ScannerState"
+    ]
+  },
+  "apps/api/src/sealed.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "open"
+    ]
+  },
+  "apps/api/src/security-osv.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "RANK",
+      "Severity"
+    ]
+  },
+  "apps/api/src/security-watch.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Fetcher",
+      "Finding",
+      "RunResult",
+      "WatchDeps",
+      "securityRoutes"
+    ]
+  },
+  "apps/api/src/server-probes.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AlertDeps",
+      "ProbeConfig",
+      "ProbeData",
+      "ProbeError",
+      "ProbeTarget"
+    ]
+  },
+  "apps/api/src/server-status.ts": {
+    "academy/export-doc": [
+      "Check",
+      "Level",
+      "Metric",
+      "Period",
+      "Sample",
+      "levelOf",
+      "rolesOf",
+      "worst"
+    ]
+  },
+  "apps/api/src/settings-import-asr.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/settings-import-cli.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/settings-import.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ImportResult"
+    ]
+  },
+  "apps/api/src/settings-requests.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/settings-routes.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/sign-in-apps.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "OAUTH_PROVIDERS",
+      "OAuthProvider",
+      "signInAppRoutes"
+    ]
+  },
+  "apps/api/src/site-assistant-knowledge.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "BUILTIN",
+      "LIMITS",
+      "siteAssistantKnowledgeRoutes"
+    ]
+  },
+  "apps/api/src/site-assistant-spend.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "SpendDay",
+      "SpendModel",
+      "SpendView",
+      "siteAssistantSpendRoutes"
+    ]
+  },
+  "apps/api/src/site-assistant.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ChatModel",
+      "NameParams",
+      "REASONING",
+      "SaveConnection",
+      "SaveSettings",
+      "TASKS",
+      "TranscriptionModel",
+      "VENDORS",
+      "Vendor",
+      "fingerprintOf"
+    ]
+  },
+  "apps/api/src/slack.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/staff-cli.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/team.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Change",
+      "TeamMember"
+    ]
+  },
+  "apps/api/src/ticket-file-link.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "FILE_LINK_SECONDS"
+    ]
+  },
+  "apps/api/src/ticket-file-route.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/ticket-for-account.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/ticket-inbound.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AnswersMode",
+      "MAX_MAIL_BYTES",
+      "Outcome",
+      "readAnswers",
+      "startInbound"
+    ]
+  },
+  "apps/api/src/ticket-mail.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Person"
+    ]
+  },
+  "apps/api/src/ticket-texts.ts": {
+    "academy/export-doc": [
+      "Lang",
+      "LangTexts",
+      "TEXTS",
+      "Vars"
+    ]
+  },
+  "apps/api/src/ticket-types.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "TicketQueue",
+      "TicketSide",
+      "TicketStatus"
+    ]
+  },
+  "apps/api/src/tickets.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Canned",
+      "ListQuery",
+      "Merge",
+      "Reply",
+      "mailOf"
+    ]
+  },
+  "apps/api/src/time/clock.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/time/company.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "isMonthKey"
+    ]
+  },
+  "apps/api/src/time/customer.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/time/operation.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/time/person.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "readPersonZones"
+    ]
+  },
+  "apps/api/src/time/platform-zone.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/time/set-process-zone.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/time/sql.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/time/start-check.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/time/zones.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/totp.ts": {
+    "academy/export-doc": [
+      "base32Decode",
+      "base32Encode",
+      "totpStep"
+    ]
+  },
+  "apps/api/src/trust-proxy.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/src/watch.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "watchRoutes"
+    ]
+  },
+  "apps/api/src/web-search.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ProviderError",
+      "SEARCH_NAMES",
+      "SearchHit",
+      "SearchVendor",
+      "searchVendors"
+    ]
+  },
+  "apps/api/tsup.config.ts": {
+    "academy/file-header": 1
+  },
+  "apps/api/vitest.config.ts": {
+    "academy/file-header": 1
+  },
+  "apps/web/postcss.config.mjs": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/account/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/accounts/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/age-groups/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/ai/_parts/body.tsx": {
+    "academy/export-doc": [
+      "AiBody",
+      "effortName"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/common.tsx": {
+    "academy/export-doc": [
+      "Done",
+      "amountOf",
+      "purposeName",
+      "roleName",
+      "shown",
+      "tk",
+      "vendorName"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/model-fields.tsx": {
+    "academy/export-doc": [
+      "Labelled",
+      "Lists",
+      "PRICE_LABEL",
+      "Prices"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/prices.tsx": {
+    "academy/export-doc": [
+      "ListPriceLine"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/provider-card.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ProviderCard",
+      "STATUS_TONE"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/provider-form.tsx": {
+    "academy/export-doc": [
+      "ProviderForm"
+    ]
+  },
+  "apps/web/src/app/ai/_parts/use-provider-form.ts": {
+    "academy/export-doc": [
+      "ProviderActions",
+      "ProviderFields",
+      "ProviderFormProps"
+    ]
+  },
+  "apps/web/src/app/ai/deepl/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/ai/fallbacks-card.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/ai/live-providers/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/ai/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/ai/quotas/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/ai/streaming-card.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/ai/task-groups.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/ai/usage-card.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/ai/website-assistant/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/attention/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/beta-applications/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/beta-codes/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/community/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/companion-models/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/content-credentials/_parts/log.tsx": {
+    "academy/export-doc": [
+      "LogSection"
+    ]
+  },
+  "apps/web/src/app/content-credentials/_parts/model.ts": {
+    "academy/export-doc": [
+      "ASCII",
+      "Act",
+      "Came",
+      "Kind",
+      "Log",
+      "LogGroup",
+      "LogLine",
+      "Mode",
+      "Outcome",
+      "Sample",
+      "Settings",
+      "day",
+      "load",
+      "loadLog",
+      "moment",
+      "size",
+      "tone"
+    ]
+  },
+  "apps/web/src/app/content-credentials/_parts/use-refresh.ts": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/content-credentials/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/creative/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/dsa/orders/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/dsa/recipients/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/addon-invoices/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/archive/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/customers/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/marketplace/_parts/common.tsx": {
+    "academy/export-doc": [
+      "Override",
+      "Preset",
+      "Radios",
+      "Tab",
+      "overrideOf",
+      "pk",
+      "presetOf",
+      "valueOf"
+    ]
+  },
+  "apps/web/src/app/finance/marketplace/_parts/exception-form.ts": {
+    "academy/export-doc": [
+      "ExceptionForm",
+      "providerName"
+    ]
+  },
+  "apps/web/src/app/finance/marketplace/_parts/payout-form.ts": {
+    "academy/export-doc": [
+      "PayoutForm",
+      "accountOf",
+      "issuerOf"
+    ]
+  },
+  "apps/web/src/app/finance/marketplace/_parts/switch.tsx": {
+    "academy/export-doc": [
+      "Switch"
+    ]
+  },
+  "apps/web/src/app/finance/marketplace/balances/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/marketplace/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/marketplace/remove-exception.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/marketplace/runs/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/marketplace/runs/scheduler.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/marketplace/seller-report/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/marketplace/tax-rates/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/organisation-plans/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/payments/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/premium/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/pricing/_parts/model.ts": {
+    "academy/export-doc": [
+      "AUDIENCES",
+      "Courses",
+      "Learner",
+      "PERCENT",
+      "PLANS",
+      "Plan",
+      "SIZES",
+      "TABS",
+      "UNITLESS",
+      "int",
+      "load",
+      "without"
+    ]
+  },
+  "apps/web/src/app/finance/pricing/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/providers/adyen.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/providers/mangopay.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/providers/mollie.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/providers/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/providers/parts.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Events",
+      "Remove",
+      "invoicingNote"
+    ]
+  },
+  "apps/web/src/app/finance/providers/stripe.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/providers/types.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Act",
+      "Adyen",
+      "All",
+      "KEYS",
+      "Key",
+      "Mangopay",
+      "Mollie",
+      "NAMES",
+      "Viva",
+      "get",
+      "opt",
+      "secret"
+    ]
+  },
+  "apps/web/src/app/finance/providers/viva.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/providers/webhook-warning.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/vouchers/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/finance/vouchers/voucher-row.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Voucher"
+    ]
+  },
+  "apps/web/src/app/help/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/jobs/[id]/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/kits/[id]/lab-environment.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/kits/[id]/model.ts": {
+    "academy/export-doc": [
+      "Block",
+      "MARK",
+      "Research",
+      "Sources",
+      "TONE",
+      "Topic",
+      "Translations",
+      "Version",
+      "stateText"
+    ]
+  },
+  "apps/web/src/app/kits/[id]/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/kits/[id]/status-band.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/kits/[id]/unit-table.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/kits/[id]/version-detail.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/kits/jobs/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/kits/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/kits/sources/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/knowledge-protection/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/knowledge/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/knowledge/providers/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/knowledge/providers/provider-fields.tsx": {
+    "academy/export-doc": [
+      "Mapping",
+      "Provider"
+    ]
+  },
+  "apps/web/src/app/knowledge/terms/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/knowledge/trust/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/lab/catalog/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/lab/environments/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/lab/images/base-offers.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "BaseOffers"
+    ]
+  },
+  "apps/web/src/app/lab/images/courses.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "RunningCourses"
+    ]
+  },
+  "apps/web/src/app/lab/images/dialogs.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "NewImageDialog"
+    ]
+  },
+  "apps/web/src/app/lab/images/nodes-table.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ProxyRow"
+    ]
+  },
+  "apps/web/src/app/lab/images/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/lab/images/types.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Image",
+      "ImageNode",
+      "Images",
+      "LabNode",
+      "RecipeFile",
+      "Version"
+    ]
+  },
+  "apps/web/src/app/lab/nodes/node-images.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Node"
+    ]
+  },
+  "apps/web/src/app/lab/nodes/node-live.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/lab/nodes/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/lab/nodes/pool-row.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "PoolRow",
+      "PoolStats"
+    ]
+  },
+  "apps/web/src/app/lab/own-projects/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/lab/playthroughs/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/lab/references/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/layout.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/learners/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/legal/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/live/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/live/relay-nodes.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/live/rtc-targets.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/log/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/login/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/logs/access/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/logs/ai-outages/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/logs/changes/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/logs/console/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/logs/jobs/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/logs/mcp/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/logs/platform/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/logs/sign-ins/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/logs/team/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/mail/answers-panel.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Answers",
+      "AnswersMode"
+    ]
+  },
+  "apps/web/src/app/mail/mail-types.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "App",
+      "Draft",
+      "Mail",
+      "Route",
+      "Sender",
+      "Tls"
+    ]
+  },
+  "apps/web/src/app/mail/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/mail/senders.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/mail/smtp-fold.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/maintenance/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/mascot/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/material/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/mcp/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/messages/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/moderation/mascots/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/moderation/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/operator/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/organisations/erasures/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/organisations/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/people/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/privacy/erasures/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/privacy/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/privacy/retention/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/providers/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/proxies/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/security/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/server/installed.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/server/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/server/portal-warnings.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/server/tone.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "TONE"
+    ]
+  },
+  "apps/web/src/app/settings/agent-kit-limits.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/settings/defaults.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/settings/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/settings/sign-in-apps.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/settings/source-agent.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/slack/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/team/[id]/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/team/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/tickets/[id]/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/tickets/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/app/web-search/page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/access-purpose.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AccessPurpose",
+      "noPurpose"
+    ]
+  },
+  "apps/web/src/components/brand.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/confirm-again.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/console-log-page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/console-log.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/content-credentials-mode.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "SigningMode"
+    ]
+  },
+  "apps/web/src/components/copy-line.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/course-points.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/dialog.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ConfirmOptions",
+      "DialogState"
+    ]
+  },
+  "apps/web/src/components/finance.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/fold.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "DialogSize"
+    ]
+  },
+  "apps/web/src/components/handbook-page.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/handbook.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Markdown"
+    ]
+  },
+  "apps/web/src/components/icons.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Icon",
+      "IconName"
+    ]
+  },
+  "apps/web/src/components/kit-activity.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/kit-module-reader.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/kits.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/maintenance-bar.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/mcp-skills.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/moderation-statement.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "NoteLine"
+    ]
+  },
+  "apps/web/src/components/moderation.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/organisation-addons.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/organisation-ai-quota.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/organisation-contracts.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/organisation-details.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Act",
+      "Details",
+      "Org"
+    ]
+  },
+  "apps/web/src/components/organisation-knowledge.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/organisation-lab.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/organisation-plan.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/organisation-review-model.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/organisation-signups.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "OrganisationSignups",
+      "Signup",
+      "SignupList",
+      "SignupState",
+      "loadSignups",
+      "timeLeft"
+    ]
+  },
+  "apps/web/src/components/page-search.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/parts.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Fact",
+      "Facts"
+    ]
+  },
+  "apps/web/src/components/person-actions.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "PersonActions"
+    ]
+  },
+  "apps/web/src/components/person-rights.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/platform-account.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/pro-by-hand.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/shell.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Alert",
+      "field",
+      "number",
+      "quiet",
+      "useMe"
+    ]
+  },
+  "apps/web/src/components/site-assistant/connections.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/site-assistant/knowledge.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/site-assistant/models.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/site-assistant/shared.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Run"
+    ]
+  },
+  "apps/web/src/components/site-assistant/spend.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/site-assistant/trials.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/tabs.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Panel"
+    ]
+  },
+  "apps/web/src/components/team.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/texts-per-language.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/tickets.tsx": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "TicketBadges",
+      "TicketSummary"
+    ]
+  },
+  "apps/web/src/components/time-zone-choice.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/components/zone-hint.tsx": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/lib/ai-outages.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "OutageFilter",
+      "OutagePage"
+    ]
+  },
+  "apps/web/src/lib/ai-tasks.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "SPEECH",
+      "STUDIO",
+      "TASK_GROUPS",
+      "TaskGroupKey"
+    ]
+  },
+  "apps/web/src/lib/ai.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AiVendor",
+      "AssignStrategy",
+      "CHECKS_AGAINST",
+      "ConnectionView",
+      "Effort",
+      "FallbacksView",
+      "ListPrice",
+      "MAX_ROUTE_MODELS",
+      "MODEL_KINDS",
+      "MODEL_ROLES",
+      "ModelKind",
+      "ModelList",
+      "ModelOption",
+      "ModelPrice",
+      "ModelRole",
+      "ModelView",
+      "PURPOSES",
+      "PURPOSE_ROLE",
+      "PriceSource",
+      "PriceStatus",
+      "PriceView",
+      "Purpose",
+      "ROLE_STANDINS",
+      "Routes",
+      "SINGLE_PROVIDER",
+      "SPEECH_MOODS",
+      "SetupView",
+      "SpeechLanguages",
+      "TaskEfforts",
+      "TaskUse",
+      "UsageRow",
+      "UsageView",
+      "VoiceList",
+      "isText",
+      "mistralReadsNewerVoices",
+      "money",
+      "purposeSource",
+      "roleKind",
+      "takesEffort",
+      "voicesForModel"
+    ]
+  },
+  "apps/web/src/lib/api.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Next",
+      "Staff"
+    ]
+  },
+  "apps/web/src/lib/bytes.ts": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/lib/dates.ts": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/lib/finance.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "AddonCalculation",
+      "AddonEffect",
+      "PLAN_QUOTAS",
+      "PRICING_COSTS",
+      "PlanCalculation",
+      "PricingCosts",
+      "PricingPlanInput",
+      "costPerRequest",
+      "costPerTranslation"
+    ]
+  },
+  "apps/web/src/lib/intro.ts": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/lib/jobs.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Job",
+      "Pending",
+      "isFinished"
+    ]
+  },
+  "apps/web/src/lib/kits.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "BlockState",
+      "JOB_FILTERS",
+      "KitJob",
+      "LAB_LANGUAGES",
+      "LEVELS",
+      "Overview",
+      "OverviewBlock",
+      "PLAN_STEPS",
+      "Phase",
+      "REGISTER_STATUSES",
+      "euro",
+      "reviewsKits"
+    ]
+  },
+  "apps/web/src/lib/knowledge.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "DOMAINS",
+      "KINDS",
+      "LICENSES",
+      "TERM_KINDS"
+    ]
+  },
+  "apps/web/src/lib/legal-blocks.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "blocksToText",
+      "textToBlocks"
+    ]
+  },
+  "apps/web/src/lib/logs.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "LogKind",
+      "LogLine"
+    ]
+  },
+  "apps/web/src/lib/marketplace.ts": {
+    "academy/export-doc": [
+      "BalanceRow",
+      "Claim",
+      "KLARNA_PROVIDERS",
+      "MarketplaceException",
+      "MarketplaceView",
+      "PROVIDERS",
+      "Payout",
+      "PayoutRun",
+      "PayoutStatus",
+      "Payouts",
+      "Provider",
+      "SALE_MODELS",
+      "SELLER_FIELDS",
+      "SaleModel",
+      "SellerField",
+      "SellerQuarter",
+      "SellerReportRow",
+      "TAX_KINDS",
+      "TaxKind",
+      "TaxRate",
+      "TermChange",
+      "TermKey",
+      "bps",
+      "cents"
+    ]
+  },
+  "apps/web/src/lib/mascot.ts": {
+    "academy/export-doc": [
+      "FolderFile",
+      "FolderPlan",
+      "planFolder"
+    ]
+  },
+  "apps/web/src/lib/material.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "MAX_PICTURE"
+    ]
+  },
+  "apps/web/src/lib/mcp.ts": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/lib/menu.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "Page"
+    ]
+  },
+  "apps/web/src/lib/moderation.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "ILLEGAL_CATEGORIES",
+      "Measure",
+      "NOTICE_DECISIONS",
+      "NOTICE_LOCALES",
+      "NOTICE_QUEUES",
+      "NoticeDecision",
+      "NoticeDetail",
+      "NoticeKind",
+      "NoticeQueue",
+      "NoticeSummary",
+      "Statement",
+      "StatementSummary",
+      "TERMS_CATEGORIES",
+      "categoriesOf"
+    ]
+  },
+  "apps/web/src/lib/page-search.ts": {
+    "academy/export-doc": [
+      "Hit",
+      "SearchItem"
+    ]
+  },
+  "apps/web/src/lib/passkeys.ts": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/lib/question-line.ts": {
+    "academy/file-header": 1
+  },
+  "apps/web/src/lib/site-assistant-spend.ts": {
+    "academy/export-doc": [
+      "SpendDay",
+      "SpendModel",
+      "SpendRange",
+      "SpendSummary",
+      "SpendView",
+      "budgetState"
+    ]
+  },
+  "apps/web/src/lib/site-assistant.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "BUILTIN",
+      "BuiltinKey",
+      "ChatEntry",
+      "Connection",
+      "Draft",
+      "Found",
+      "KnowledgeLink",
+      "KnowledgeView",
+      "LOCALES",
+      "LinkState",
+      "Locale",
+      "MemoryEntry",
+      "ModelsView",
+      "Offers",
+      "REASONING",
+      "SiteAssistantView",
+      "SpeechEntry",
+      "TASKS",
+      "Task",
+      "Tasks",
+      "TranscriptionEntry",
+      "Trial",
+      "Vendor",
+      "Wording",
+      "draftOf",
+      "emptyEntry"
+    ]
+  },
+  "apps/web/src/lib/texts-per-language.ts": {
+    "academy/export-doc": [
+      "By",
+      "Language",
+      "Row",
+      "Status",
+      "TextOrigin",
+      "TextsState"
+    ]
+  },
+  "apps/web/src/lib/vouchers.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "VoucherChoices",
+      "VoucherKind"
+    ]
+  },
+  "apps/web/src/lib/withdrawal-templates.ts": {
+    "academy/export-doc": [
+      "TemplateBlock",
+      "WithdrawalTemplate"
+    ]
+  },
+  "apps/web/src/proxy.ts": {
+    "academy/file-header": 1,
+    "academy/export-doc": [
+      "config"
+    ]
+  },
+  "apps/web/vitest.config.ts": {
+    "academy/file-header": 1
+  },
+  "scripts/release/migration-classes.mjs": {
+    "academy/export-doc": [
+      "CLASSES",
+      "releaseConfig",
+      "repoRoot"
+    ]
+  },
+  "scripts/zone-check.mjs": {
+    "academy/export-doc": [
+      "EXCLUDED",
+      "SOURCE"
+    ]
+  }
+}

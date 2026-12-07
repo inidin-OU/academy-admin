@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# The restore check as a command of the console (ADR 0007; the portal's ADR 0380 and 0390 say what it
+# checks). deploy/update.sh puts this file in /usr/local/sbin/academy-restore-check and the library
+# beside it (restore-check.sh) in /usr/local/lib/academy/; the monthly timer runs "timer".
+#
+#   sudo academy-restore-check            a check at once (refused while the console's switch is off)
+#   sudo academy-restore-check timer      what the monthly timer runs (quiet while the switch is off)
+#
+# The library needs the helpers the portal's deploy/update.sh had: the running database as the portal's own
+# role (db_query), the superuser for the throwaway database (superuser_psql), the commit that runs, the
+# erasure log's file. They are here, working on the portal's settings file (PORTAL_ENV of the console's
+# deploy.env, else /etc/Academy-api.env). For the tests: ACADEMY_LIB_DIR, ACADEMY_ADMIN_DEPLOY,
+# ACADEMY_PORTAL_DIR, ACADEMY_PORTAL_DEPLOY.
+set -euo pipefail
+
+log() { printf '\n== %s\n' "$*"; }
+fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+
+# The last value of a setting of the portal's settings file.
+setting() { [ -f "${env_file:-}" ] || return 0; sed -n "s/^$1=//p" "$env_file" | tail -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
+# The role in a database address (postgres://<role>:…@…).
+url_role() { printf '%s' "$1" | sed -n 's|^postgres[a-z]*://\([^:@/]*\).*|\1|p'; }
+
+# One query's answer (unaligned, no headers), always as the portal's own role, never as the superuser: a
+# query on the portal's tables runs their triggers, defaults and policies with the rights of whoever asks.
+# In the PostgreSQL container over its local socket, else with psql and the portal's address.
+db_query() {
+  local container=$1 db=$2 url=$3 query=$4
+  if [ -n "$container" ]; then
+    docker exec -i "$container" sh -c 'psql -v ON_ERROR_STOP=1 -qtA -U "$1" -d "$2" -c "$3"' sh "$(url_role "$url")" "$db" "$query" 9>&-
+  elif command -v psql >/dev/null; then
+    psql "$url" -v ON_ERROR_STOP=1 -qtA -c "$query" 9>&-
+  else
+    return 1
+  fi
+}
+
+postgres_container() {
+  local port=$1
+  command -v docker >/dev/null || return 0
+  docker ps --format '{{.Names}}|{{.Image}}|{{.Ports}}' 9>&- 2>/dev/null | awk -F'|' -v p=":$port->" '
+    $2 ~ /postgres|pgvector/ { n++; only = $1; if (index($3, p)) { print $1; found = 1; exit } }
+    END { if (!found && n == 1) print only }'
+}
+
+# SQL as the database's superuser (the check's throwaway database and its role), in the container or as
+# the postgres user; on a database on another server ACADEMY_DB_SUPERUSER_URL. What it runs goes to the
+# log (stderr): the first words, passwords masked. superuser_psql <container> <database> [-c <sql>]
+superuser_psql() {
+  local container=$1 db=$2 sql="" a prev="" stdin=""
+  shift 2
+  for a in "$@"; do [ "$prev" = -c ] && sql=$a; prev=$a; done
+  [ -n "$sql" ] || { sql=$(cat); stdin=1; }
+  printf '%s\n' "$sql" | sed -nE "s/^[[:space:]]*(select [^;]{0,90}).*/superuser: \1/Ip; t; s/password '[^']*'/password ***/I; s/^[[:space:]]*([a-z]+ [a-z]+ [^;]{0,60}).*/superuser: \1/Ip" >&2
+  { [ -z "$stdin" ] || printf '%s\n' "$sql"; } | if [ -n "${ACADEMY_DB_SUPERUSER_URL:-}" ]; then
+    PGOPTIONS="-c search_path=pg_catalog" psql -v ON_ERROR_STOP=1 -qtA "${ACADEMY_DB_SUPERUSER_URL%/*}/$db" "$@" 9>&-
+  elif [ -n "$container" ]; then
+    docker exec -i -e PGOPTIONS="-c search_path=pg_catalog" "$container" sh -c 'd=$1; shift; psql -v ON_ERROR_STOP=1 -qtA -U "${POSTGRES_USER:-postgres}" -d "$d" "$@"' sh "$db" "$@" 9>&-
+  else
+    PGOPTIONS="-c search_path=pg_catalog" runuser -u postgres -- psql -v ON_ERROR_STOP=1 -qtA -d "$db" "$@" 9>&-
+  fi
+}
+
+# The commit the portal runs: its release's manifest, else its checkout's HEAD.
+running_commit() {
+  if [ -f "$portal_dir/.release/manifest.json" ]; then
+    node -e 'process.stdout.write(require(process.argv[1]).commit)' "$portal_dir/.release/manifest.json"
+  else
+    git -c safe.directory="$portal_dir" -C "$portal_dir" rev-parse HEAD
+  fi
+}
+
+# The erasure log's file: its setting, else the folder beside the storage.
+erasure_log_path() {
+  local file storage
+  file=$(setting ERASURE_LOG_FILE)
+  if [ -z "$file" ]; then
+    storage=$(setting STORAGE_DIR)
+    [ -n "$storage" ] || return 1
+    file=$(dirname "$storage")/erasure-log/erasures.jsonl
+  fi
+  printf '%s' "$file"
+}
+
+main() {
+  local mode=${1:-manual} lib=${ACADEMY_LIB_DIR:-/usr/local/lib/academy} config deploy_config app
+  case $mode in manual | timer) ;; *) fail "usage: academy-restore-check [timer]" ;; esac
+  [ "$(id -u)" -eq 0 ] || [ -n "${ACADEMY_RESTORE_CHECK_TEST:-}" ] || fail "run as root (sudo)"
+  # SSH and sudo start with a minimal PATH: add the usual places.
+  export PATH="${ACADEMY_PATH:+$ACADEMY_PATH:}$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  command -v node >/dev/null || fail "node not found"
+  # The portal: its settings file (the console's deploy.env names it) and its runtime.
+  deploy_config=${ACADEMY_ADMIN_DEPLOY:-/etc/academy/admin/deploy.env}
+  env_file=""
+  if [ -f "$deploy_config" ]; then env_file=$(sed -n 's/^PORTAL_ENV=//p' "$deploy_config" | tail -1); fi
+  [ -n "$env_file" ] || { [ ! -r /etc/Academy-api.env ] || env_file=/etc/Academy-api.env; }
+  [ -n "$env_file" ] && [ -f "$env_file" ] || fail "no portal here: the restore check compares a backup with the running portal's database (PORTAL_ENV in $deploy_config)"
+  config=${ACADEMY_PORTAL_DEPLOY:-/etc/academy-portal-deploy.env}
+  app=$(sed -n 's/^APP_DIR=//p' "$config" 2>/dev/null | tail -1 | tr -d "\"'")
+  portal_dir=${ACADEMY_PORTAL_DIR:-}
+  for config in "$portal_dir" "${app:+$app/current}" /opt/academy/portal/current; do
+    [ -n "$config" ] && [ -d "$config" ] && { portal_dir=$config; break; }
+  done
+  [ -d "$portal_dir" ] || fail "the portal's runtime isn't found (ACADEMY_PORTAL_DIR)"
+  # The check changes nothing of the Academy: no deploy lock is held.
+  # shellcheck source=deploy/restore-check.sh
+  . "$lib/restore-check.sh"
+  restore_check "$mode"
+}
+
+main "$@"

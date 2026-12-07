@@ -1,0 +1,43 @@
+{
+  "name": "@academy-admin/api",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "tsx --env-file-if-exists=.env src/migrate-cli.ts",
+    "staff": "tsx --env-file-if-exists=.env src/staff-cli.ts",
+    "core-grants": "tsx src/core-grants.ts"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "@simplewebauthn/server": "14.0.3",
+    "dejavu-fonts-ttf": "2.37.3",
+    "fastify": "^5.12.6",
+    "imapflow": "2.11.0",
+    "mailparser": "3.12.4",
+    "marked": "18.1.2",
+    "nodemailer": "^10.2.1",
+    "pdf-lib": "1.17.1",
+    "postgres": "^3.4.9",
+    "sanitize-html": "2.18.1",
+    "sharp": "0.35.5",
+    "undici": "^7.30.1",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/mailparser": "3.9.0",
+    "@types/node": "^26.6.4",
+    "@types/nodemailer": "^8.0.2",
+    "@types/sanitize-html": "2.16.2",
+    "tsup": "^8.5.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
+  }
+}

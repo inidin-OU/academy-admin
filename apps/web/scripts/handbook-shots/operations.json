@@ -1,0 +1,143 @@
+[
+  { "name": "operations-organisations", "path": "/organisations" },
+  { "name": "operations-accounts", "path": "/accounts", "height": 1000 },
+  { "name": "operations-account", "path": "/accounts", "steps": [{ "text": "Sara Lindgren" }], "height": 900 },
+  {
+    "name": "operations-account-actions",
+    "path": "/accounts",
+    "steps": [{ "text": "Sara Lindgren" }, { "tab": "Actions" }],
+    "height": 900
+  },
+  { "name": "operations-organisation-overview", "path": "/organisations", "steps": [{ "text": "Harbour Logistics" }] },
+  {
+    "name": "operations-organisation-owner",
+    "path": "/organisations",
+    "steps": [{ "text": "Harbour Logistics" }, { "click": "Change owner" }]
+  },
+  {
+    "name": "operations-organisation-ai",
+    "path": "/organisations",
+    "steps": [{ "text": "Harbour Logistics" }, { "tab": "AI and knowledge" }],
+    "height": 1100
+  },
+  {
+    "name": "operations-organisation-review-model",
+    "path": "/organisations",
+    "steps": [{ "text": "Harbour Logistics" }, { "tab": "AI and knowledge" }, { "click": "Change", "exact": true }],
+    "height": 1000
+  },
+  {
+    "name": "operations-organisation-lab",
+    "path": "/organisations",
+    "steps": [{ "text": "Harbour Logistics" }, { "tab": "Lab", "exact": true }]
+  },
+  {
+    "name": "operations-organisation-sign-ins",
+    "path": "/organisations",
+    "steps": [{ "text": "Harbour Logistics" }, { "tab": "Company sign-ins" }]
+  },
+  {
+    "name": "operations-organisation-plan",
+    "path": "/organisations",
+    "steps": [{ "text": "Harbour Logistics" }, { "tab": "Plan and add-ons" }],
+    "height": 1000
+  },
+  {
+    "name": "operations-organisation-plan-dialog",
+    "path": "/organisations",
+    "steps": [{ "text": "Harbour Logistics" }, { "tab": "Plan and add-ons" }, { "click": "Set plan by hand" }],
+    "height": 1000
+  },
+  {
+    "name": "operations-organisation-contracts",
+    "path": "/organisations",
+    "steps": [{ "text": "Lakeside Language School" }, { "tab": "Contracts" }],
+    "height": 1000
+  },
+  {
+    "name": "operations-organisation-restriction",
+    "path": "/organisations",
+    "steps": [{ "text": "Lakeside Language School" }, { "tab": "Contracts" }, { "click": "Impose a restriction" }],
+    "height": 1000
+  },
+  { "name": "operations-signups", "path": "/organisations?view=signups#signups" },
+  {
+    "name": "operations-signup",
+    "path": "/organisations?view=signup#signups",
+    "steps": [{ "text": "Meadow Farm Cooperative" }]
+  },
+  {
+    "name": "operations-signup-activate",
+    "path": "/organisations?view=activate#signups",
+    "steps": [{ "text": "Meadow Farm Cooperative" }, { "click": "Activate without the email" }],
+    "height": 1000
+  },
+  { "name": "operations-erasures", "path": "/organisations/erasures" },
+  { "name": "operations-erasures-erased", "path": "/organisations/erasures?view=erased#erased" },
+  {
+    "name": "operations-erasure-erase-now",
+    "path": "/organisations/erasures",
+    "steps": [{ "click": "Erase now" }],
+    "height": 1000
+  },
+  {
+    "name": "operations-erasure-confirm-instruction",
+    "path": "/organisations/erasures",
+    "steps": [{ "click": "Confirm and erase" }],
+    "height": 1100
+  },
+  { "name": "operations-operator", "path": "/operator" },
+  { "name": "operations-operator-company", "path": "/operator?view=company#company", "height": 1100 },
+  { "name": "operations-operator-measures", "path": "/operator?view=measures#measures", "height": 1100 },
+  { "name": "operations-mascot", "path": "/mascot" },
+  {
+    "name": "operations-mascot-pictures",
+    "path": "/mascot?view=pictures#pictures",
+    "steps": [{ "text": "3 of 31 filled" }],
+    "height": 1100
+  },
+  { "name": "operations-settings", "path": "/settings", "height": 1100 },
+  { "name": "operations-settings-safety", "path": "/settings?view=safety#safety", "height": 1000 },
+  { "name": "operations-settings-defaults", "path": "/settings?view=defaults#defaults", "height": 1100 },
+  { "name": "operations-settings-files", "path": "/settings?view=files#files", "height": 1300 },
+  { "name": "operations-settings-factory", "path": "/settings?view=factory#factory", "height": 1000 },
+  { "name": "operations-beta-codes", "path": "/beta-codes" },
+  { "name": "operations-beta-codes-make", "path": "/beta-codes", "steps": [{ "click": "Make codes" }] },
+  {
+    "name": "operations-beta-plans",
+    "path": "/beta-codes",
+    "steps": [{ "text": "Beta plans" }, { "scrollTo": "Beta codes" }],
+    "full": true
+  },
+  {
+    "name": "operations-beta-applications",
+    "path": "/beta-applications",
+    "steps": [{ "text": "Marta Kowalczyk" }]
+  },
+  {
+    "name": "operations-beta-application-invite",
+    "path": "/beta-applications",
+    "steps": [{ "text": "Marta Kowalczyk" }, { "click": "Send a beta code" }]
+  },
+  {
+    "name": "operations-protection-mode",
+    "path": "/knowledge-protection",
+    "steps": [{ "text": "Riverside Physiotherapy" }],
+    "height": 1000
+  },
+  {
+    "name": "operations-protection-approve",
+    "path": "/knowledge-protection",
+    "steps": [{ "text": "Riverside Physiotherapy" }, { "click": "Approve" }],
+    "height": 1000
+  },
+  {
+    "name": "operations-organisation-accounting",
+    "path": "/organisations",
+    "as": "accounting",
+    "steps": [{ "text": "Harbour Logistics" }],
+    "height": 900
+  },
+  { "name": "operations-beta-plans-accounting", "path": "/beta-codes", "as": "accounting", "height": 700 },
+  { "name": "finance-learners-support", "path": "/learners", "as": "support", "height": 700 }
+]

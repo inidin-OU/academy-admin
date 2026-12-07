@@ -1,0 +1,95 @@
+name: CI
+
+# The public copy's CI on GitHub, the same checks as the project's own CI (.gitea/workflows/ci.yml):
+# dependencies against known advisories and their licences, the migrations' classes, typecheck,
+# test against PostgreSQL 17 with pgvector and the portal's core schema (db/core-schema.sql), and
+# build. It deploys and publishes nothing. The console uses no Redis, so there is none here.
+# Not here: the check that db/core-schema.sql is what the portal's migrations make. It needs a
+# portal checkout at the commit the file names: scripts/core-schema.sh <portal checkout> --check.
+# Gitea reads .gitea/workflows and ignores this folder while that one exists; the job's condition
+# keeps it to GitHub in any case.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      TEST_DATABASE_URL: postgres://academy:academy@127.0.0.1:5432/academy_admin_test
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The pnpm package.json names (packageManager).
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      # The same PostgreSQL as the project's own CI: thrown away after the job, so no flush to disk and
+      # its files in memory; the core schema needs more locks per transaction than the default.
+      - name: Start PostgreSQL
+        timeout-minutes: 5
+        run: |
+          docker run -d --name academy-admin-ci-pg -p 127.0.0.1:5432:5432 --tmpfs /var/lib/postgresql/data:rw,size=2g \
+            -e POSTGRES_USER=academy -e POSTGRES_PASSWORD=academy -e POSTGRES_DB=academy_admin_test \
+            pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd \
+            -c max_locks_per_transaction=1024 -c fsync=off -c synchronous_commit=off -c full_page_writes=off \
+            -c max_wal_size=256MB
+          for i in $(seq 1 60); do
+            docker exec academy-admin-ci-pg pg_isready -q -h 127.0.0.1 -U academy && exit 0
+            sleep 2
+          done
+          docker logs academy-admin-ci-pg | tail -30
+          exit 1
+
+      - name: Install dependencies
+        timeout-minutes: 15
+        run: pnpm install --frozen-lockfile
+
+      - name: Format and lint
+        run: pnpm format:check && pnpm lint
+
+      # No production dependency with a known high or critical advisory.
+      - name: Check dependencies for known vulnerabilities
+        timeout-minutes: 3
+        run: pnpm audit --prod --audit-level high
+
+      # Every production dependency's licence can be combined with AGPLv3.
+      - name: Check the dependencies' licences
+        timeout-minutes: 3
+        run: pnpm licences:check
+
+      # The portal's ADR 0427: every new migration says whether the running code survives it (expand)
+      # or not (contract).
+      - name: Every new migration says its class
+        timeout-minutes: 1
+        run: node scripts/release/migration-classes.mjs --check
+
+      - name: Typecheck
+        timeout-minutes: 5
+        run: pnpm typecheck
+
+      - name: Test
+        timeout-minutes: 20
+        run: pnpm test
+
+      - name: Build
+        timeout-minutes: 10
+        run: pnpm build

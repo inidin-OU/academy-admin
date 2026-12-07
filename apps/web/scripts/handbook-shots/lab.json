@@ -1,0 +1,48 @@
+[
+  { "name": "lab-nodes", "path": "/lab/nodes", "height": 1150 },
+  { "name": "lab-nodes-history", "path": "/lab/nodes", "steps": [{ "click": "History" }], "height": 1300 },
+  { "name": "lab-nodes-add", "path": "/lab/nodes", "steps": [{ "click": "Add a node" }], "height": 900 },
+  { "name": "lab-nodes-ordered", "path": "/lab/nodes", "steps": [{ "tab": "Ordered" }], "height": 900 },
+  { "name": "lab-nodes-joins", "path": "/lab/nodes", "steps": [{ "tab": "Joins" }], "height": 800 },
+  { "name": "lab-images", "path": "/lab/images", "height": 900 },
+  { "name": "lab-images-image", "path": "/lab/images", "steps": [{ "text": "php", "exact": true }], "height": 1200 },
+  { "name": "lab-images-new", "path": "/lab/images", "steps": [{ "click": "New image" }], "height": 900 },
+  {
+    "name": "lab-images-version",
+    "path": "/lab/images",
+    "steps": [{ "text": "php", "exact": true }, { "click": "New version", "exact": true }, { "wait": 800 }],
+    "height": 1100
+  },
+  { "name": "lab-images-templates", "path": "/lab/images", "steps": [{ "tab": "Templates" }], "height": 900 },
+  { "name": "lab-images-proxy", "path": "/lab/images", "steps": [{ "tab": "Build proxy" }], "height": 800 },
+  { "name": "lab-own-projects", "path": "/lab/own-projects", "height": 800 },
+  {
+    "name": "lab-environments",
+    "path": "/lab/environments",
+    "steps": [{ "text": "PHP web with MariaDB" }],
+    "height": 1000
+  },
+  {
+    "name": "lab-environments-new",
+    "path": "/lab/environments",
+    "steps": [{ "click": "New environment" }],
+    "height": 1100
+  },
+  { "name": "lab-catalogue", "path": "/lab/catalog", "height": 900 },
+  { "name": "lab-catalogue-blocks", "path": "/lab/catalog", "steps": [{ "tab": "Building blocks" }], "height": 1100 },
+  { "name": "lab-catalogue-edit", "path": "/lab/catalog", "steps": [{ "click": "Edit" }], "height": 1100 },
+  {
+    "name": "lab-playthroughs",
+    "path": "/lab/playthroughs",
+    "steps": [{ "text": "Inventory API in Node.js" }],
+    "height": 1100
+  },
+  {
+    "name": "lab-playthroughs-start",
+    "path": "/lab/playthroughs",
+    "steps": [{ "click": "Start a play-through" }, { "wait": 300 }],
+    "height": 900
+  },
+  { "name": "lab-references", "path": "/lab/references", "height": 800 },
+  { "name": "lab-references-authors", "path": "/lab/references", "steps": [{ "tab": "Authors" }], "height": 700 }
+]
