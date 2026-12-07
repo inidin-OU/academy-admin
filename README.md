@@ -34,8 +34,8 @@ The console belongs with the [Academy portal](https://github.com/inidin-OU/acade
 and runs beside it. It is a separate application on purpose: the most powerful accounts of an
 installation never share a sign-in, a session or a line of code with the platform its users see.
 
-Academy is developed by inidin OÜ for independently operated installations. Every installation sets its own
-product name and logo on the console's Operator page; without them the console says "Academy".
+The console is part of the Academy projects developed by **inidin OÜ**. Every installation sets
+its own product name and logo on the Operator page; the default name is "Academy".
 
 > [!NOTE]
 > The console is in a **public beta**, together with the portal. It is in English. Its texts are
@@ -43,7 +43,7 @@ product name and logo on the console's Operator page; without them the console s
 
 ## What the team does here
 
-| Area | |
+| Area | What the team manages |
 |---|---|
 | **Overview and watch** | What needs attention, server and service health, logs by kind, maintenance windows |
 | **Operation** | Operator data and legal texts, mail, age groups, organisations, proxies, the code lab, beta codes, Content Credentials |
@@ -88,14 +88,15 @@ workspaces.
 
 ## The Academy projects
 
-| Repository | |
+| Repository | Purpose |
 |---|---|
 | [portal](https://github.com/inidin-OU/academy-portal) | The learning platform, its API and the docs site |
 | **admin** (this one) | The admin console of the team that runs an installation |
-| [learning-companion](https://github.com/inidin-OU/academy-learning-companion) | The learning app for Android, Windows and Linux, with on-device AI |
+| [learning-companion](https://github.com/inidin-OU/academy-learning-companion) | The companion project for local learning and on-device AI; application code not yet public |
+| [lab-node](https://github.com/inidin-OU/academy-lab-node) | Isolated environments for coding exercises and interactive sessions |
 
 How the projects meet: [developing and integrating](https://github.com/inidin-OU/academy-portal/blob/main/docs/developers/quickstart.md)
-on the docs site, and the console's contracts with the portal,
+in the portal documentation, and the console's contracts with the portal,
 [platform jobs](https://github.com/inidin-OU/academy-portal/blob/main/docs/platform-jobs.md) and
 [database consumers](https://github.com/inidin-OU/academy-portal/blob/main/docs/database-consumers.md).
 
