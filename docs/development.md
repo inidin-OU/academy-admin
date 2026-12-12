@@ -8,7 +8,7 @@ For a server, read [Installing the admin console](install.md).
 - Node.js exactly as `.nvmrc` says (CI takes the same, see [Agreed versions](#agreed-versions)) and pnpm through corepack. Node 26 doesn't ship
   corepack any more: `npm install -g corepack@0.36.0 && corepack enable` gives you the pnpm that
   `package.json` names.
-- A PostgreSQL 17 with pgvector and the portal's database. The easiest way is the portal's own
+- A PostgreSQL 18 with pgvector and the portal's database. The easiest way is the portal's own
   development setup ([its local development guide](https://github.com/inidin-OU/academy-portal/blob/main/docs/development.md)),
   because the console works on the portal's core schema. The console needs no Redis.
 
@@ -64,7 +64,7 @@ node scripts/licence-check.mjs
 corepack pnpm audit --prod --audit-level high
 ```
 
-`TEST_DATABASE_URL` names a superuser of a PostgreSQL 17 with pgvector; the tests drop and make that
+`TEST_DATABASE_URL` names a superuser of a PostgreSQL 18 with pgvector; the tests drop and make that
 database anew. They run as the console's own database roles, as created by
 `deploy/database-role.sql`, so a missing grant fails a test rather than a production deploy.
 

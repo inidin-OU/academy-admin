@@ -1,7 +1,9 @@
+// Sending the platform's mail from the console (ADR 0003): SMTP (TLS 1.3, or none on this machine only) or M365.
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
 import type { Sql } from "./db.js";
+import { thirdPartyTls } from "./pq-tls.js";
 
 /*
  * Sending the platform's mail (the console's ADR 0003, the portal's ADR 0455): one SMTP server or
@@ -36,9 +38,8 @@ export function openMail(key: Buffer, sealed: Buffer): string {
 }
 
 /**
- * A loopback or private address, the only place an SMTP server may be reached without TLS:
- * localhost, 127/8, 10/8, 172.16/12, 192.168/16, ::1, fc00::/7. A name is never private here: DNS
- * could point it anywhere later.
+ * A loopback or private address: localhost, 127/8, 10/8, 172.16/12, 192.168/16, ::1, fc00::/7, for the
+ * hint about a relay without STARTTLS. A name is never private here: DNS could point it anywhere later.
  */
 export function privateHost(host: string): boolean {
   const h = host.replace(/^\[|\]$/g, "").toLowerCase();
@@ -50,6 +51,18 @@ export function privateHost(host: string): boolean {
   }
   if (v === 6) return h === "::1" || /^f[cd][0-9a-f]{0,2}:/.test(h);
   return false;
+}
+
+/**
+ * A loopback address (localhost, 127/8, ::1), the only place an SMTP server may be reached without TLS
+ * (ADR 0030: the local relay on 127.0.0.1:25). A server elsewhere in the private network needs TLS.
+ */
+export function loopbackHost(host: string): boolean {
+  const h = host.replace(/^\[|\]$/g, "").toLowerCase();
+  if (h === "localhost") return true;
+  const v = isIP(h);
+  if (v === 4) return h.split(".")[0] === "127";
+  return v === 6 && h === "::1";
 }
 
 export type MailRoute = "smtp" | "m365";
@@ -108,8 +121,8 @@ export function wayOf(s: StoredMail | null, key: Buffer | null): Way | string {
     if (s.smtpUrl && !s.smtpPort)
       return "the console hasn't re-sealed the SMTP server yet (its start does, with MAIL_SETTINGS_KEY)";
     if (!s.smtpHost || !s.smtpPort || !s.smtpTls) return "the SMTP server isn't complete under Mail";
-    if (s.smtpTls === "none" && !privateHost(s.smtpHost))
-      return "TLS is required for an SMTP server outside the private network";
+    if (s.smtpTls === "none" && !loopbackHost(s.smtpHost))
+      return "TLS is required for an SMTP server that isn't on this machine (loopback)";
     if (s.smtpPassword && !isMailSealed(s.smtpPassword))
       return "the console hasn't re-sealed the SMTP password yet (its start does)";
     return {
@@ -146,7 +159,10 @@ export const fromLine = (name: string, address: string) =>
 
 type SmtpWay = Extract<Way, { route: "smtp" }>;
 
-/** nodemailer for the saved SMTP server: TLS as set (required unless "none"), the certificate checked. */
+/**
+ * nodemailer for the saved SMTP server: TLS as set (required unless "none"), the certificate checked,
+ * TLS 1.3 with the post-quantum hybrid first (ADR 0030; a provider may fall back to X25519).
+ */
 function smtpTransport(way: SmtpWay, key: Buffer, wait = { connect: 15_000, socket: 30_000 }) {
   const { host, tls } = way;
   return nodemailer.createTransport({
@@ -159,11 +175,10 @@ function smtpTransport(way: SmtpWay, key: Buffer, wait = { connect: 15_000, sock
     connectionTimeout: wait.connect,
     greetingTimeout: wait.connect,
     socketTimeout: wait.socket,
-    tls: {
+    tls: thirdPartyTls({
       rejectUnauthorized: true,
-      minVersion: "TLSv1.2",
       ...(isIP(host.replace(/^\[|\]$/g, "")) ? {} : { servername: host }),
-    },
+    }),
   });
 }
 
@@ -184,12 +199,13 @@ export async function probeSmtp(way: SmtpWay, key: Buffer): Promise<string | nul
 }
 
 /** What a known failure means for the saved settings, as a code the Mail page explains. */
-export type MailHint = "starttls_missing_local" | "starttls_missing" | "not_tls_from_start";
+export type MailHint = "starttls_missing_local" | "starttls_missing" | "not_tls_from_start" | "tls_too_old";
 
 /**
  * The hint for a reported failure: a server that offers no STARTTLS (on this machine or in the
  * private network that is usually a relay that takes mail without TLS, as a local Postfix does), or a
- * port that doesn't speak TLS from the start. Null when the reason says nothing the settings can fix.
+ * port that doesn't speak TLS from the start, or a server without TLS 1.3 (ADR 0030: refused). Null when
+ * the reason says nothing the settings can fix.
  */
 export function hintOf(
   reason: string | null | undefined,
@@ -197,7 +213,10 @@ export function hintOf(
 ): MailHint | null {
   if (!reason || !s || s.route !== "smtp" || !s.smtpHost) return null;
   if (s.smtpTls === "starttls" && /STARTTLS/i.test(reason))
-    return privateHost(s.smtpHost) ? "starttls_missing_local" : "starttls_missing";
+    return loopbackHost(s.smtpHost) ? "starttls_missing_local" : "starttls_missing";
+  // OpenSSL's words for a server that offers nothing from TLS 1.3 on.
+  if (s.smtpTls !== "none" && /protocol version|unsupported protocol|no protocols available/i.test(reason))
+    return "tls_too_old";
   if (s.smtpTls === "implicit" && /wrong version number|packet length too long|unknown protocol/i.test(reason))
     return "not_tls_from_start";
   return null;

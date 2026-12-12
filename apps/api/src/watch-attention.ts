@@ -3,7 +3,9 @@
  * fixed order. watchRoutes (watch.ts) registers the route with the others the whole team watches.
  */
 import type { FastifyInstance } from "fastify";
-import type { Sql } from "./db.js";
+import type { Config } from "./config.js";
+import type { Db, Sql } from "./db.js";
+import { pqOverview } from "./pq-overview-store.js";
 import { inOperationPeriod } from "./time/operation.js";
 import { watch } from "./guard.js";
 import { defaultAiDailyTokens } from "./operator-settings.js";
@@ -37,8 +39,8 @@ type GroupRow = {
 };
 type Groups = (kind: string, rows: GroupRow[]) => void;
 
-/** What needs attention, gathered in this order: media, organisations, AI, the lab, the outbox and maintenance. */
-export function registerAttention(app: FastifyInstance, ctx: { sql: Sql }) {
+/** What needs attention, in this order: media, organisations, AI, the lab, the outbox, maintenance and post-quantum. */
+export function registerAttention(app: FastifyInstance, ctx: { sql: Sql; db: Db; config: Config }) {
   const { sql } = ctx;
   app.get("/api/attention", { preHandler: watch }, async () => {
     const items: Item[] = [...(await liveAttention(sql))];
@@ -57,6 +59,9 @@ export function registerAttention(app: FastifyInstance, ctx: { sql: Sql }) {
     await aiAndLabErrors(sql, items, groups);
     await labNodeAttention(sql, items, groups);
     await outboxAndMaintenance(sql, items);
+    // Connections without the post-quantum key exchange (ADR 0035): a notice to catch up, never an alarm.
+    const { warning } = (await pqOverview(ctx.db, ctx.config)).summary;
+    if (warning > 0) items.push({ kind: "tls_classic", organisation: null, count: warning });
     return { items };
   });
 }

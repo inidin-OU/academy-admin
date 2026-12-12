@@ -1,5 +1,6 @@
 /** The console's Fastify app: the request gate, the error handler, the sign-in and the areas' routes. */
 import { hostUpdateRoutes } from "./host-update-routes.js";
+import { pqOverviewRoutes } from "./pq-overview.js";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { z } from "zod";
 import { Auth, AuthError, type Next, type Staff } from "./auth.js";
@@ -364,6 +365,8 @@ function registerAreas(app: FastifyInstance, ctx: AppCtx) {
   dsaRoutes(app, db, config);
   jobRoutes(app, db);
   hostUpdateRoutes(app, db, config);
+  // Server → Post-quantum (ADR 0035): which connections use the post-quantum key exchange.
+  pqOverviewRoutes(app, db, config);
   mcpTokenRoutes(app, db, config, routes);
   mcpRoutes(app, db, config, calls, routes);
 }

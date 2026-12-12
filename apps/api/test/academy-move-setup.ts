@@ -101,6 +101,23 @@ const STANDINS: Record<string, string> = {
       [ ! -f "$STATE/monitor-grant" ] || printf 'GRANT SELECT ON TABLE %s.t1 TO academy_monitor;\n' "$s"
       printf 'ALTER DEFAULT PRIVILEGES FOR ROLE owner_%s IN SCHEMA %s GRANT SELECT,INSERT ON TABLES TO "core_%s", app_%s WITH GRANT OPTION;\n' "$s" "$s" "$s" "$s"
     fi`,
+  // age 1.3 (ADR 0032): one post-quantum key; "sealed" is the recipient's line before the bytes. $STATE/age-old: an age
+  // without -pq; $STATE/age-fails: sealing fails.
+  "age-keygen": String.raw`case $1 in
+      -pq) [ ! -f "$STATE/age-old" ] || { echo "flag provided but not defined: -pq" >&2; exit 1; }
+        printf '# created: 2026-12-11T00:00:00Z\n# public key: age1pq1testkey\nAGE-SECRET-KEY-PQ-1TESTIDENTITY\n' ;;
+      -y) grep -qx 'AGE-SECRET-KEY-PQ-1TESTIDENTITY' && echo age1pq1testkey ;;
+    esac`,
+  age: String.raw`mode=seal; r=""; i=""; o=""; in=""
+    while [ $# -gt 0 ]; do case $1 in -d) mode=open ;; -r) r=$2; shift ;; -i) i=$2; shift ;; -o) o=$2; shift ;; *) in=$1 ;; esac; shift; done
+    if [ $mode = seal ]; then
+      [ ! -f "$STATE/age-fails" ] || exit 1
+      { printf 'age:%s\n' "$r"; if [ -n "$in" ]; then cat "$in"; else cat; fi; } > "$o"
+    else
+      grep -qx 'AGE-SECRET-KEY-PQ-1TESTIDENTITY' "$i" && [ "$(head -1 "$in")" = age:age1pq1testkey ] ||
+        { echo "age: no identity matched any of the recipients" >&2; exit 1; }
+      tail -n +2 "$in" > "$o"
+    fi`,
   // The old server's PostgreSQL in a container (academy-postgres-1), its superuser POSTGRES_USER.
   docker: String.raw`echo "docker $*" >> "$STATE/calls"
     case $1 in

@@ -1,10 +1,11 @@
+// The Mail page's types and pure helpers: routes, TLS modes, hints, drafts and the loopback rule for SMTP without TLS.
 import type { Answers } from "./answers-panel";
 
 export type Route = "smtp" | "m365";
 export type Tls = "implicit" | "starttls" | "none";
 export type App = "console" | "portal" | "site";
 /** What a known failure means for the saved settings (the API's mail-send.ts hintOf). */
-export type Hint = "starttls_missing_local" | "starttls_missing" | "not_tls_from_start";
+export type Hint = "starttls_missing_local" | "starttls_missing" | "not_tls_from_start" | "tls_too_old";
 
 export interface Sender {
   app: App;
@@ -70,20 +71,13 @@ const hostOf = (host: string) =>
     .replace(/^\[|\]$/g, "")
     .toLowerCase();
 
-/** This machine: localhost, 127/8, ::1. A relay here (a local Postfix) usually takes mail without TLS. */
+/**
+ * This machine: localhost, 127/8, ::1, the only place a server may be reached without TLS (the API's
+ * mail-send.ts loopbackHost, ADR 0030). A relay here (a local Postfix) usually takes mail without TLS.
+ */
 export function loopbackHost(host: string): boolean {
   const h = hostOf(host);
   return h === "localhost" || h === "::1" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h);
-}
-
-/** The same rule as the API's (mail-send.ts privateHost), for the warning while typing. */
-export function privateHost(host: string): boolean {
-  const h = hostOf(host);
-  if (h === "localhost" || h === "::1" || /^f[cd][0-9a-f]{0,2}:/.test(h)) return true;
-  const m = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(h);
-  if (!m) return false;
-  const [a, b] = [Number(m[1]), Number(m[2])];
-  return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
 
 /**

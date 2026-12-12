@@ -1,6 +1,8 @@
+// The fleet's export of the operating numbers in the Prometheus text format, for the fleet agent's vmagent.
 import { createServer, type Server } from "node:http";
 import tls from "node:tls";
 import type { Db, Sql } from "./db.js";
+import { thirdPartyTls } from "./pq-tls.js";
 import { operationPeriod } from "./time/operation.js";
 import { hostsOf, ROLES, type Sample as ServerSample } from "./server-status.js";
 
@@ -442,10 +444,14 @@ async function source(component: string, out: Sample[], run: () => Promise<Sampl
   }
 }
 
-/** A host's certificate: seconds until it expires, and whether chain and name are valid. */
+/**
+ * A host's certificate: seconds until it expires, and whether chain and name are valid. TLS 1.3, the
+ * post-quantum hybrid first (ADR 0030); a host that falls back is logged, its certificate still read.
+ */
 export function certificate(host: string, port: number): Promise<{ expirySeconds: number; valid: boolean }> {
   return new Promise((resolve, reject) => {
-    const socket = tls.connect({ host, port, servername: host, rejectUnauthorized: false, timeout: 5000 }, () => {
+    const options = thirdPartyTls({ host, port, servername: host, rejectUnauthorized: false, timeout: 5000 });
+    const socket = tls.connect(options, () => {
       const cert = socket.getPeerCertificate();
       const valid = socket.authorized;
       socket.end();

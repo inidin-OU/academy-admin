@@ -1,3 +1,4 @@
+// The API's build: tsup bundles each entry (the server, its CLIs) into dist; only listed entries exist there.
 import { cpSync } from "node:fs";
 import { defineConfig } from "tsup";
 
@@ -10,6 +11,10 @@ export default defineConfig({
     "src/settings-import-cli.ts",
     "src/maintenance-state-cli.ts",
     "src/inventory-cli.ts",
+    // The update's check of the database settings against the TLS policy (portal ADR 0615).
+    "src/db-tls-cli.ts",
+    // The console's sealed dumps (ADR 0031): seal and open.
+    "src/dump-seal-cli.ts",
   ],
   format: ["esm"],
   target: "node26",

@@ -1,6 +1,6 @@
 // Covers the Mail page's SMTP server, including the case “takes No TLS and port 25 for a server on this machine, as a local Postfix needs”.
 import { describe, expect, it } from "vitest";
-import { loopbackHost, privateHost, withHost, type Draft } from "./mail-types";
+import { loopbackHost, withHost, type Draft } from "./mail-types";
 
 const draft: Draft = {
   route: "smtp",
@@ -33,7 +33,6 @@ describe("the Mail page's SMTP server", () => {
     expect(withHost(draft, "smtp.example.com")).toMatchObject({ smtpTls: "starttls", smtpPort: "587" });
     expect(withHost(draft, "192.168.1.20")).toMatchObject({ smtpTls: "starttls" });
     expect(loopbackHost("192.168.1.20")).toBe(false);
-    expect(privateHost("192.168.1.20")).toBe(true);
     expect(loopbackHost("localhost.example.com")).toBe(false);
   });
 });

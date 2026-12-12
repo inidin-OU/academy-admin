@@ -1,9 +1,11 @@
+// The IMAP mailbox of the console's answers by email (ADR 0006), over TLS 1.3 with the post-quantum hybrid first.
 import { ImapFlow } from "imapflow";
 import type { Mailbox } from "./mailbox.js";
+import { thirdPartyTls } from "./pq-tls.js";
 
 /*
  * The IMAP mailbox of the console's answers by email (its ADR 0006), through imapflow (no IMAP
- * client of our own). TLS from the first byte only (port 993), the
+ * client of our own). TLS 1.3 from the first byte only (port 993; ADR 0030, the post-quantum hybrid first), the
  * certificate checked; INBOX only. A message is read whole only when it is not larger than
  * `maxBytes`, else only its size is known. Behind the Mailbox of mailbox.ts, so the source stays
  * swappable.
@@ -19,13 +21,14 @@ export interface ImapLogin {
 /** The largest IMAP answer taken at all: the 25 MB of an answer and room for the response around it. */
 const MAX_LITERAL = 26 * 1024 * 1024;
 
+/** Logs in to the IMAP server with these settings and gives its INBOX as a Mailbox; throws when it can't. */
 export async function imapMailbox(login: ImapLogin): Promise<Mailbox> {
   const client = new ImapFlow({
     host: login.host,
     port: login.port,
     secure: true,
     servername: login.host,
-    tls: { minVersion: "TLSv1.2", rejectUnauthorized: true },
+    tls: thirdPartyTls({ rejectUnauthorized: true }),
     auth: { user: login.user, pass: login.password },
     logger: false,
     disableAutoIdle: true,

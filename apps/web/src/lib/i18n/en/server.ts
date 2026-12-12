@@ -84,6 +84,21 @@ export const serverTexts = {
       unwatchedDatabase:
         "The database server {host} has no host probe the console reads: neither its state nor its packages (PostgreSQL, Redis, the system) are watched. Install the probe there (deploy/host-probe/install.sh) and name the server in roles.env (DB_ADDRS).",
     },
+    certs: {
+      title: "Certificates",
+      meta: "{count} · {ending} ending within 14 days",
+      daysLeft: "{days} days left",
+      names: {
+        probe: "Host probe",
+        probe_client: "Console certificates it trusts",
+        lab_ca: "Lab CA",
+        lab_door: "Lab door",
+        lab_dispatch: "Lab dispatch",
+      },
+      behind:
+        "The console has a next probe certificate that this server's update helper hasn't fetched: after the switch its probe would refuse the console. Install the update helper there (deploy/host-probe/host-update.sh --install) or copy the console's client-ca.crt there and run deploy/host-probe/install.sh again.",
+      how: "Each renews itself before its end (timers academy-host-probe-cert and academy-lab-ca). One with fewer than 14 days left opens a platform ticket.",
+    },
     dataFolders: "Data folders",
     dataFoldersMeta: "{count} folders · {off} not on the data disk",
     onDataDir: "on the data disk",
@@ -118,6 +133,7 @@ export const serverTexts = {
       restore: "Restore checks",
       installed: "Installed",
       updates: "Updates",
+      pq: "Post-quantum",
     },
     installed: {
       intro:

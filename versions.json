@@ -3,16 +3,30 @@
   "node": "26.14.0",
   "pnpm": "10.34.9",
   "images": [
-    "pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd",
-    "pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7",
+    "pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa",
     "node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc",
     "caddy:2.11@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b"
   ],
   "ci": {
-    "postgres": "pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd"
+    "postgres": "pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa"
   },
   "own": ["academy-admin-api", "academy-admin-web", "academy-lab/*", "academy-env/*", "academy-img/*"],
   "pins": {
+    "node_exporter of the host probe (built with go1.27.4; portal ADR 0625)": {
+      "file": "deploy/host-probe/install.sh",
+      "pattern": "^NODE_EXPORTER_VERSION=(\\S+)$",
+      "value": "1.13.0"
+    },
+    "node_exporter linux-amd64 SHA-256": {
+      "file": "deploy/host-probe/install.sh",
+      "pattern": "^NODE_EXPORTER_SHA256_AMD64=(\\S+)$",
+      "value": "f6a6c72ee04fd6537efede3900ea45385eeade513c99de60d607d4b1611f8e6e"
+    },
+    "node_exporter linux-arm64 SHA-256": {
+      "file": "deploy/host-probe/install.sh",
+      "pattern": "^NODE_EXPORTER_SHA256_ARM64=(\\S+)$",
+      "value": "01f65e7ab3e1f7c04e167fbe097968609eebc9d54cbe523b71d101b830f5d54a"
+    },
     "node install.sh lays out (the tested one, portal ADR 0565)": {
       "file": "deploy/node-release.env",
       "pattern": "^NODE_VERSION=([0-9.]+)$",

@@ -9,19 +9,22 @@
 #   academy-move export     [--out <dir>] [--container <name> | --pg "<prefix>"] [--live]
 #                                                                       on the old server
 #   academy-move verify     <dir>                                       anywhere: checksums, manifest
-#   academy-move import-db  <dir>                                       on the portal's server (over the network)
+#   academy-move import-db  <dir> --key <file>                          on the portal's server (over the network)
 #   academy-move import-web <dir> --key <file>                          on the portal's server
 #   academy-move undo-web   <id>                                        the web server as before that import
 #
 # export takes, from the old server: every schema of the database (public: the portal, admin: the
-# console, site: the website), each with pg_dump -Fc as the superuser, and its exact row counts; the
+# console, site: the website), each with pg_dump -Fc as the superuser straight into age (1.3 or newer) for a
+# post-quantum recipient made for this export (age-keygen -pq), so no dump is ever written plain (ADR 0032),
+# and its exact row counts; the
 # files (STORAGE_DIR of the portal's settings), the Git area and the erasure log, each file with its
-# SHA-256; the keys the stored data needs (KMS_MASTER_KEY, JWT_SECRET, IDENTITY_PEPPER, ADMIN_DATA_KEY,
+# SHA-256; the keys the stored data needs (KMS_MASTER_KEY, JWT_SECRET, IDENTITY_PEPPER, ADMIN_DATA_KEY, the
+# settings and access files of OVHcloud's KMS where the portal's data keys or file key are wrapped there,
 # the shared keys CONSOLE_KMS_KEY and MAIL_SETTINGS_KEY, from their files under /etc/academy/keys where the old
 # server has them (deploy/keys.sh), else from its settings, the console's before the portal's; the website's
 # assistant keys, the C2PA files), encrypted into secrets.enc and authenticated by secrets.hmac with a key that goes into
-# a file of its own beside the folder (<dir>.key, root only, never printed): carry it apart from the
-# folder and delete it after the move. manifest.env says what was taken and from which commits;
+# a file of its own beside the folder (<dir>.key, root only, never printed; it also holds the dumps' age key):
+# carry it apart from the folder and delete it after the move is checked. manifest.env says what was taken and from which commits;
 # SHA256SUMS covers every file. The old server's app units are stopped first and stay stopped: no
 # write gets lost between the export and the move (--live leaves them running: a trial export only).
 #
@@ -29,7 +32,8 @@
 # applications lies there). Over the network, with the database server's admin access
 # (asked for hidden, or DB_ADMIN_PASSWORD_FILE; kept nowhere), it replaces the schemas of the freshly
 # installed database with the old ones: each one first into a backup of its own (pg_dump into
-# $MOVE_ROOT/db), then emptied and put back from the dump in one transaction; a failure puts every
+# $MOVE_ROOT/db, sealed with age to the export's recipient), then emptied and put back from the dump (opened with
+# the export's .key into a private folder that goes when import-db ends) in one transaction; a failure puts every
 # schema already replaced back. Before the first change it stops the apps here (as import-web does): a
 # fresh API that keeps running takes its locks in another order than the restore's drops and can
 # deadlock with it. A restore that loses such a deadlock changed nothing and is tried again. Then the
@@ -68,7 +72,10 @@ OLD_UNITS=${OLD_UNITS:-Academy-api academy-api academy-portal academy-web academ
 OLD_TIMERS=${OLD_TIMERS:-academy-portals academy-portal-renew academy-restore-check academy-mail-relay dnf-automatic dnf-automatic-install}
 OLD_CHECKOUTS=${OLD_CHECKOUTS:-portal=/srv/Academy-portal admin=/srv/Academy-admin site=/srv/Academy}
 SCHEMAS="public admin site platform"
-FORMAT=2
+# Format 3 (ADR 0032): the dumps sealed with age to a post-quantum recipient; format 2 had them plain.
+FORMAT=3
+# A post-quantum age recipient (mlkem768x25519 with X25519, age-keygen -pq of age 1.3 or newer), bech32.
+AGE_PQ_RECIPIENT='^age1pq1[02-9ac-hj-np-z]+$'
 
 # Status lines and the run's verdict: deploy/ui.sh (ADR 0626), beside this file in the checkout or in
 # /usr/local/lib/academy where the console's update puts it; without it, the plain lines.
@@ -80,12 +87,28 @@ if declare -F ui_end >/dev/null; then :; elif [ -r "$ui_lib" ]; then . "$ui_lib"
   warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
   ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
 fi
+OPEN_DIR=""
+# One EXIT trap for the whole run (a second trap would replace the first): the password leaves the environment and
+# the opened dumps, if any, go.
+on_exit() {
+  unset PGPASSWORD
+  [ -z "$OPEN_DIR" ] || rm -rf "$OPEN_DIR"
+}
 need_root() {
   [ "$(id -u)" -eq 0 ] || [ "${ACADEMY_RELEASE_NOT_ROOT:-}" = test ] || die "run as root"
   local tool
   for tool in openssl tar sha256sum realpath; do
     command -v "$tool" > /dev/null || die "$tool is needed here (dnf install $tool, or apt-get install $tool)"
   done
+}
+# age 1.3 or newer: it seals every dump (ADR 0032); without it nothing is dumped, never a plain dump instead.
+need_age() {
+  command -v age > /dev/null && command -v age-keygen > /dev/null ||
+    die "age 1.3 or newer is needed here: it seals the dumps (its release from github.com/FiloSottile/age, or the distribution's package where it is 1.3 or newer)"
+}
+# Seals stdin for the recipient into $1 (a .part first, so a failed seal leaves no file).
+seal_to() { # $1 the sealed file, $2 the recipient
+  if age -r "$2" -o "$1.part" && [ -s "$1.part" ]; then mv -f "$1.part" "$1"; else rm -f "$1.part"; return 1; fi
 }
 value_of() { sed -n "s/^$2=//p" "$1" 2>/dev/null | tail -1 | sed -E "s/^[\"'](.*)[\"']\$/\\1/"; }
 
@@ -176,7 +199,7 @@ admin_network() {
   export PGHOST PGPORT PGUSER PGPASSWORD PGSSLMODE PGAPPNAME PGCONNECT_TIMEOUT
   [ -z "$ca" ] || export PGSSLROOTCERT=$ca
   password=""
-  ui_on_exit 'unset PGPASSWORD'
+  ui_on_exit on_exit
   PSQL=${PSQL:-psql} PG_DUMP=${PG_DUMP:-pg_dump} PG_RESTORE=${PG_RESTORE:-pg_restore}
 }
 
@@ -308,14 +331,19 @@ cmd_export() {
   fi
 
   private_out "$out"
-  log "Database $DB_NAME"
+  # The dumps' own post-quantum age key, made for this export; its private half goes into $out.key only.
+  local identity recipient
+  identity=$(age-keygen -pq 2> /dev/null) || die "age-keygen -pq failed: age 1.3 or newer is needed (post-quantum recipients)"
+  recipient=$(printf '%s\n' "$identity" | age-keygen -y)
+  [[ $recipient =~ $AGE_PQ_RECIPIENT ]] || die "age made no post-quantum recipient: age 1.3 or newer is needed"
+  log "Database $DB_NAME (each dump sealed with age for $recipient)"
   local present="" s
   for s in $SCHEMAS; do
     [ "$(sql "select count(*) from pg_namespace where nspname = '$s'")" = 1 ] || { say "schema $s: not here"; continue; }
     present="$present $s"
-    pg_tool pg_dump -Fc -n "$s" -d "$DB_NAME" > "$out/db-$s.dump" || die "the dump of $s failed"
-    [ -s "$out/db-$s.dump" ] || die "the dump of $s is empty"
-    say "schema $s: $(du -h "$out/db-$s.dump" | cut -f1)"
+    pg_tool pg_dump -Fc -n "$s" -d "$DB_NAME" | seal_to "$out/db-$s.dump.age" "$recipient" ||
+      { rm -f "$out/db-$s.dump.age"; die "the dump of $s failed (nothing unsealed was written)"; }
+    say "schema $s: $(du -h "$out/db-$s.dump.age" | cut -f1), sealed"
   done
   present=${present# }
   [ -n "$present" ] || die "no schema public, admin, site or platform in $DB_NAME"
@@ -354,12 +382,21 @@ cmd_export() {
     printf 'keys.MAIL_SETTINGS_KEY=%s\n' "$(first_of "$(shared_key MAIL_SETTINGS_KEY)" "$(value_of "$ADMIN_ENV" MAIL_SETTINGS_KEY)" "$(value_of "$PORTAL_ENV" MAIL_SETTINGS_KEY)" "$(value_of "$SITE_ENV" MAIL_SETTINGS_KEY)")"
     printf 'admin.ADMIN_DATA_KEY=%s\n' "$(value_of "$ADMIN_ENV" ADMIN_DATA_KEY)"
     printf 'site.ASSISTANT_SEAL_KEY=%s\nsite.ASSISTANT_SECRET=%s\n' "$(value_of "$SITE_ENV" ASSISTANT_SEAL_KEY)" "$(value_of "$SITE_ENV" ASSISTANT_SECRET)"
+    # The site's ML-KEM-768 seal key (ADR 0030): v2 sealed provider keys open only with it.
+    printf 'site.ASSISTANT_SEAL_KEY_PQ=%s\n' "$(value_of "$SITE_ENV" ASSISTANT_SEAL_KEY_PQ)"
+    # The KMS that wraps the organisations' data keys and the file key (portal ADRs 0618, 0448): without its settings
+    # and its access the moved data doesn't open.
+    for okms_name in $OKMS_SETTINGS $OKMS_FILES; do
+      printf 'portal.%s=%s\n' "$okms_name" "$(value_of "$PORTAL_ENV" "$okms_name")"
+    done
   } > "$work/secrets.env"
+  okms_files_take "$work" || { rm -rf "$work"; die "the KMS access's files the portal's settings name aren't all there: without them the moved data doesn't open"; }
   grep -q '^portal.KMS_MASTER_KEY=.' "$work/secrets.env" || { rm -rf "$work"; die "no KMS_MASTER_KEY in $PORTAL_ENV: without it nothing sealed can be opened"; }
   [ ! -d "$C2PA_DIR" ] || cp -a "$C2PA_DIR" "$work/c2pa"
   [ ! -f "$SITE_ASSISTANT" ] || cp -a "$SITE_ASSISTANT" "$work/site-assistant.json"
   tar -C "$work" -cf "$work/secrets.tar" --exclude=secrets.tar .
-  (umask 077; head -c 48 /dev/urandom | base64 | tr -d '\n' > "$out.key")
+  # First line: the secrets' password (openssl and the MAC read only it); then the dumps' age key.
+  (umask 077; { head -c 48 /dev/urandom | base64 | tr -d '\n'; printf '\n%s\n' "$identity"; } > "$out.key")
   openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$out.key" -in "$work/secrets.tar" -out "$out/secrets.enc"
   secrets_mac write "$out.key" "$out/secrets.enc" "$out/secrets.hmac" || { rm -rf "$work"; die "could not authenticate the export"; }
   local secrets_sha
@@ -369,6 +406,7 @@ cmd_export() {
   log "Manifest and checksums"
   {
     printf 'FORMAT=%s\nCREATED=%s\nHOST=%s\nDATABASE=%s\n' "$FORMAT" "$(stamp)" "$(hostname -s 2>/dev/null || echo old)" "$DB_NAME"
+    printf 'DUMPS=age-pq\nDUMP_RECIPIENT=%s\n' "$recipient"
     printf 'POSTGRES=%s\n' "$(sql "show server_version_num")"
     printf 'SCHEMAS="%s"\n' "$present"
     for s in $present; do
@@ -388,7 +426,7 @@ cmd_export() {
   log "Exported to $out ($(du -sh "$out" | cut -f1))"
   say "commits: $(grep '^COMMIT_' "$out/manifest.env" | tr '\n' ' ')"
   say "Next: copy $out to the portal's server (scp -r or rsync), and $out.key apart from it, there too."
-  say "Delete $out.key everywhere after the move."
+  say "Then there: academy-move import-db $out --key $out.key. Delete $out.key everywhere once the move is checked."
   [ -z "$stopped" ] || say "Back on this server instead (nothing was changed here): systemctl start${stopped}"
 }
 
@@ -406,14 +444,17 @@ verify_dir() {
   [ "$listed" = "$have" ] || die "$dir holds other files than its SHA256SUMS names"
   case $(value_of "$dir/manifest.env" FORMAT) in
     "$FORMAT") ;;
-    1) die "unsigned format 1 export: make a new format 2 export on the source server" ;;
+    1) die "unsigned format 1 export: make a new format $FORMAT export on the source server" ;;
+    2) die "format 2 export: its dumps aren't sealed; make a new format $FORMAT export with this academy-move on the source server" ;;
     *) die "$dir is an export of another format" ;;
   esac
   [ -s "$dir/secrets.enc" ] && [ -f "$dir/secrets.hmac" ] || die "format 2 requires secrets.enc and its authentication tag secrets.hmac"
   M_SCHEMAS=$(value_of "$dir/manifest.env" SCHEMAS)
   [[ $M_SCHEMAS =~ ^(public|admin|site|platform)( (public|admin|site|platform))*$ ]] || die "manifest.env names no schemas"
   local s
-  for s in $M_SCHEMAS; do [ -s "$dir/db-$s.dump" ] || die "no dump of $s in $dir"; done
+  DUMP_RECIPIENT=$(value_of "$dir/manifest.env" DUMP_RECIPIENT)
+  [[ $DUMP_RECIPIENT =~ $AGE_PQ_RECIPIENT ]] || die "manifest.env names no post-quantum recipient for the dumps"
+  for s in $M_SCHEMAS; do [ -s "$dir/db-$s.dump.age" ] || die "no sealed dump of $s in $dir"; done
 }
 
 cmd_verify() {
@@ -427,15 +468,25 @@ cmd_verify() {
 # --- import-db (the database server) -------------------------------------------------------------
 
 cmd_import_db() {
-  local dir=${1:-}
-  [ -n "$dir" ] || die "usage: academy-move import-db <dir>"
+  local dir="" key=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --key) key=${2:-}; shift ;;
+      -*) die "unknown option $1" ;;
+      *) dir=$1 ;;
+    esac
+    shift
+  done
+  [ -n "$dir" ] && [ -n "$key" ] || die "usage: academy-move import-db <dir> --key <file>"
   need_root
+  need_age
   dir=$(realpath "$dir")
   verify_dir "$dir"
+  open_dumps "$dir" "$key"
   [ "$(value_of "$dir/manifest.env" LIVE)" != yes ] || [ "${MOVE_ALLOW_LIVE:-}" = yes ] ||
     die "$dir is a trial export (--live): the old server kept writing; export again in a locked window"
   admin_network
-  command -v "${PG_RESTORE%% *}" > /dev/null || die "pg_restore is needed here (postgresql-client-17)"
+  command -v "${PG_RESTORE%% *}" > /dev/null || die "pg_restore is needed here (postgresql-client-18)"
   sql "select 1" > /dev/null || die "the database server $PGHOST doesn't let ${PGUSER} in (DB_ADMIN_USER, the password, TLS)"
   # A schema goes back in one transaction: PostgreSQL's 64 locks per transaction aren't enough.
   local locks
@@ -457,7 +508,7 @@ cmd_import_db() {
   # ops_* views with its core role since ADR 0449): made here without login, only so that the dump's
   # grants to them can go in; after the import they and their rights go again (ADR 0465).
   for role in academy_monitor; do
-    if [ "$(sql "select count(*) from pg_roles where rolname = '$role'")" != 1 ] && { $PG_RESTORE -s -f - "$dir/db-public.dump" 2>/dev/null || true; } | grep "$role" > /dev/null; then
+    if [ "$(sql "select count(*) from pg_roles where rolname = '$role'")" != 1 ] && { $PG_RESTORE -s -f - "$OPEN_DIR/db-public.dump" 2>/dev/null || true; } | grep "$role" > /dev/null; then
       sql "create role $role nologin nosuperuser nocreatedb nocreaterole nobypassrls" > /dev/null || die "the old server's role $role could not be made (without login)"
       MADE_ROLES="${MADE_ROLES:-} $role"
       say "role $role: made without login (the old server's dump grants it rights), until the import is done"
@@ -465,14 +516,14 @@ cmd_import_db() {
   done
   for s in $M_SCHEMAS; do
     # The owner is the last field of each entry of the dump's table of contents.
-    owners=$($PG_RESTORE -l "$dir/db-$s.dump" | awk '!/^;/ && NF > 5 { print $NF }' | sort -u)
+    owners=$($PG_RESTORE -l "$OPEN_DIR/db-$s.dump" | awk '!/^;/ && NF > 5 { print $NF }' | sort -u)
     for role in $owners; do
       [ "$(sql "select count(*) from pg_roles where rolname = '$role'")" = 1 ] ||
         die "the role $role (owner in the dump of $s) doesn't exist on $PGHOST: the $(repo_of "$s")'s install.sh --db-setup first"
     done
     # Every role a GRANT, a REVOKE or default privileges name (academy_app, academy_admin_core, the
     # relay's, the website's …): one missing here fails that schema's restore, so it is asked first.
-    grantees=$($PG_RESTORE -s -f - "$dir/db-$s.dump" | sed -nE -e h \
+    grantees=$($PG_RESTORE -s -f - "$OPEN_DIR/db-$s.dump" | sed -nE -e h \
       -e 's/^ALTER DEFAULT PRIVILEGES FOR ROLE ([^ ]+) .*/\1/p' -e g \
       -e 's/^(ALTER DEFAULT PRIVILEGES .*)?GRANT .* TO (.+);$/\2/p' -e g \
       -e 's/^(ALTER DEFAULT PRIVILEGES .*)?REVOKE .* FROM (.+);$/\2/p' |
@@ -530,7 +581,7 @@ cmd_import_db() {
       undo_db "$base" "$done_list"
       die "the backup of $s failed: every schema is as before"
     fi
-    if ! replay "$s" "$dir/db-$s.dump"; then
+    if ! replay "$s" "$OPEN_DIR/db-$s.dump"; then
       undo_db "$base" "$done_list"
       die "the old $s could not be put in: every schema is as before"
     fi
@@ -556,30 +607,45 @@ cmd_import_db() {
       say "role $role: stays, without login (it could not be dropped: drop it by hand when nothing needs it)"
     fi
   done
-  log "Imported: $M_SCHEMAS (the fresh ones' backups: $MOVE_ROOT/db/$base-<repo>-<schema>.dump)"
+  log "Imported: $M_SCHEMAS (the fresh ones' backups, sealed: $MOVE_ROOT/db/$base-<repo>-<schema>.dump.age; they open with the export's .key)"
   say "Next, here: academy-move import-web $dir --key <the .key file>"
 }
 
 undo_db() { # $1 the backups' base id, $2 the schemas already replaced
   local s file
   for s in $2; do
-    file=$MOVE_ROOT/db/$1-$(repo_of "$s")-$s.dump
-    replay "$s" "$file" || warn "$s could not be put back: academy-move puts it back from $file the same way (pg_restore of it into the emptied schema, in one transaction)" 2>&1
+    file=$MOVE_ROOT/db/$1-$(repo_of "$s")-$s.dump.age
+    { age -d -i "$OPEN_DIR/identity" -o "$OPEN_DIR/undo-$s.dump" "$file" && replay "$s" "$OPEN_DIR/undo-$s.dump"; } ||
+      warn "$s could not be put back: open $file with the export's .key (age -d -i), then pg_restore it into the emptied schema in one transaction" 2>&1
+    rm -f "$OPEN_DIR/undo-$s.dump"
   done
 }
 
-# A schema as it is, before the move replaces it: pg_dump over the network into $MOVE_ROOT/db.
+# The export's dumps opened with its .key into a private folder of $MOVE_ROOT, removed when import-db ends however
+# it ends: the only plain copies, for pg_restore, never kept (ADR 0032).
+open_dumps() { # $1 the export, $2 its .key
+  local s
+  [ -s "$2" ] || die "no key in $2"
+  private_out "$MOVE_ROOT"
+  OPEN_DIR=$MOVE_ROOT/open-$$
+  private_out "$OPEN_DIR"
+  ui_on_exit on_exit
+  grep '^AGE-SECRET-KEY-PQ-' "$2" > "$OPEN_DIR/identity" || die "$2 holds no post-quantum age key: the export's own .key file?"
+  for s in $M_SCHEMAS; do
+    age -d -i "$OPEN_DIR/identity" -o "$OPEN_DIR/db-$s.dump" "$1/db-$s.dump.age" ||
+      die "the dump of $s doesn't open with $2: the export's own .key file?"
+  done
+}
+
+# A schema as it is, before the move replaces it: pg_dump over the network into $MOVE_ROOT/db, sealed with age to
+# the export's recipient on the way (ADR 0032): never written plain.
 db_backup() { # $1 schema, $2 id
   local schema=$1 id=$2 file
   private_out "$MOVE_ROOT"
   private_out "$MOVE_ROOT/db"
-  file=$MOVE_ROOT/db/$id-$schema.dump
-  if ! $PG_DUMP -Fc -n "$schema" -d "$DB_NAME" > "$file.part" || [ ! -s "$file.part" ]; then
-    rm -f "$file.part"
-    return 1
-  fi
-  mv "$file.part" "$file"
-  say "backup of $schema: $(du -h "$file" | cut -f1)"
+  file=$MOVE_ROOT/db/$id-$schema.dump.age
+  $PG_DUMP -Fc -n "$schema" -d "$DB_NAME" | seal_to "$file" "$DUMP_RECIPIENT" || { rm -f "$file"; return 1; }
+  say "backup of $schema: $(du -h "$file" | cut -f1), sealed"
 }
 
 # A schema from a dump, in one transaction: its objects dropped first (an extension's, pgvector's in
@@ -783,6 +849,7 @@ cmd_import_web() {
     printf 'c2pa\n' >> "$UNDO_DIR/placed"
     say "C2PA files -> $C2PA_DIR"
   fi
+  okms_files_put "$work/s"
   if [ -f "$work/s/site-assistant.json" ]; then
     owner=$(id -u):$(id -g)
     [ ! -e "$SITE_ASSISTANT" ] || { owner=$(stat -c %u:%g "$SITE_ASSISTANT"); cp -p "$SITE_ASSISTANT" "$UNDO_DIR/site-assistant.before"; }
@@ -849,6 +916,39 @@ drop_values() { # $1 file, then the names whose lines go; owner and mode stay
   rm -f "$tmp"
 }
 
+# The portal's settings for OVHcloud's KMS (portal ADRs 0618, 0448), and those that name files of its access.
+OKMS_SETTINGS="TENANT_KEY_SOURCE TENANT_OKMS_KEY_ID FILES_KEY_SOURCE FILES_OKMS_ENDPOINT FILES_OKMS_ID FILES_OKMS_KEY_ID"
+OKMS_FILES="FILES_OKMS_CLIENT_CERT FILES_OKMS_CLIENT_KEY FILES_OKMS_TOKEN_FILE"
+
+okms_files_take() { # $1 the export's work folder: each file the settings name, under okms/<setting>
+  local name path
+  for name in $OKMS_FILES; do
+    path=$(value_of "$PORTAL_ENV" "$name")
+    [ -n "$path" ] || continue
+    [ -f "$path" ] || return 1
+    mkdir -p "$1/okms"
+    cp -p "$path" "$1/okms/$name"
+    say "the KMS access: $name ($path)"
+  done
+}
+
+okms_files_put() { # $1 the unpacked export: each file to the path the settings name now, this user and the API's group, 0640
+  local name path group
+  for name in $OKMS_FILES; do
+    [ -f "$1/okms/$name" ] || continue
+    path=$(value_of "$PORTAL_ENV" "$name")
+    [[ $path == /?* ]] || { warn "$name: no path in $PORTAL_ENV, not placed" 2>&1; continue; }
+    [ ! -e "$path" ] || cp -p "$path" "$UNDO_DIR/okms.$name.before"
+    printf '%s\t%s\n' "$name" "$path" >> "$UNDO_DIR/okms"
+    group=$(stat -c %g "$PORTAL_ENV")
+    mkdir -p "$(dirname "$path")"
+    cp "$1/okms/$name" "$path"
+    chown "$(id -u):$group" "$path"
+    chmod 0640 "$path"
+    say "$name -> $path"
+  done
+}
+
 undo_web_dir() { # $1 the undo folder
   local u=$1 name target repo current f
   [ -d "$u" ] || die "no import $u"
@@ -861,6 +961,11 @@ undo_web_dir() { # $1 the undo folder
   fi
   if [ -f "$u/envs" ]; then
     while IFS= read -r f; do cat "$u/env.$(basename "$f")" > "$f"; done < "$u/envs"
+  fi
+  if [ -f "$u/okms" ]; then
+    while IFS=$'\t' read -r name target; do
+      if [ -f "$u/okms.$name.before" ]; then cp -p "$u/okms.$name.before" "$target"; else rm -f "$target"; fi
+    done < "$u/okms"
   fi
   if grep -qx c2pa "$u/placed" 2>/dev/null; then rm -rf "$C2PA_DIR"; [ ! -d "$u/c2pa.before" ] || mv "$u/c2pa.before" "$C2PA_DIR"; fi
   if grep -qx keys "$u/placed" 2>/dev/null; then rm -rf "$KEYS_DIR"; [ ! -d "$u/keys.before" ] || cp -a "$u/keys.before" "$KEYS_DIR"; fi

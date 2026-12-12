@@ -57,8 +57,23 @@ export interface ProbeData {
   dataFolders?: { folder: string; bytes: number; onDataDir: boolean }[];
   database?: { version: string; sizeBytes: number; connections: number; maxConnections: number } | null;
   redis?: { reachable: boolean; tls: boolean; error: string | null } | null;
+  /** The certificates the probe's facts name and their ends (ADR 0031): probe, probe_client, lab_ca, lab_door, lab_dispatch. */
+  certs?: { cert: string; notAfter: string }[];
+  /** A next console certificate waits and this server's update helper hasn't fetched it (ADR 0031). */
+  clientCaBehind?: boolean;
   /** The updates apt offers and whether a restart is due (ADR 0027); null when the server writes no package facts. */
   updates?: HostUpdates | null;
+  /**
+   * Whether the server's sshd offers a post-quantum key exchange (the probe's academy_sshd_kex_mlkem, ADR 0035):
+   * null where the probe doesn't write it yet.
+   */
+  sshKexMlkem?: boolean | null;
+}
+
+/** academy_sshd_kex_mlkem as the probe wrote it: 1 true, 0 false, missing null. */
+export function sshKexOf(metrics: Metric_[]): boolean | null {
+  const value = metrics.find((m) => m.name === "academy_sshd_kex_mlkem")?.value;
+  return value === undefined ? null : value === 1;
 }
 
 /** The share of a disk or the memory that is in use. */

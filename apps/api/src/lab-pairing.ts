@@ -1,8 +1,10 @@
+// A lab node's pairing from its code: the console connects (TLS 1.3, X25519MLKEM768 only), checks, hands over.
 import { readFile } from "node:fs/promises";
 import type { FastifyRequest } from "fastify";
 import { request } from "node:http";
 import { connect, type TLSSocket } from "node:tls";
 import { AuthError } from "./auth.js";
+import { ownPeerTls } from "./pq-tls.js";
 
 /**
  * A lab node's pairing (portal ADR 0492): the code its installer shows names its private address, the
@@ -58,8 +60,11 @@ const fingerprintOf = (socket: TLSSocket) =>
 /** Connects with TLS and checks the certificate against the code; nothing goes out before that. */
 function pinnedSocket(code: PairingCode, timeoutMs: number): Promise<TLSSocket> {
   return new Promise((resolve, reject) => {
-    // The node's certificate is its own (no CA): the pin in the code is what is checked.
-    const socket = connect({ host: code.address, port: code.port, rejectUnauthorized: false, timeout: timeoutMs });
+    // The node's certificate is its own (no CA): the pin in the code is what is checked. Our own peer:
+    // TLS 1.3 with the post-quantum hybrid only (ADR 0030).
+    const socket = connect(
+      ownPeerTls({ host: code.address, port: code.port, rejectUnauthorized: false, timeout: timeoutMs }),
+    );
     const fail = (err: AuthError) => {
       socket.destroy();
       reject(err);

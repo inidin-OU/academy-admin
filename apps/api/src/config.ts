@@ -1,6 +1,7 @@
 /** The admin console's settings from its environment: read, checked and shaped once at start. */
 import { z } from "zod";
 import { developmentKeysAllowed, notOneMachine } from "./dev-keys.js";
+import { checkDatabaseTls } from "./db-tls-policy.js";
 import { DEFAULT_PLATFORM_TIME_ZONE, isIanaZone } from "./time/platform-zone.js";
 
 /**
@@ -163,6 +164,8 @@ function refuseUnsafe(env: NodeJS.ProcessEnv, e: EnvValues, production: boolean)
     origins: [e.ADMIN_ORIGIN],
   });
   if (!production && !local) throw new Error(notOneMachine(env.NODE_ENV));
+  // A database on another machine only with its certificate checked (portal ADR 0615).
+  checkDatabaseTls(e);
   if (!e.ADMIN_DATA_KEY && production) throw new Error("ADMIN_DATA_KEY is required in production");
   // The portal's master key opens every organisation's data key and the portal's own secrets: the
   // console holds its own key instead (the portal's ADR 0442).

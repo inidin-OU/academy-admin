@@ -265,17 +265,17 @@ export const settingsTexts = {
     tls: {
       implicit: "TLS from the start (usually port 465)",
       starttls: "STARTTLS, required (usually port 587)",
-      none: "No TLS (private network only)",
+      none: "No TLS (this machine only)",
     },
-    tlsRequired: "TLS is required for a server outside the private network: this can't be saved.",
+    tlsRequired: "TLS is required for a server that isn't on this machine: this can't be saved.",
     tlsNoneWarning:
-      "Without TLS the password and every message cross the network in the clear. Only for a relay on this machine or in the private network (127/8, 10/8, 172.16/12, 192.168/16, fc00::/7).",
+      "Without TLS the password and every message travel in the clear. Only for a relay on this machine (localhost, 127/8, ::1).",
     tlsLocal:
       "A server on this machine: the connection never leaves it. A local relay such as Postfix usually takes mail without TLS and refuses STARTTLS, so No TLS is chosen; choose STARTTLS only if the relay offers it.",
     username: "User name",
     password: "Password",
     smtpHint:
-      "The password is sealed at once and never shown again; leave it empty to keep the one saved. Without a user name the server is used without signing in. The certificate is always checked.",
+      "The password is sealed at once and never shown again; leave it empty to keep the one saved. Without a user name the server is used without signing in. The certificate is always checked, and the server must offer TLS 1.3 (the platform connects with TLS 1.3 only, for the post-quantum key exchange).",
     m365: {
       tenantId: "Tenant (directory) ID",
       clientId: "Application (client) ID",
@@ -302,11 +302,13 @@ export const settingsTexts = {
     failing: "{app} can't send mail (since {at}): {reason}",
     hint: {
       starttls_missing_local:
-        "The server on this machine or in the private network offers no STARTTLS (a local Postfix without TLS answers 502). Under Sending, set TLS to “No TLS (private network only)” and save: nothing else needs to change.",
+        "The server on this machine offers no STARTTLS (a local Postfix without TLS answers 502). Under Sending, set TLS to “No TLS (this machine only)” and save: nothing else needs to change.",
       starttls_missing:
         "The server offers no STARTTLS on this port. Use its submission port: usually 587 with STARTTLS, or 465 with TLS from the start.",
       not_tls_from_start:
         "The server doesn't speak TLS from the start on this port. Choose STARTTLS (usually port 587), or the port it uses for TLS from the start (usually 465).",
+      tls_too_old:
+        "The server offers only TLS 1.2 or older. The platform connects with TLS 1.3 only, so that a recording of the mail can't be opened later with a quantum computer: ask the provider for TLS 1.3, or use another server or Microsoft 365.",
     },
     apps: {
       intro:

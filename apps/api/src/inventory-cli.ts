@@ -1,3 +1,5 @@
+// The command line that reports what this console's release installed on this server (ADR 0012).
+import "./pq-tls-start.js";
 import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { fileURLToPath } from "node:url";

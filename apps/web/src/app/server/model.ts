@@ -41,6 +41,10 @@ export interface Host {
   dataFolders: { folder: string; bytes: number; onDataDir: boolean }[];
   database: { version: string; sizeBytes: number; connections: number; maxConnections: number } | null;
   redis: { reachable: boolean; tls: boolean; error: string | null } | null;
+  /** The certificates its probe names with their ends (ADR 0031). */
+  certs: { cert: string; notAfter: string }[];
+  /** A next console certificate waits and this server's update helper hasn't fetched it. */
+  clientCaBehind: boolean;
   /** The updates apt offers there (ADR 0027); null while its probe writes no package facts. */
   updates: {
     all: number;

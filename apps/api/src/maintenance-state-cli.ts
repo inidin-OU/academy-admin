@@ -1,3 +1,5 @@
+// The command line that writes the maintenance window for nginx's static maintenance page (ADR 0007).
+import "./pq-tls-start.js";
 import { renameSync, writeFileSync } from "node:fs";
 import { loadConfig } from "./config.js";
 import { createSql } from "./db.js";

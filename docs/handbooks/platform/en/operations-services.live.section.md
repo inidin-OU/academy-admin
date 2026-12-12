@@ -100,7 +100,7 @@ Three tabs: **Sending**, **Applications** and **Answers**.
 
 The first box is the choice of **How the platform sends**:
 
-- **An SMTP server**: every application connects to one SMTP server, signed in with its user name and password. TLS is required; only a server in the private network may be reached without it.
+- **An SMTP server**: every application connects to one SMTP server, signed in with its user name and password. TLS 1.3 is required; only a relay on the same machine may be reached without TLS.
 - **Microsoft 365**: every application sends through Microsoft Graph as an Entra ID app with the Mail.Send application permission.
 
 Then the **Sender address** and the **Sender name**, and one folded part per way; its line shows what is saved, or **Not set**.
@@ -108,7 +108,7 @@ Then the **Sender address** and the **Sender name**, and one folded part per way
 **An SMTP server**:
 
 - **Server** and **Port**.
-- **TLS**: **TLS from the start (usually port 465)**, **STARTTLS, required (usually port 587)**, or **No TLS (private network only)**. **No TLS** is only for a relay on the same machine or in the private network (127/8, 10/8, 172.16/12, 192.168/16, fc00::/7): the page warns then, and refuses it for any other server. When you type a host on this machine (such as `127.0.0.1`), the page chooses **No TLS** by itself: a local relay such as Postfix usually takes mail without TLS and refuses STARTTLS.
+- **TLS**: **TLS from the start (usually port 465)**, **STARTTLS, required (usually port 587)**, or **No TLS (this machine only)**. **No TLS** is only for a relay on the same machine (`localhost`, 127/8, `::1`): the page refuses it for any other server, also one in the private network. Every connection with TLS uses TLS 1.3 with the post-quantum key exchange X25519MLKEM768 first (console ADR 0030): a server that offers only TLS 1.2 is refused, and one that can't do the post-quantum key exchange falls back to X25519 and is named in the console's log. When you type a host on this machine (such as `127.0.0.1`), the page chooses **No TLS** by itself: a local relay such as Postfix usually takes mail without TLS and refuses STARTTLS.
 - **User name** and **Password**. Without a user name the server is used without signing in (a relay that knows our address). The password is sealed at once and never shown again. The server's certificate is always checked.
 
 **Microsoft 365**: the Entra ID app's **Tenant (directory) ID** and **Application (client) ID**, the **Mailbox to send from** and the **Client secret**. The app itself is registered in Microsoft Entra (application permission Mail.Send, limited to that mailbox); the console can't check that.
@@ -140,7 +140,7 @@ Whether and how people answer a ticket by replying to its email. The console rea
 The choice of **How answers come back**:
 
 - **Off**: ticket emails carry no reply address; people answer on the ticket's page.
-- **A mailbox over IMAP**: the console reads the mailbox over IMAP with TLS (port 993) and deletes each mail it read. Fields: **Server**, **Port**, **User name**, **Password**.
+- **A mailbox over IMAP**: the console reads the mailbox over IMAP with TLS 1.3 (port 993) and deletes each mail it read. Fields: **Server**, **Port**, **User name**, **Password**.
 - **A Microsoft 365 mailbox**: the console reads the mailbox through Microsoft Graph with the app under Sending → Microsoft 365, which then needs Mail.ReadWrite. Exchange Online has no IMAP with a password.
 - **A mail server on this machine (Maildir)**: a mail server you install on the console's machine delivers the answers into a Maildir; the console reads and deletes them there. Field: **Maildir folder**.
 
@@ -168,8 +168,9 @@ These steps happen in DNS and in the server's shell; the console checks only the
 | --- | --- | --- |
 | **The console can't seal the mail's secrets: its MAIL_SETTINGS_KEY is missing.** | The key file is missing on the console's server | Put `/etc/academy/keys/mail-settings-key.env` back from its copy; until then nothing can send |
 | **The mail's secrets are still sealed with the console's old key …** | An older installation | The console seals them again at its next start, once both key files are in place |
-| **The saved way can't send: TLS is required for an SMTP server outside the private network** | **No TLS** with a server on the internet | Choose STARTTLS or TLS from the start |
-| A failing application, with the advice to set TLS to **No TLS (private network only)** | STARTTLS chosen for a local relay that offers none (Postfix answers 502) | Set **TLS** to **No TLS (private network only)** and save |
+| **The saved way can't send: TLS is required for an SMTP server that isn't on this machine** | **No TLS** with a server that isn't on this machine, in the private network too | Choose STARTTLS or TLS from the start |
+| The advice that the server offers only TLS 1.2 or older | The server can't do TLS 1.3, which the platform requires | Ask the provider for TLS 1.3, or use another server or Microsoft 365 |
+| A failing application, with the advice to set TLS to **No TLS (this machine only)** | STARTTLS chosen for a local relay that offers none (Postfix answers 502) | Set **TLS** to **No TLS (this machine only)** and save |
 | The advice to use the server's submission port | The server offers no STARTTLS on this port, or doesn't speak TLS from the start on it | Port 587 with STARTTLS, or 465 with TLS from the start |
 | **Enter the SMTP server's host, port and TLS mode.** | The SMTP part is incomplete | Fill it in |
 | **Enter the SMTP server's password (a new server or user name needs it again).** | Server or user name changed | Enter the password |

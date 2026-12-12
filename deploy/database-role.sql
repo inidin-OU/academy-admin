@@ -205,6 +205,7 @@ begin
     ('ops_queues', 'select', null::text[], 'true', 'true', null::text[]),
     ('ops_restore_checks', 'select', null::text[], 'true', 'true', null::text[]),
     ('ops_table_sizes', 'select', null::text[], 'true', 'true', null::text[]),
+    ('ops_tls_handshakes', 'select', null::text[], 'true', 'true', null::text[]),
     ('orders', 'select', null::text[], 'true', 'true', null::text[]),
     ('organisation_addon_orders', 'select,update', null::text[], 'true', 'true', null::text[]),
     ('organisation_addons', 'select,update', null::text[], 'true', 'true', null::text[]),

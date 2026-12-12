@@ -234,6 +234,7 @@
   "GET /api/server/updates": ["admin", "operations", "support", "auditor"],
   "GET /api/server/updates/orders/:id": ["admin", "operations", "support", "auditor"],
   "GET /api/security": ["admin", "operations", "support", "auditor"],
+  "GET /api/server/post-quantum": ["admin", "operations", "support", "auditor"],
   "GET /api/settings": ["admin", "operations", "auditor"],
   "GET /api/settings/course-factory": ["admin", "operations", "auditor"],
   "GET /api/settings/knowledge-files": ["admin", "operations", "auditor"],

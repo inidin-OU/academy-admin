@@ -1,5 +1,6 @@
 "use client";
 
+// A lab node's images on the nodes page, and the node as the page receives it from the API.
 import Link from "next/link";
 import { useState } from "react";
 import { field, number } from "@/components/shell";
@@ -27,6 +28,7 @@ export interface NodeImage {
   /** Older versions it keeps for running courses (ADR 0014), newest first; an older answer has none. */
   held?: { number: number; state: "waiting" | "building" | "built" | "failed" }[];
 }
+/** A lab node as GET /api/lab/nodes lists it: its state, capacity, images and sandbox. */
 export interface Node {
   id: string;
   name: string;
@@ -49,6 +51,8 @@ export interface Node {
   slots: number | null;
   availabilityPct: number | null;
   tunnelIp: string | null;
+  /** A tunnel node without its preshared key: left out of the tunnel until it joins again (portal ADR 0617). */
+  tunnelRejoin: boolean;
   /** Its sandbox as it reports it, with where docker keeps its images and how full that disk is. */
   sandbox: {
     runtime: "process" | "container";

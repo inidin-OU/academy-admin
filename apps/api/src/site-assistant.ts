@@ -6,8 +6,8 @@
  * site. The rules below are copied from the site's lib/assistant/config.ts, so the console refuses
  * what the site would refuse: change them only together with the site.
  *
- * Keys are sealed to the site's X25519 public key, bound to the connection's name, vendor and
- * address; the console can't open them again and keeps only a hint. Everything read from the
+ * Keys are sealed to the site's public keys (X25519 and, once the site's migration 0016 made it, ML-KEM-768:
+ * the post-quantum hybrid v2 of ADR 0030), bound to the connection's name, vendor and address; the console can't open them again and keeps only a hint. Everything read from the
  * site's tables is checked before it is used or shown.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -27,7 +27,7 @@ import type { Db, Sql } from "./db.js";
 import { guard } from "./guard.js";
 import { modelCatalogRoutes } from "./model-catalog.js";
 import { siteAssistantSpendRoutes } from "./site-assistant-spend.js";
-import { fingerprintOf, publicFromRaw, sealKey, sealedFor } from "./site-assistant-seal.js";
+import { fingerprintOf, kemFromRaw, publicFromRaw, sealKey, sealedFor } from "./site-assistant-seal.js";
 
 /** The provider kinds a connection of the site's assistant may be. */
 export const VENDORS = ["anthropic", "openai", "mistral", "openai-compatible"] as const;
@@ -169,7 +169,7 @@ export function tasksProblem(tasks: Tasks, voice: boolean, vendors: ReadonlyMap<
 
 // ── Reading the site's tables ──
 
-const SEALED = /^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
+const SEALED = /^(?:v1(?:\.[A-Za-z0-9_-]+){3}|v2(?:\.[A-Za-z0-9_-]+){4})\.[A-Za-z0-9_-]*$/;
 const ConnectionRow = z.object({
   name: connectionName,
   vendor: z.enum(VENDORS),
@@ -193,6 +193,11 @@ const SettingsRow = z.object({
 });
 const SealKeyRow = z.object({
   publicKey: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  /** The ML-KEM-768 key (the site's migration 0016); null before the site's deploy made it. */
+  kemPublicKey: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1579}$/)
+    .nullable(),
   fingerprint: z.string().regex(/^[0-9a-f]{16}$/),
   updatedAt: z.date(),
 });
@@ -230,7 +235,8 @@ async function connectionsOf(sql: Sql, problems: string[]): Promise<Connection[]
 async function sealKeyOf(sql: Sql, problems: string[]) {
   const [row] = await sql<
     Record<string, unknown>[]
-  >`select public_key, fingerprint, updated_at from site.assistant_seal_key where id = 1`;
+  >`select public_key, to_jsonb(k)->>'kem_public_key' as kem_public_key, fingerprint, updated_at
+     from site.assistant_seal_key k where id = 1`;
   if (!row) return null;
   const parsed = SealKeyRow.safeParse(row);
   if (!parsed.success) return (problems.push("the site's seal key is not readable"), null);
@@ -239,7 +245,12 @@ async function sealKeyOf(sql: Sql, problems: string[]) {
   } catch {
     return (problems.push("the site's seal key is not an X25519 key"), null);
   }
-  if (fingerprintOf(parsed.data.publicKey) !== parsed.data.fingerprint)
+  try {
+    if (parsed.data.kemPublicKey) kemFromRaw(parsed.data.kemPublicKey);
+  } catch {
+    return (problems.push("the site's post-quantum seal key is not an ML-KEM-768 key"), null);
+  }
+  if (fingerprintOf(parsed.data.publicKey, parsed.data.kemPublicKey) !== parsed.data.fingerprint)
     return (problems.push("the site's seal key doesn't match its fingerprint"), null);
   return parsed.data;
 }
@@ -485,7 +496,7 @@ function keyToStore(c: ConnectionSave): { sealed: string | null; hint: string | 
         problems[0] ?? "the site has no seal key yet: deploy it, then enter the key",
       );
     return {
-      sealed: sealKey(site.publicKey, body.apiKey, sealedFor(name, body.vendor, url)),
+      sealed: sealKey({ x: site.publicKey, kem: site.kemPublicKey }, body.apiKey, sealedFor(name, body.vendor, url)),
       hint: keyHint(body.apiKey),
       stored,
     };

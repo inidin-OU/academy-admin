@@ -17,7 +17,7 @@
 # hidden, or it is read from DB_ADMIN_PASSWORD_FILE (a file only root reads; delete it afterwards).
 # The password is never stored: not in a file, not in a log, not as an argument (psql gets it in
 # its environment only). The admin sets up roles and grants and reads the catalog, never a table of
-# the portal's. DB_HOST, DB_PORT (5432), DB_NAME (academy), DB_SSLMODE (require) and DB_SSL_CA_FILE
+# the portal's. DB_HOST, DB_PORT (5432), DB_NAME (academy), DB_SSLMODE (verify-full; require or disable on this machine only) and DB_SSL_CA_FILE
 # (the database server's CA, used with verify-full only) say where the database is; TLS is DB_SSLMODE as
 # given, never stricter because a CA file is there. The roles' passwords are
 # made here once and written into the settings file (DATABASE_URL, CORE_DATABASE_URL); a second run
@@ -35,11 +35,16 @@ declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")
 env_file=${1:?usage: deploy/db/setup.sh <the console settings file>}
 [ -f "$env_file" ] || fail "no settings file $env_file"
 : "${DB_HOST:?DB_HOST is needed}"
-DB_PORT=${DB_PORT:-5432} DB_NAME=${DB_NAME:-academy} DB_SSLMODE=${DB_SSLMODE:-require}
+DB_PORT=${DB_PORT:-5432} DB_NAME=${DB_NAME:-academy} DB_SSLMODE=${DB_SSLMODE:-verify-full}
 DB_ADMIN_USER=${DB_ADMIN_USER:-postgres} PORTAL_DB_ROLE=${PORTAL_DB_ROLE:-academy_portal}
 [[ $DB_NAME =~ ^[a-z_][a-z0-9_]{0,62}$ && $PORTAL_DB_ROLE =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || fail "DB_NAME and PORTAL_DB_ROLE are names (letters, digits, _)"
 [[ $DB_PORT =~ ^[0-9]{1,5}$ ]] || fail "DB_PORT is a number"
 case $DB_SSLMODE in require | verify-full | disable) ;; *) fail "DB_SSLMODE is require, verify-full or disable" ;; esac
+# Past this machine only with the certificate checked (portal ADR 0615): the API refuses any other sslmode there.
+case $DB_HOST in
+  localhost | 127.* | ::1) ;;
+  *) [ "$DB_SSLMODE" = verify-full ] || fail "DB_SSLMODE=$DB_SSLMODE: the database server $DB_HOST is another machine, so only verify-full (TLS with its certificate checked; DB_SSL_CA_FILE, its CA)" ;;
+esac
 # The CA counts with verify-full only: DB_SSLMODE is taken as given.
 [ "$DB_SSLMODE" = verify-full ] || DB_SSL_CA_FILE=""
 [ "$DB_SSLMODE" != verify-full ] || [ -r "${DB_SSL_CA_FILE:-}" ] || fail "DB_SSLMODE=verify-full needs the database server's CA: DB_SSL_CA_FILE ${DB_SSL_CA_FILE:-is empty} can't be read"

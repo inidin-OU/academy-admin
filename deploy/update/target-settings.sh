@@ -16,14 +16,9 @@ host_probe() {
   # The API (user academy-admin) reads the certificate below: it must pass through $CONFIG_DIR, which
   # older installations made 0700 for root. 0710 lets it pass, not list; the files there stay 0600.
   chgrp academy-admin "$CONFIG_DIR" 2>/dev/null && chmod 0710 "$CONFIG_DIR" || warn "$CONFIG_DIR: the console's user can't pass through to its probe certificate" 2>&1
-  install -d -m 0755 "$pdir"
-  if [ ! -s "$pdir/client.key" ] || [ ! -s "$pdir/client.crt" ]; then
-    openssl req -x509 -new -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -days 3650 \
-      -keyout "$pdir/client.key" -out "$pdir/client.crt" -subj "/CN=academy console host probe client" \
-      -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,digitalSignature,keyCertSign" \
-      -addext "extendedKeyUsage=clientAuth" 2>/dev/null || { err "the probe client certificate could not be made: the console reads no server" 2>&1; return 1; }
-    echo "new probe client certificate: $pdir/client.crt (every server's probe needs it: the install guide's step on the host probes)"
-  fi
+  # Made once, renewed with a new key before it runs out (deploy/probe-client-cert.sh, ADR 0031), here and every day.
+  bash "$dir/deploy/probe-client-cert.sh" "$pdir" || { err "the probe client certificate could not be made: the console reads no server" 2>&1; return 1; }
+  probe_cert_timer "$pdir"
   chown root:academy-admin "$pdir/client.key" 2>/dev/null || true
   chmod 0640 "$pdir/client.key"
   chmod 0644 "$pdir/client.crt"
@@ -36,6 +31,19 @@ host_probe() {
   after=$(grep -E '^HOST_(PROBE(S|_CERT_FILE|_KEY_FILE)|UPDATE_LISTEN)=' "$env_file" || true)
   echo "servers: ${list:-none (roles.env names none)}"
   [ "$before" != "$after" ]
+}
+
+# The probe client certificate's daily rotation (ADR 0031): the script as /usr/local/sbin/academy-admin-probe-cert, and
+# its timer. Nothing restarts: the probes read the files every round, the update port when they changed.
+probe_cert_timer() {
+  local unit=${SYSTEMD_DIR:-/etc/systemd/system}
+  install -m 0755 "$dir/deploy/probe-client-cert.sh" /usr/local/sbin/academy-admin-probe-cert || return 0
+  printf '%s\n' "# Written by the console's update (ADR 0031)." "[Unit]" "Description=Academy console: rotate the probe client certificate when due" \
+    "" "[Service]" "Type=oneshot" "ExecStart=/usr/local/sbin/academy-admin-probe-cert $1" > "$unit/academy-admin-probe-cert.service"
+  printf '%s\n' "# Written by the console's update (ADR 0031)." "[Unit]" "Description=Academy console: the probe client certificate, every day" \
+    "" "[Timer]" "OnCalendar=daily" "RandomizedDelaySec=1h" "Persistent=true" "" "[Install]" "WantedBy=timers.target" > "$unit/academy-admin-probe-cert.timer"
+  systemctl daemon-reload && systemctl enable --quiet --now academy-admin-probe-cert.timer ||
+    warn "the probe client certificate's timer isn't on: it renews only on an update" 2>&1
 }
 
 # Where the update helpers fetch their orders: THIS_ADDR:HOST_UPDATE_PORT of roles.env, 127.0.0.1:9101 without one.

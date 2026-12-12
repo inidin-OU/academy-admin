@@ -1,3 +1,5 @@
+// The command line that migrates the console's schemas, grants its core role and checks the sealed values.
+import "./pq-tls-start.js";
 import { loadConfig } from "./config.js";
 import { checkSealed, describeCheck } from "./console-keys.js";
 import { coreRoleOf, createDb, endDb, migrate, platformGrants, portalState } from "./db.js";

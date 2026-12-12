@@ -46,7 +46,9 @@ describe("academy-move export and verify", { timeout: 120_000 }, () => {
     expect(t.calls()).toMatch(/systemctl stop academy-admin-api\.service/);
     expect(t.calls()).not.toMatch(/stop academy-portal\.service/);
     for (const s of ["public", "admin", "site"])
-      expect(readFileSync(t.p(`export/db-${s}.dump`), "utf8")).toBe(`dump of ${s}\n`);
+      expect(readFileSync(t.p(`export/db-${s}.dump.age`), "utf8")).toBe(`age:age1pq1testkey\ndump of ${s}\n`);
+    // Sealed on the way (ADR 0032): no plain dump in the export.
+    expect(existsSync(t.p("export/db-public.dump"))).toBe(false);
     expect(readFileSync(t.p("export/counts.tsv"), "utf8")).toBe(COUNTS);
     const files = readFileSync(t.p("export/files.sha256"), "utf8");
     expect(files).toContain(`${sha256("PDF bytes")}  ./course/1/slides.pdf`);
@@ -55,7 +57,8 @@ describe("academy-move export and verify", { timeout: 120_000 }, () => {
       expect(existsSync(t.p("export", f)), f).toBe(true);
     expect(readFileSync(t.p("export/secrets.hmac"))).toHaveLength(32);
     const manifest = readFileSync(t.p("export/manifest.env"), "utf8");
-    expect(manifest).toMatch(/^FORMAT=2$/m);
+    expect(manifest).toMatch(/^FORMAT=3$/m);
+    expect(manifest).toContain("DUMP_RECIPIENT=age1pq1testkey");
     expect(manifest).toContain('SCHEMAS="public admin site"');
     expect(manifest).toContain("DATABASE=academy");
     expect(manifest).toContain("COMMIT_portal=");
@@ -63,7 +66,10 @@ describe("academy-move export and verify", { timeout: 120_000 }, () => {
     expect(manifest).toContain("WINDOW_LOCKED=yes");
     // The keys only encrypted, the key to them beside the folder, never in the output.
     const key = readFileSync(t.p("export.key"), "utf8");
-    expect(key).toMatch(/^[A-Za-z0-9+/=]{64}$/);
+    expect(key.split("\n")[0]).toMatch(/^[A-Za-z0-9+/=]{64}$/);
+    // The dumps' age key, in the same file (ADR 0032).
+    expect(key).toContain("\nAGE-SECRET-KEY-PQ-1TESTIDENTITY\n");
+    expect(r.out).not.toContain("AGE-SECRET-KEY");
     // Root only (not on Windows, which has no such modes).
     expect(process.platform === "win32" ? 0 : statSync(t.p("export.key")).mode & 0o077).toBe(0);
     expect(readFileSync(t.p("export/secrets.enc")).includes("old-master-key")).toBe(false);
@@ -74,7 +80,7 @@ describe("academy-move export and verify", { timeout: 120_000 }, () => {
     r = t.move("new", "verify", t.out);
     expect(r.status, r.out).toBe(0);
     expect(r.out).toContain("complete and unchanged");
-    writeFileSync(t.p("export/db-site.dump"), "changed\n");
+    writeFileSync(t.p("export/db-site.dump.age"), "changed\n");
     r = t.move("new", "verify", t.out);
     expect(r.status).not.toBe(0);
     expect(r.out).toContain("doesn't match its SHA256SUMS");
@@ -141,7 +147,7 @@ function exported(before?: (t: ReturnType<typeof setUp>) => void) {
 describe("academy-move import-db", { timeout: 120_000 }, () => {
   it("backs up each fresh schema over the network, puts the old one in and checks the rows", () => {
     const t = exported();
-    const r = t.move("new", "import-db", t.out);
+    const r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status, r.out).toBe(0);
     const calls = t
       .calls()
@@ -150,14 +156,17 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
       .filter((c) => !c.startsWith("systemctl "));
     expect(calls).toHaveLength(9);
     expect(calls[0]).toMatch(/^pg_dump -Fc -n public -d academy$/);
-    expect(calls[1]).toBe(`pg_restore -L ${t.out}/db-public.dump`);
+    expect(calls[1]).toMatch(/^pg_restore -L \S+\/move\/open-[0-9]+\/db-public\.dump$/);
     expect(calls[2]).toMatch(/^psql replay public .*--single-transaction/);
     expect(calls[3]).toMatch(/^pg_dump -Fc -n admin /);
-    expect(calls[7]).toBe(`pg_restore -L ${t.out}/db-site.dump`);
+    expect(calls[7]).toMatch(/^pg_restore -L \S+\/move\/open-[0-9]+\/db-site\.dump$/);
     // Each fresh schema's own dump, kept beside the move.
     const backups = spawnSync(bash, ["-c", `ls '${posix(t.p("new/move/db"))}'`], { encoding: "utf8" }).stdout;
-    expect(backups).toMatch(/^[0-9]{8}T[0-9]{6}Z-[0-9]+-portal-public\.dump$/m);
-    expect(backups).toMatch(/-site-site\.dump$/m);
+    expect(backups).toMatch(/^[0-9]{8}T[0-9]{6}Z-[0-9]+-portal-public\.dump\.age$/m);
+    expect(backups).toMatch(/-site-site\.dump\.age$/m);
+    // Sealed, and the opened copies gone with import-db (ADR 0032).
+    expect(backups).not.toMatch(/\.dump$/m);
+    expect(spawnSync(bash, ["-c", `ls '${posix(t.p("new/move"))}'`], { encoding: "utf8" }).stdout).not.toMatch(/open-/);
     // The schema emptied, its extensions' objects kept, then the dump's SQL, in one transaction.
     const sql = readFileSync(t.p("state/sql-admin"), "utf8");
     expect(sql).toContain("'admin'::regnamespace");
@@ -170,7 +179,7 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
     const t = exported();
     writeFileSync(t.p("state/monitor-grant"), "");
     writeFileSync(t.p("state/no-role-academy_monitor"), "");
-    const r = t.move("new", "import-db", t.out);
+    const r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status, r.out).toBe(0);
     const calls = t.calls();
     expect(calls).toMatch(
@@ -180,7 +189,7 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
     // A dump that grants it nothing: the role isn't made at all.
     const t2 = exported();
     writeFileSync(t2.p("state/no-role-academy_monitor"), "");
-    const r2 = t2.move("new", "import-db", t2.out);
+    const r2 = t2.move("new", "import-db", t2.out, "--key", posix(t2.p("export.key")));
     expect(r2.status, r2.out).toBe(0);
     expect(t2.calls()).not.toMatch(/academy_monitor/);
   });
@@ -188,7 +197,7 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
   it("puts the fresh console's platform tables aside, backed up, when the export has them in public (ADR 0449)", () => {
     const t = exported();
     writeFileSync(t.p("state/platform-tables"), "");
-    const r = t.move("new", "import-db", t.out);
+    const r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status, r.out).toBe(0);
     const calls = t
       .calls()
@@ -199,12 +208,12 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
     expect(calls[1]).toBe("psql clear platform");
     expect(calls[2]).toMatch(/^pg_dump -Fc -n public -d academy$/);
     const backups = spawnSync(bash, ["-c", `ls '${posix(t.p("new/move/db"))}'`], { encoding: "utf8" }).stdout;
-    expect(backups).toMatch(/-admin-platform\.dump$/m);
+    expect(backups).toMatch(/-admin-platform\.dump\.age$/m);
   });
 
   it("stops the apps here before the first change, and not when a check fails first", () => {
     const t = exported();
-    const r = t.move("new", "import-db", t.out);
+    const r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status, r.out).toBe(0);
     const calls = t.calls();
     // The portal's and the console's units (they run from /opt/academy/<repo>), before the first backup.
@@ -217,7 +226,7 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
     );
     const t2 = exported();
     writeFileSync(t2.p("state/locks"), "64\n");
-    const r2 = t2.move("new", "import-db", t2.out);
+    const r2 = t2.move("new", "import-db", t2.out, "--key", posix(t2.p("export.key")));
     expect(r2.status).not.toBe(0);
     expect(t2.calls()).not.toMatch(/systemctl stop/);
   });
@@ -225,7 +234,7 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
   it("tries a restore again that lost a deadlock (it changed nothing), and goes on", () => {
     const t = exported();
     writeFileSync(t.p("state/replay-deadlocks-public"), "");
-    const r = t.move("new", "import-db", t.out);
+    const r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status, r.out).toBe(0);
     expect(r.out).toContain("the restore of public met another session's locks (try 1 of 3, nothing changed): again");
     expect(t.calls().match(/psql replay public /g)).toHaveLength(2);
@@ -234,15 +243,15 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
 
   it("takes the admin password only from a file or a hidden prompt, and puts it on no command line", () => {
     const t = exported();
-    let r = t.move("new", "import-db", t.out);
+    let r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status, r.out).toBe(0);
     expect(readFileSync(t.p("state/pg-env"), "utf8")).toBe("postgres s3cret-admin\n");
     expect(t.calls()).not.toContain("s3cret-admin");
     expect(r.out).not.toContain("s3cret-admin");
-    r = t.moveWith({ DB_ADMIN_PASSWORD: "s3cret-admin" }, "new", "import-db", t.out);
+    r = t.moveWith({ DB_ADMIN_PASSWORD: "s3cret-admin" }, "new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status).not.toBe(0);
     expect(r.out).toContain("DB_ADMIN_PASSWORD isn't taken");
-    r = t.moveWith({ DB_ADMIN_PASSWORD_FILE: "" }, "new", "import-db", t.out);
+    r = t.moveWith({ DB_ADMIN_PASSWORD_FILE: "" }, "new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status).not.toBe(0);
     expect(r.out).toContain("no admin password");
   });
@@ -250,7 +259,7 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
   it("changes nothing without the roles, the schemas, the extensions or enough locks", () => {
     const t = exported();
     writeFileSync(t.p("state/no-role-owner_admin"), "");
-    let r = t.move("new", "import-db", t.out);
+    let r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status).not.toBe(0);
     expect(r.out).toContain(
       "the role owner_admin (owner in the dump of admin) doesn't exist on 10.20.30.20: the admin's install.sh --db-setup first",
@@ -260,22 +269,22 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
     // A role that only has rights (a GRANT, a REVOKE, default privileges) counts as well.
     for (const role of ["reader_site", "core_public", "app_admin"]) {
       writeFileSync(t.p(`state/no-role-${role}`), "");
-      r = t.move("new", "import-db", t.out);
+      r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
       expect(r.status).not.toBe(0);
       expect(r.out).toContain(`the role ${role} (granted rights in the dump of`);
       expect(t.calls()).toBe("");
       rmSync(t.p(`state/no-role-${role}`));
     }
     writeFileSync(t.p("state/no-ext-vector"), "");
-    r = t.move("new", "import-db", t.out);
+    r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.out).toContain("extensions missing on 10.20.30.20: vector");
     writeFileSync(t.p("state/pg"), "160004\n");
-    r = t.move("new", "import-db", t.out);
+    r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.out).toMatch(/older than the old server's|extensions missing/);
     rmSync(t.p("state/no-ext-vector"));
     rmSync(t.p("state/pg"));
     writeFileSync(t.p("state/locks"), "64\n");
-    r = t.move("new", "import-db", t.out);
+    r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status).not.toBe(0);
     expect(r.out).toContain("max_locks_per_transaction is 64");
     expect(t.calls()).toBe("");
@@ -284,23 +293,21 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
   it("puts every replaced schema back when one fails or the rows differ", () => {
     const t = exported();
     writeFileSync(t.p("state/replay-fails-admin"), "");
-    let r = t.move("new", "import-db", t.out);
+    let r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status).not.toBe(0);
     expect(r.out).toContain("the old admin could not be put in: every schema is as before");
     // public back from its own backup, the last call.
-    expect(t.calls()).toMatch(
-      /pg_restore -L \S+\/move\/db\/[0-9TZ]+-[0-9]+-portal-public\.dump\npsql replay public [^\n]*\n$/,
-    );
+    expect(t.calls()).toMatch(/pg_restore -L \S+\/move\/open-[0-9]+\/undo-public\.dump\npsql replay public [^\n]*\n$/);
     expect(t.calls()).not.toMatch(/replay site/);
 
     writeFileSync(t.p("state/calls"), "");
     rmFile(t.p("state/replay-fails-admin"));
     writeFileSync(t.p("state/counts"), COUNTS.replace("users\t5", "users\t4"));
-    r = t.move("new", "import-db", t.out);
+    r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status).not.toBe(0);
     expect(r.out).toContain("the row counts differ");
     for (const s of ["public", "admin", "site"])
-      expect(t.calls()).toMatch(new RegExp(`-L \\S+/move/db/\\S+-${s}\\.dump\\npsql replay ${s} `));
+      expect(t.calls()).toMatch(new RegExp(`-L \\S+/move/open-[0-9]+/undo-${s}\\.dump\\npsql replay ${s} `));
   });
 
   it("refuses a trial export", () => {
@@ -308,7 +315,7 @@ describe("academy-move import-db", { timeout: 120_000 }, () => {
     const r0 = t.move("old", "export", "--out", t.out, "--live");
     expect(r0.status, r0.out).toBe(0);
     expect(t.calls()).not.toMatch(/systemctl stop/);
-    const r = t.move("new", "import-db", t.out);
+    const r = t.move("new", "import-db", t.out, "--key", posix(t.p("export.key")));
     expect(r.status).not.toBe(0);
     expect(r.out).toContain("a trial export (--live)");
   });
@@ -456,7 +463,7 @@ describe("academy-move import-web and undo-web", { timeout: 120_000 }, () => {
       }
       if (reason === "missing tag") rmSync(t.p("export/secrets.hmac"));
       if (reason === "old format")
-        writeFileSync(manifest, readFileSync(manifest, "utf8").replace("FORMAT=2", "FORMAT=1"));
+        writeFileSync(manifest, readFileSync(manifest, "utf8").replace("FORMAT=3", "FORMAT=1"));
       const sums = spawnSync(bash, [
         "-c",
         'cd "$1" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf "%f\\n" | sort | xargs sha256sum > SHA256SUMS',

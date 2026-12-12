@@ -1,3 +1,5 @@
+// The command line that takes the operator's settings from the portal's settings file once.
+import "./pq-tls-start.js";
 import { loadConfig } from "./config.js";
 import { createDb, endDb } from "./db.js";
 import { sealSecret } from "./org-audit.js";

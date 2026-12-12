@@ -1,17 +1,18 @@
+// The Mail page's SMTP fold: server, port, TLS mode (none only on this machine), login and the sender.
 "use client";
 
 import type { ReactNode } from "react";
 import { field } from "@/components/shell";
 import { Fold } from "@/components/fold";
 import { t } from "@/lib/i18n";
-import { loopbackHost, privateHost, withHost, type Draft, type Mail, type Tls } from "./mail-types";
+import { loopbackHost, withHost, type Draft, type Mail, type Tls } from "./mail-types";
 
 const TLS: Tls[] = ["implicit", "starttls", "none"];
 
 /**
  * Sending → An SMTP server: host, port, TLS, sign-in. A server on this machine gets "No TLS" when
  * its host is typed (a local relay such as Postfix takes mail without it); TLS stays required
- * outside the private network.
+ * anywhere else, in the private network too (ADR 0030).
  */
 export function SmtpFold({
   d,
@@ -26,7 +27,7 @@ export function SmtpFold({
   write: boolean;
   input: (k: keyof Draft, label: string, extra?: Record<string, unknown>) => ReactNode;
 }) {
-  const plainPublic = d.smtpTls === "none" && !!d.smtpHost && !privateHost(d.smtpHost);
+  const plainPublic = d.smtpTls === "none" && !!d.smtpHost && !loopbackHost(d.smtpHost);
   const saved = data.settings?.smtp;
   return (
     <Fold

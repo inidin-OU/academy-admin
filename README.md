@@ -83,7 +83,7 @@ which the console also shows under **Help**. Each team member sees only the page
 | **work on the code** | [Local development](docs/development.md) |
 | **look up a setting** | [docs/configuration.md](docs/configuration.md): every setting the API reads, with its default |
 
-**Built with** TypeScript on Node.js 26, Fastify 5, Next.js and React, PostgreSQL 17 and pnpm
+**Built with** TypeScript on Node.js 26, Fastify 5, Next.js and React, PostgreSQL 18 and pnpm
 workspaces.
 
 ## The Academy projects

@@ -181,6 +181,10 @@ organisation and name:
   (process)**. "Doesn't report its sandbox yet" means its agent is older than 23.11.2026; it updates
   itself within minutes. "The main server's node: its deploy sets it up." marks the old node on the
   portal's main server, from before nodes had their own repository; remove it.
+- **Must join again**, in red: a node in the tunnel without its preshared key. Since the post-quantum
+  update the portal leaves such a node out of the tunnel, so it gets no work. A red note above the
+  list counts them. For each: **Remove** it, add it again under the same name (**+ Add a node**, a new
+  join token), and run the join command shown on the node (`sudo ./install.sh --tunnel lj_…`).
 
 Above the list is **+ Add a node** (see *Pair a new node*). Where the portal has no door for lab nodes
 yet, a note stands there instead: "The portal has no door for lab nodes in the private network yet:

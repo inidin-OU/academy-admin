@@ -1,6 +1,6 @@
 /**
  * Every server of the installation in the server status (ADR 0001). Each server runs the host probe
- * (Debian's node_exporter, the portal's deploy/host-probe/install.sh) on its private address, TLS 1.3
+ * (node_exporter, the pinned upstream build of deploy/host-probe/install.sh) on its private address, TLS 1.3
  * only, answering only the console's client certificate. Every five minutes the console reads every
  * probe and keeps what it read in its own schema: admin.server_samples, admin.server_history and
  * admin.server_alerts. The probe's certificate is pinned at first contact. A limit passed, a server
@@ -8,13 +8,15 @@
  * the core role, as the console's other tickets).
  *
  * The parts are in server-probes/: the shared types (shared.ts), the connections to a server (connect.ts) and the
- * alerts with their tickets (alerts.ts). Reading a probe's answer and recording it stay here.
+ * alerts with their tickets (alerts.ts), the pins (pins.ts) and the certificates' ends (cert-ends.ts). Reading a probe's answer and recording it stay here.
  */
 import { readFileSync } from "node:fs";
 import type postgres from "postgres";
 import type { Db, Sql } from "./db.js";
 import { probeAlerts, type AlertDeps } from "./server-probes/alerts.js";
+import { bundleBehind, certAlerts, certEndsOf, clientBundle, ownCertAlert } from "./server-probes/cert-ends.js";
 import { ProbeError, fetchProbe, redisAnswers } from "./server-probes/connect.js";
+import { pinFirst, pinMatches, probePin, settlePin, type ProbePin } from "./server-probes/pins.js";
 import {
   dropStaleHostPackages,
   packagesOf,
@@ -22,7 +24,14 @@ import {
   updatesOf,
   type HostPackages,
 } from "./server-packages.js";
-import { used, type Metric_, type ProbeConfig, type ProbeData, type ProbeTarget } from "./server-probes/shared.js";
+import {
+  sshKexOf,
+  used,
+  type Metric_,
+  type ProbeConfig,
+  type ProbeData,
+  type ProbeTarget,
+} from "./server-probes/shared.js";
 
 export { UNREACHABLE_ALERT_MS, alert, openTicket, probeAlerts, type AlertDeps } from "./server-probes/alerts.js";
 export { ProbeError, fetchProbe, redisAnswers } from "./server-probes/connect.js";
@@ -212,24 +221,30 @@ async function databaseFacts(core: Sql): Promise<NonNullable<ProbeData["database
 const HISTORY_DAYS = 400;
 
 /** How the console reaches a probe: its port, the client certificate and key, Redis's TLS port and the CA. */
-type ProbeTls = { port: number; cert: string; key: string; redisTlsPort: number; ca: string | null };
+type ProbeTls = {
+  port: number;
+  cert: string;
+  key: string;
+  redisTlsPort: number;
+  ca: string | null;
+  bundle?: ReturnType<typeof clientBundle>;
+};
 
-/** The probe's answer; at first contact its certificate is pinned, and the pin kept must be that certificate. */
+/**
+ * The probe's answer; at first contact its key is pinned, after that it must show the pinned key or the next one its
+ * helper announced (server-probes/pins.ts, ADR 0031), and the pin follows what it showed.
+ */
 async function pinnedAnswer(
   db: Db,
   target: ProbeTarget,
   probe: ProbeTls,
-  pin: { certSha256: string } | undefined,
+  pin: ProbePin | undefined,
 ): Promise<{ text: string; cert: string }> {
-  const answer = await fetchProbe(target.address, probe.port, probe, pin?.certSha256 ?? null);
+  const answer = await fetchProbe(target.address, probe.port, probe, pin ? (peer) => pinMatches(pin, peer) : null);
   if (!pin) {
-    await db.admin`insert into admin.server_probe_pins (address, cert_sha256) values (${target.address}, ${answer.cert}) on conflict (address) do nothing`;
-    const [kept] = await db.admin<
-      { certSha256: string }[]
-    >`select cert_sha256 from admin.server_probe_pins where address = ${target.address}`;
-    if (kept?.certSha256 !== answer.cert)
+    if (!(await pinFirst(db, target.address, answer)))
       throw new ProbeError("certificate", "the probe showed another certificate than the one pinned");
-  }
+  } else await settlePin(db, target.address, pin, answer);
   return answer;
 }
 
@@ -276,9 +291,7 @@ export async function readProbe(db: Db, target: ProbeTarget, probe: ProbeTls, no
     { data: ProbeData }[]
   >`select data from admin.server_samples where address = ${target.address}`;
   const previous = row?.data?.source === "probe" ? row.data : null;
-  const [pin] = await db.admin<
-    { certSha256: string }[]
-  >`select cert_sha256 from admin.server_probe_pins where address = ${target.address}`;
+  const pin = await probePin(db, target.address);
   const base: SampleBase = {
     source: "probe" as const,
     address: target.address,
@@ -304,6 +317,9 @@ export async function readProbe(db: Db, target: ProbeTarget, probe: ProbeTls, no
       lastOkAt: now.toISOString(),
       unreachableSince: null,
       cert: answer.cert,
+      certs: certEndsOf(metrics),
+      sshKexMlkem: sshKexOf(metrics),
+      clientCaBehind: await bundleBehind(db, target.address, probe.bundle ?? null),
     };
   } catch (err) {
     data = unreadData(previous, base, target, err, now);
@@ -335,6 +351,7 @@ export async function readServerProbes(
     ca: opts.ca,
     cert: readFileSync(probe.certFile, "utf8"),
     key: readFileSync(probe.keyFile, "utf8"),
+    bundle: clientBundle(probe.certFile),
   };
   const results = await Promise.all(
     targets.map((t) =>
@@ -346,10 +363,12 @@ export async function readServerProbes(
   );
   const written = results.filter((r): r is ProbeData => r !== null);
   if (opts.alerts) {
+    const deps = { db, page: opts.page, log: opts.log };
     for (const data of written)
-      await probeAlerts({ db, page: opts.page, log: opts.log }, data).catch((err) =>
-        opts.log.warn({ err, address: data.address }, "server alerts failed"),
-      );
+      await probeAlerts(deps, data)
+        .then(() => (data.reachable ? certAlerts(deps, data) : undefined))
+        .catch((err) => opts.log.warn({ err, address: data.address }, "server alerts failed"));
+    await ownCertAlert(deps, probe.certFile).catch((err) => opts.log.warn({ err }, "certificate alert failed"));
   }
   // A server no longer named and silent for a day goes from the list; the history stays its time.
   await db.admin`delete from admin.server_samples where sampled_at < now() - interval '1 day'`;

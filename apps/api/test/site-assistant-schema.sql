@@ -27,6 +27,14 @@ create table if not exists site.assistant_seal_key (
   fingerprint text not null check (fingerprint ~ '^[0-9a-f]{16}$'),
   updated_at timestamptz not null default now()
 );
+alter table site.assistant_seal_key
+  add column if not exists kem_public_key text
+    check (length(kem_public_key) = 1579 and kem_public_key ~ '^[A-Za-z0-9_-]+$');
+alter table site.assistant_connections drop constraint if exists assistant_connections_key_sealed_check;
+alter table site.assistant_connections add constraint assistant_connections_key_sealed_check check (
+  key_sealed ~ '^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$'
+  or key_sealed ~ '^v2\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$'
+);
 do $$ begin
   if not exists (select from pg_roles where rolname = 'academy_site_assistant_editor') then create role academy_site_assistant_editor nologin; end if;
 end $$;
