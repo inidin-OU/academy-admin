@@ -1,5 +1,8 @@
 "use client";
 
+// The security page: the security watch's findings, open and closed, each with the way to its update.
+
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Fold } from "@/components/fold";
 import { Count, More } from "@/components/parts";
@@ -171,6 +174,7 @@ function Findings({ list }: { list: Finding[] }) {
                 {f.mailedAt && ` · ${t("security.mailed", { at: when(f.mailedAt) })}`}
                 {f.resolvedAt && ` · ${t("security.resolvedAt", { at: when(f.resolvedAt) })}`}
               </dd>
+              <FixLink finding={f} />
             </dl>
           </Fold>
         </li>
@@ -221,5 +225,30 @@ function Recipients({
         </form>
       </Fold>
     </section>
+  );
+}
+
+/** A server system's place reads "host (address) · system" (the API's systemPlace). */
+const SYSTEM_PLACE = /\((\d{1,3}(?:\.\d{1,3}){3})\) · system$/;
+
+/**
+ * "Fix" on a finding in a server's own system (ADR 0029): Server → Updates with that server opened and the
+ * updates of the finding's source package picked, for a preview there.
+ */
+function FixLink({ finding: f }: { finding: Finding }) {
+  const address = f.scope === "server" && !f.resolvedAt ? SYSTEM_PLACE.exec(f.place)?.[1] : undefined;
+  if (!address) return null;
+  return (
+    <>
+      <dt className="text-slate-500">{t("serverUpdates.title")}</dt>
+      <dd>
+        <Link
+          className="text-brand-600 underline"
+          href={`/server#updates/upd-${address}/fix-${encodeURIComponent(f.package)}`}
+        >
+          {t("serverUpdates.fix")}
+        </Link>
+      </dd>
+    </>
   );
 }

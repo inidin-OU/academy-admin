@@ -15,6 +15,7 @@ import { HostCard } from "./host-card";
 import { PERIODS, show, type History, type Metric, type Period, type Status } from "./model";
 import { RestoreChecks } from "./restore-checks";
 import { Trend } from "./trend";
+import { ServerUpdates } from "./updates";
 import { Verdict } from "./verdict";
 import { t, type MessageKey } from "@/lib/i18n";
 
@@ -93,6 +94,11 @@ function ServerBody() {
         <Panel id="now">
           <section>
             <h2 className={heading}>{t("server.hosts", { count: status.hosts.length })}</h2>
+            {status.probes.unwatchedDatabase && (
+              <p className="mb-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+                {t("server.updates.unwatchedDatabase", { host: status.probes.unwatchedDatabase })}
+              </p>
+            )}
             {status.hosts.length === 0 && (
               <More
                 text={t(status.probes.configured ? "server.noHosts" : "server.noProbeCert")}
@@ -213,8 +219,15 @@ function ServerBody() {
   );
 }
 
-/** The tabs that load their own data: the restore checks and what is installed where. */
+/** The tabs that load their own data: the restore checks, what is installed where, and the updates (ADR 0029). */
 function QuietTab({ tab }: { tab: (typeof TABS)[number] }) {
-  const body = tab === "restore" ? <RestoreChecks /> : tab === "installed" ? <Installed /> : null;
+  const body =
+    tab === "restore" ? (
+      <RestoreChecks />
+    ) : tab === "installed" ? (
+      <Installed />
+    ) : tab === "updates" ? (
+      <ServerUpdates />
+    ) : null;
   return body && <Panel id={tab}>{body}</Panel>;
 }

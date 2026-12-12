@@ -8,6 +8,7 @@ import { loadConfig } from "./config.js";
 import { coreRoleOf, createDb, endDb, migrate, platformGrants, portalState } from "./db.js";
 import { resealMail } from "./mail.js";
 import { parseTlsTargets, startFleetExport } from "./fleet-export.js";
+import { startHostUpdateListener } from "./host-update-listener.js";
 import { startLegalTextRefresh } from "./legal-texts.js";
 import { startPriceSync } from "./price-sync.js";
 import { startPayoutScheduler } from "./marketplace-scheduler.js";
@@ -78,6 +79,14 @@ const stopProbes = startServerProbes(db, config.hostProbes, {
   ca: config.databaseCaFile ? readFileSync(config.databaseCaFile, "utf8") : null,
   log: app.log,
 });
+// The servers' update helpers fetch the orders a person sent here (ADR 0029): only where HOST_UPDATE_LISTEN is set
+// and the probe's certificate is there, which this port shows as its own.
+const { updateListen, certFile: probeCert, keyFile: probeKey } = config.hostProbes;
+const updates =
+  updateListen && probeCert && probeKey
+    ? startHostUpdateListener(db, { listen: updateListen, certFile: probeCert, keyFile: probeKey }, app.log)
+    : null;
+const stopUpdates = () => new Promise<void>((done) => (updates ? updates.close(() => done()) : done()));
 // The fleet's export on a loopback address (fleet-export.ts): the ops_* views and the servers as the
 // console read them. Only where FLEET_EXPORTER_LISTEN is set.
 const fleet = config.fleetExport.listen
@@ -115,6 +124,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const)
         .then(() => stopPriceSync())
         .then(() => stopProbes())
         .then(() => stopFleet())
+        .then(() => stopUpdates())
         .then(() => stopTicketMail())
         .then(() => stopInbound())
         .then(() => stopAlarms())

@@ -144,7 +144,7 @@ stays away.
 The limits: load 1.5 × the CPUs (the five-minute mean), memory 90 %, each disk 90 %, and database
 connections 80 % of the most there can be. Watching starts at 80 % of each.
 
-Below them, five tabs: **Now**, **Over time**, **Database**, **Restore checks** and **Installed**. The tab **Now**
+Below them, six tabs: **Now**, **Over time**, **Database**, **Restore checks**, **Installed** and **Updates**. The tab **Now**
 shows how many servers there are, marked when one isn't OK.
 
 ### Now
@@ -171,6 +171,16 @@ Then:
 - **Services**: each watched unit with its state: **running**, **failed**, **stopped**, **starting**
   or **stopping**. A failed one turns the server red and opens a ticket.
 - **Running:** the commit of each of our applications on that server, to see which version runs where.
+- **Updates**, folded with how many **security** updates and how many in all apt offers there, and
+  **restart due** when the system asks for a restart: red with a security update waiting, yellow with
+  any other update or a restart due. Opened: each package under **Package (source)**, the version under
+  **Now → offered**, and where it comes from (**security update** in red). Above them, **Outside Debian**
+  names docker, containerd and gVisor where they run. The server writes this list once an hour and soon
+  after every package change. A card that says the server **writes no package list yet** has a probe
+  from before: run `deploy/host-probe/install.sh` on it again.
+
+When the database server is on a machine of its own and no probe covers it, a yellow line above the cards
+says so: neither its state nor its packages (PostgreSQL, Redis, the system) are watched until it has a probe.
 
 When there are no servers yet, the tab says either **No server has sent a sample yet.**, or, when the
 console has no probe client certificate, that its next update makes one and that every server then
@@ -272,7 +282,59 @@ Each list shows its first 200 lines; **Filter packages** finds any by **Name**, 
 **Ecosystem**. "No server has reported yet" means no update has run since this came; it fills with the
 next update. A lab image that was built before has no list until it is built again.
 
+### Updates
+
+Updates a person chooses and sends: nothing here happens by itself, and nothing is installed without an
+administrator's order. Each server's update helper (installed with its host probe) asks the console once a minute
+for the next order, does only that and answers; the console never connects to a server for it (ADR 0029).
+Everyone watching reads this tab; only administrators send orders.
+
+One line per server, with how many updates apt offers there and how many are security updates, and how many
+open findings of the [Security](/security) watch they fix. Opened, it shows:
+
+- whether its update helper asks ("Update helper asks · last …"). A server whose helper never asked needs its
+  probe installed again; an order to a silent server waits until it asks, and expires after 30 minutes.
+- **Updates offered**: each package with its version now and the one offered, where it comes from, and the
+  advisories its update fixes. **Pick** a package with its box, or **Pick the security updates** (**Pick none**
+  clears them). **Preview** asks the server what apt would do with the packages picked: nothing is installed.
+- **What installing would do**: the preview's answer, every package apt would change. **Install these**
+  installs exactly these versions; if apt would do anything else by then (remove a package, take another
+  version), the server refuses the order. A preview is good for 30 minutes.
+- **Services**: the server's services. **Restart chosen services** restarts the ones ticked; **Restart server**
+  restarts the whole server, which is away for a few minutes. "The server asks for a restart" shows when an update
+  needs one. On the database server both wait for the [maintenance window's](/maintenance) lock.
+- **Last orders**: what was sent (**Preview**, **Install**, **Restart services**, **Restart server**), its state (**waiting for the server**, **running**, **done**, **refused**,
+  **failed**, **expired**), why it was refused, the services' states after a restart and the **Output**.
+
+On a lab node a box above says whether it takes sessions and how many are open. Installing docker, containerd
+or runc, restarting their services or restarting the server ends the learners' sessions on it, so those orders
+go only to a drained node: click **Drain node** (it takes no new sessions; the open ones end by themselves), wait
+until none is open, send the order, and click **Take sessions again** once the update is in. The same switch is
+under [Lab nodes](/lab/nodes).
+
+Installing and restarting need you to confirm it's you again (a passkey, or the password and the code) in the
+dialog **Confirm the order**, then **Send the order**; a preview doesn't. One order per server at a time. Every
+order is in the audit log and in the server's own log (`/var/log/academy-host-update.log`).
+
+**Fix** on a finding in a server's own system ([Security](/security), in the row **Server updates**) opens this tab at that server with the
+finding's packages picked.
+
 ### Tasks
+
+**Install a security update on a server**
+
+1. Open the tab **Updates** and the server's line (or **Fix** on the finding).
+2. Pick the packages, or **Pick the security updates**, and click **Preview**.
+3. When the preview is **done**, read **What installing would do**, then click **Install these**.
+4. Confirm it's you and click **Send the order**. Within a minute or two the order shows **done**.
+5. If a service or the server needs a restart, use **Restart chosen services** or **Restart server** (on the
+   database server inside the maintenance window).
+
+**Update docker on a lab node**
+
+1. In the node's line on the tab **Updates**, click **Drain node** and wait until no session is open.
+2. Preview and install the docker or containerd packages as above.
+3. Click **Take sessions again**.
 
 **Find out why the verdict is red**
 
@@ -305,8 +367,12 @@ next update. A lab image that was built before has no list until it is built aga
 ## Security
 
 Once a day the console checks every installed package against the known advisories and Node's security
-releases: on every server (what each update reported, see **Installed** on the server page) and in every
-lab image a node built. The advisories come from OSV (osv.dev), Node's from nodejs.org. Only package names
+releases: on every server (what each update reported, see **Installed** on the server page), in every
+lab image a node built, and in every server's own system: its Debian packages, docker and containerd. For
+the system the watch asks only about the packages apt offers an update for, and keeps the advisories that
+update fixes (Debian lists many it has not fixed, the kernel alone more than a thousand; none of them can be
+acted on). A security update no advisory names yet shows as **Debian security update** with its version.
+Such a line reads "server (address) · system". The advisories come from OSV (osv.dev), Node's from nodejs.org. Only package names
 and versions leave the console, nothing about anyone. A console that isn't the production one doesn't check
 by itself; **Check now** works everywhere.
 
@@ -343,7 +409,9 @@ there, with a new version; nothing changes on their nodes by itself.
 **Deal with a finding**
 
 1. Open the line and read **Fixed in**.
-2. On a server: raise the package or the pin in the repository and update that application. In a lab image:
+2. On a server's system ("· system"): click **Fix** and install the update from the server page's tab
+   **Updates**; where the server's automatic security updates are on, it comes in by itself within a day. On a server's
+   application: raise the package or the pin in the repository and update that application. In a lab image:
    take the newer template, or make a new version of the image under [Images](/lab/images), and let the
    node build it.
 3. The next check resolves the finding; **Check now** does it at once.

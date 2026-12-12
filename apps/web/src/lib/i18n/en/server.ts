@@ -65,6 +65,25 @@ export const serverTexts = {
     },
     releases: "Running:",
     dataDir: "Data disk {dir}",
+    updates: {
+      title: "Updates",
+      meta: "{security} security · {all} in all",
+      reboot: "restart due",
+      reported: "As the server reported them {at} (once an hour, and soon after every package change).",
+      components: "Outside Debian:",
+      none: "Nothing to update: every package is at the newest version its sources offer.",
+      package: "Package (source)",
+      versions: "Now → offered",
+      origin: "From",
+      security: "security update",
+      new: "new",
+      more: "… and {count} more.",
+      how: "Debian's security updates come in by themselves every day where the server's automatic updates are on. Install others from the tab Updates; the security watch checks which known advisories an update fixes.",
+      noFacts:
+        "This server's probe writes no package list yet, so its own packages go unwatched: run deploy/host-probe/install.sh on it again (with the same options as before).",
+      unwatchedDatabase:
+        "The database server {host} has no host probe the console reads: neither its state nor its packages (PostgreSQL, Redis, the system) are watched. Install the probe there (deploy/host-probe/install.sh) and name the server in roles.env (DB_ADDRS).",
+    },
     dataFolders: "Data folders",
     dataFoldersMeta: "{count} folders · {off} not on the data disk",
     onDataDir: "on the data disk",
@@ -92,7 +111,14 @@ export const serverTexts = {
     trendLabel: "{metric}: mean {mean}, peak {peak}",
     noHistory: "No samples in this period.",
     metrics: { load: "Load", memory: "Memory", disk: "Disk", connections: "Database connections" },
-    tabs: { now: "Now", history: "Over time", database: "Database", restore: "Restore checks", installed: "Installed" },
+    tabs: {
+      now: "Now",
+      history: "Over time",
+      database: "Database",
+      restore: "Restore checks",
+      installed: "Installed",
+      updates: "Updates",
+    },
     installed: {
       intro:
         "What each server's applications and each lab node's images have installed: names and versions only, reported by every update and every image build. It is the list the security watch checks against the known advisories.",
