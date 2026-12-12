@@ -21,6 +21,7 @@ import {
   PERIODS,
   STALE_MINUTES,
   summaryOf,
+  unwatchedDatabase,
   WARN_SHARE,
   worst,
   type Period,
@@ -107,6 +108,8 @@ function registerServer(app: FastifyInstance, ctx: WatchContext) {
       probes: {
         configured: Boolean(config.hostProbes.certFile && config.hostProbes.keyFile),
         servers: config.hostProbes.servers.length,
+        // The database server when no probe covers it: its packages go unwatched (ADR 0027).
+        unwatchedDatabase: unwatchedDatabase(config.coreDatabaseUrl, hosts),
       },
       // No server at all: nothing has been read (yet), which wants looking at like a silent one.
       // A service the portal needs and doesn't have (the malware scanner) is critical.

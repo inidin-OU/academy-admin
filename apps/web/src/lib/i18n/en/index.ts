@@ -22,6 +22,7 @@ import { overviewTexts } from "./overview";
 import { payoutsTexts } from "./payouts";
 import { privacyTexts } from "./privacy";
 import { serverTexts } from "./server";
+import { serverUpdatesTexts } from "./server-updates";
 import { settingsTexts } from "./settings";
 import { siteAssistantTexts } from "./site-assistant";
 import { startTexts } from "./start";
@@ -30,6 +31,7 @@ const en = {
   ...startTexts,
   ...overviewTexts,
   ...serverTexts,
+  ...serverUpdatesTexts,
   ...organisationsTexts,
   ...settingsTexts,
   ...mascotOperatorTexts,

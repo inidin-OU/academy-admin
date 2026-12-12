@@ -1,3 +1,4 @@
+// What each role may read and change, function by function: the guard, the menu and route-access.json read it.
 import { access, watchers } from "./access.js";
 import { ROLES, type Role } from "./auth.js";
 
@@ -30,6 +31,7 @@ const readOnly = (read: readonly Role[]): FunctionAccess => ({ read, write: [] }
 const reviewReaders: readonly Role[] = ["admin", "content", "auditor", "reviewer"];
 const reviewers: readonly Role[] = ["admin", "content", "reviewer"];
 
+/** Every function of the console with the roles that read it and the roles that change it. */
 export const FUNCTIONS = {
   // ── Everyone: the overview, the handbook, one's own account and agent tokens ──
   overview,
@@ -38,6 +40,8 @@ export const FUNCTIONS = {
   /** One platform job a team member asked for: whoever asked follows it. */
   jobs: readOnly(ROLES),
   serverProbes: { read: watchers, write: operations.write },
+  /** Server → Updates (ADR 0029): the watching team sees the updates and orders; only administrators send one. */
+  serverUpdates: { read: watchers, write: ["admin"] },
   restoreChecks: { read: watchers, write: operations.write },
   /** The security watch (ADR 0013): the watching team reads the findings, administrators set who gets the mails and check now. */
   security: { read: watchers, write: ["admin"] },

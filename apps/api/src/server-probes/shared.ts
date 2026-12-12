@@ -2,6 +2,7 @@
  * What the probe parts share: the servers to read, the probes' settings, a probe's answer as Prometheus metrics,
  * and what the console records of one server.
  */
+import type { HostUpdates } from "../server-packages.js";
 import type { ProbeError } from "./connect.js";
 
 /** A server to read: its private address, its roles, and its lab node's name when it is one. */
@@ -56,6 +57,8 @@ export interface ProbeData {
   dataFolders?: { folder: string; bytes: number; onDataDir: boolean }[];
   database?: { version: string; sizeBytes: number; connections: number; maxConnections: number } | null;
   redis?: { reachable: boolean; tls: boolean; error: string | null } | null;
+  /** The updates apt offers and whether a restart is due (ADR 0027); null when the server writes no package facts. */
+  updates?: HostUpdates | null;
 }
 
 /** The share of a disk or the memory that is in use. */
