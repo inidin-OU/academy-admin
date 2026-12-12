@@ -1,3 +1,4 @@
+// The console's menu: its groups and pages, who sees each (by function), and the tabs the search finds.
 import type { IconName } from "@/components/icons";
 import { t, type MessageKey } from "@/lib/i18n";
 import { MARKETPLACE_TABS } from "@/lib/marketplace";
@@ -9,7 +10,7 @@ export const PROXY_TABS = ["proxies", "areas", "recent"] as const;
 /** The tabs of the live page (/live): the relay nodes and the RTC targets (the console's ADR 0010). */
 export const LIVE_TABS = ["relay", "rtc"] as const;
 /** The server page's tabs, which the search finds one by one. */
-export const SERVER_TABS = ["now", "history", "database", "restore", "installed"] as const;
+export const SERVER_TABS = ["now", "history", "database", "restore", "installed", "updates"] as const;
 /** The organisations page's tabs: the organisations, and the sign-ups still waiting for their email (the portal's ADR 0453). */
 export const ORGANISATION_TABS = ["organisations", "signups"] as const;
 

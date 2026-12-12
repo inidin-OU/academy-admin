@@ -1,0 +1,67 @@
+// Server → Updates (ADR 0029): the updates an administrator chooses and sends to a server's update helper.
+
+/** Texts for the server page's tab Updates. */
+export const serverUpdatesTexts = {
+  serverUpdates: {
+    title: "Server updates",
+    intro:
+      "Updates a person chooses and sends: nothing here happens by itself. Each server's update helper asks the console once a minute for the next order, does only that, and answers. Preview first, then install exactly what the preview showed.",
+    none: "No server has reported its packages yet. Each server's probe reports once an hour.",
+    maintenanceLocked: "The maintenance window is locked: the database server may be restarted now.",
+    helper: {
+      listening: "Update helper asks · last {at}",
+      silent: "Update helper last asked {at}: an order waits until it asks again.",
+      missing:
+        "No update helper has asked yet: run deploy/host-probe/install.sh on the server again (with the same options as before), so it lays out the helper.",
+    },
+    meta: "{count} updates · {security} security",
+    findings: "{count} open findings",
+    packages: "Updates offered",
+    pick: "Pick",
+    pickSecurity: "Pick the security updates",
+    pickNone: "Pick none",
+    preview: "Preview",
+    previewHint: "The server shows what apt would do with the packages picked; nothing is installed.",
+    plan: "What installing would do",
+    planEmpty: "apt would change nothing.",
+    install: "Install these",
+    installHint: "Installs exactly these versions on {host}. Anything else apt would do refuses the order.",
+    previewOld: "This preview is older than 30 minutes: show it again before installing.",
+    services: "Services",
+    restartServices: "Restart chosen services",
+    reboot: "Restart server",
+    rebootDue: "The server asks for a restart.",
+    needsMaintenance: "On the database server, restarts wait for the maintenance window's lock.",
+    confirm: {
+      title: "Confirm the order",
+      hint: "Confirm it's you (a passkey, or the password and the code) before the order goes to the server.",
+      upgrade: "Install {count} packages on {host}.",
+      restart: "Restart {units} on {host}.",
+      reboot: "Restart the server {host}. It is away for a few minutes.",
+      send: "Send the order",
+      cancel: "Cancel",
+    },
+    orders: "Last orders",
+    noOrders: "No orders yet.",
+    output: "Output",
+    packageCount: "{count} packages",
+    actions: { simulate: "Preview", upgrade: "Install", restart: "Restart services", reboot: "Restart server" },
+    states: {
+      waiting: "waiting for the server",
+      fetched: "running",
+      done: "done",
+      refused: "refused",
+      failed: "failed",
+      expired: "expired",
+    },
+    fix: "Fix",
+    lab: {
+      active: "Lab node {name}: takes sessions · {sessions} open now.",
+      draining: "Lab node {name}: draining, takes no new sessions · {sessions} still open.",
+      why: "Installing docker, containerd or runc, restarting their services or restarting the server ends the sessions on it: drain the node first and wait until none is open.",
+      ready: "No session is open: docker's updates and the restarts can go now. Take the node back once they are in.",
+      drain: "Drain node",
+      takeBack: "Take sessions again",
+    },
+  },
+};

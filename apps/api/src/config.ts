@@ -37,6 +37,11 @@ const Env = z.object({
   HOST_PROBE_CERT_FILE: z.string().optional(),
   HOST_PROBE_KEY_FILE: z.string().optional(),
   HOST_PROBE_PORT: z.coerce.number().int().min(1).max(65535).default(9100),
+  /**
+   * Where the servers' update helpers fetch their orders (ADR 0029): "<the console's private address>:<port>",
+   * written by deploy/update.sh from roles.env (port 9101). Unset: no server can be sent updates.
+   */
+  HOST_UPDATE_LISTEN: z.string().trim().optional(),
   /** Redis's TLS port on the database server: the console checks only that it answers with a certificate of the database server's CA. */
   REDIS_TLS_PORT: z.coerce.number().int().min(1).max(65535).default(6380),
   /**
@@ -199,6 +204,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       keyFile: e.HOST_PROBE_KEY_FILE || null,
       port: e.HOST_PROBE_PORT,
       redisTlsPort: e.REDIS_TLS_PORT,
+      updateListen: e.HOST_UPDATE_LISTEN || null,
     },
     fleetExport: {
       listen: e.FLEET_EXPORTER_LISTEN || null,

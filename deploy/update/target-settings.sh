@@ -6,7 +6,9 @@
 # The host probes (ADR 0001): the console reads every server's probe with its own client certificate.
 # Makes the key and the certificate once (in $CONFIG_DIR/host-probe, the key for the console's user
 # only) and writes HOST_PROBES from /etc/academy/roles.env: every server named there with its roles.
-# Without roles.env (one machine for everything) it reads this machine's probe on 127.0.0.1.
+# Without roles.env (one machine for everything) it reads this machine's probe on 127.0.0.1. HOST_UPDATE_LISTEN
+# (ADR 0029): where the servers' update helpers fetch their orders, THIS_ADDR (127.0.0.1 without roles.env) and
+# HOST_UPDATE_PORT (9101), the port academy-network opens to the servers on the console's machine.
 # Returns 0 when it changed a setting (the API then needs a restart), 1 when nothing changed.
 host_probe() {
   local pdir=$CONFIG_DIR/host-probe roles_file=${ACADEMY_ROLES_FILE:-/etc/academy/roles.env} list before after
@@ -26,14 +28,25 @@ host_probe() {
   chmod 0640 "$pdir/client.key"
   chmod 0644 "$pdir/client.crt"
   if [ -f "$roles_file" ]; then list=$(host_probe_list "$roles_file") || list=""; else list="portal,admin,web,db,lab@127.0.0.1"; fi
-  before=$(grep -E '^HOST_PROBE(S|_CERT_FILE|_KEY_FILE)=' "$env_file" || true)
+  before=$(grep -E '^HOST_(PROBE(S|_CERT_FILE|_KEY_FILE)|UPDATE_LISTEN)=' "$env_file" || true)
   set_env HOST_PROBES "\"$list\""
   set_env HOST_PROBE_CERT_FILE "$pdir/client.crt"
   set_env HOST_PROBE_KEY_FILE "$pdir/client.key"
-  after=$(grep -E '^HOST_PROBE(S|_CERT_FILE|_KEY_FILE)=' "$env_file" || true)
+  set_env HOST_UPDATE_LISTEN "$(host_update_listen "$roles_file")"
+  after=$(grep -E '^HOST_(PROBE(S|_CERT_FILE|_KEY_FILE)|UPDATE_LISTEN)=' "$env_file" || true)
   echo "servers: ${list:-none (roles.env names none)}"
   [ "$before" != "$after" ]
 }
+
+# Where the update helpers fetch their orders: THIS_ADDR:HOST_UPDATE_PORT of roles.env, 127.0.0.1:9101 without one.
+host_update_listen() (
+  THIS_ADDR="" HOST_UPDATE_PORT=""
+  # shellcheck disable=SC1090
+  [ ! -f "$1" ] || . "$1"
+  [[ $THIS_ADDR =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || THIS_ADDR=127.0.0.1
+  [[ ${HOST_UPDATE_PORT:-9101} =~ ^[0-9]{2,5}$ ]] || HOST_UPDATE_PORT=9101
+  printf '%s:%s' "$THIS_ADDR" "${HOST_UPDATE_PORT:-9101}"
+)
 
 # One setting in the console's settings file: replaced, or added at the end.
 set_env() {

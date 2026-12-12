@@ -1,12 +1,20 @@
+/**
+ * The security watch (ADR 0013, step S3 of the plan "Images und Sicherheitswache"): once a day the console
+ * checks what is installed where (ADR 0012) against the known advisories (api.osv.dev) and Node's security
+ * releases (nodejs.org). It keeps each finding per advisory, package and place, resolves what is no longer
+ * there, and mails each new high or critical finding once; a critical one still open after seven days once
+ * more. Since ADR 0027 it also checks every server's own system (security-hosts.ts). Only package names and
+ * versions leave the console.
+ */
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Auth, AuthError } from "./auth.js";
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import { guard } from "./guard.js";
-import type { InventoryItem } from "./inventory.js";
 import { sendAsConsole } from "./mail-send.js";
 import { handOrgFindings } from "./org-findings.js";
+import { hostFindings } from "./security-hosts.js";
 import {
   debianRelease,
   fixedOf,
@@ -19,24 +27,16 @@ import {
   type Target,
   type Vuln,
 } from "./security-osv.js";
+import { json, OSV, places, type Fetcher, type Finding } from "./security-places.js";
 
-/*
- * The security watch (ADR 0013, step S3 of the plan "Images und Sicherheitswache"): once a day the console
- * checks what is installed where (ADR 0012) against the known advisories (api.osv.dev) and Node's security
- * releases (nodejs.org). It keeps each finding per advisory, package and place, resolves what is no longer
- * there, and mails each new high or critical finding once; a critical one still open after seven days once
- * more. Only package names and versions leave the console.
- */
+export type { Fetcher, Finding } from "./security-places.js";
 
-const OSV = "https://api.osv.dev/v1";
 const NODE_RELEASES = "https://nodejs.org/dist/index.json";
-const TIMEOUT_MS = 30_000;
 const BATCH = 500;
 const MAX_ADVISORIES = 3000;
 /** At most this many lines in one mail; the page has them all. */
 const MAIL_LINES = 50;
 
-export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 export interface WatchDeps {
   fetch: Fetcher;
   /** One mail to one address. */
@@ -44,70 +44,6 @@ export interface WatchDeps {
   /** The page the mails link to. */
   page: string;
 }
-
-interface Place {
-  scope: "server" | "lab";
-  keyPrefix: string;
-  place: string;
-  host: string | null;
-  app: string | null;
-  nodeId: string | null;
-  versionId: string | null;
-  items: InventoryItem[];
-}
-
-/** Every place with what is installed there. */
-async function places(db: Db): Promise<Place[]> {
-  const servers = await db.admin<{ host: string; app: string; items: InventoryItem[] }[]>`
-    select host, app, items from platform.server_inventory order by host, app`;
-  const labs = await db.admin<
-    { nodeId: string; versionId: string; node: string | null; title: string; number: number; items: InventoryItem[] }[]
-  >`
-    select p.node_id, p.version_id, n.name as node, i.title, v.number, p.items
-      from platform.lab_image_packages p
-      join platform.lab_image_versions v on v.id = p.version_id
-      join platform.lab_images i on i.id = v.image_id
-      left join platform.lab_nodes n on n.id = p.node_id
-     order by n.name nulls last, i.key, v.number`;
-  return [
-    ...servers.map((s) => ({
-      scope: "server" as const,
-      keyPrefix: `server|${s.host}|${s.app}`,
-      place: `${s.host} · ${s.app}`,
-      host: s.host,
-      app: s.app,
-      nodeId: null,
-      versionId: null,
-      items: s.items,
-    })),
-    ...labs.map((l) => ({
-      scope: "lab" as const,
-      keyPrefix: `lab|${l.nodeId}|${l.versionId}`,
-      place: `${l.node ?? l.nodeId.slice(0, 8)} · ${l.title} v${l.number}`,
-      host: null,
-      app: null,
-      nodeId: l.nodeId,
-      versionId: l.versionId,
-      items: l.items,
-    })),
-  ];
-}
-
-const json = async <T>(fetch: Fetcher, url: string, body?: unknown): Promise<T> => {
-  const r = await fetch(url, {
-    method: body === undefined ? "GET" : "POST",
-    headers: {
-      accept: "application/json",
-      "content-type": "application/json",
-      "user-agent": "AcademyAdmin/1.0 (security watch)",
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    redirect: "error",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
-  return (await r.json()) as T;
-};
 
 const targetKey = (t: Target) => `${t.ecosystem}|${t.name}|${t.version}`;
 
@@ -154,19 +90,6 @@ async function records(fetch: Fetcher, ids: string[]): Promise<Map<string, Vuln>
   };
   await Promise.all(Array.from({ length: 8 }, worker));
   return out;
-}
-
-export interface Finding {
-  key: string;
-  place: Place;
-  ecosystem: string;
-  package: string;
-  version: string;
-  advisory: string;
-  aliases: string[];
-  severity: Severity;
-  summary: string | null;
-  fixed: string[];
 }
 
 /** What the advisories and Node's releases say about every place. */
@@ -229,7 +152,10 @@ export async function findings(
         });
     }
   }
-  return { list, packages: wanted.size, advisories: unique.length };
+  // The servers' own Debian packages: the advisories the updates apt offers fix (ADR 0027).
+  const hosts = await hostFindings(db, fetch);
+  list.push(...hosts.list);
+  return { list, packages: wanted.size + hosts.packages, advisories: unique.length + hosts.advisories };
 }
 
 const line = (f: {

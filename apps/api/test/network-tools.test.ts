@@ -81,6 +81,55 @@ describe("the probe's installer", () => {
     ]);
   });
 
+  it("writes the installed packages, the updates waiting and the components, well-formed only (ADR 0027)", () => {
+    const raw = mkdtempSync(join(tmpdir(), "probe-packages-"));
+    const d = posix(raw);
+    mkdirSync(join(raw, "bin"));
+    // Stand-ins for dpkg-query and apt-get: printf reads the \t and \n itself.
+    writeFileSync(
+      join(raw, "bin/dpkg-query"),
+      String.raw`#!/bin/sh
+case "$*" in
+  *db:Status-Abbrev*) printf 'ii \topenssl\t3.5.1-1\nii \topenssl\t3.5.1-1\nrc \told\t1.0\nii \tbad"name\t1\n' ;;
+  *'${"$"}{Package}'*) printf 'libssl3t64\topenssl\n' ;;
+  *docker-ce*) printf '5:27.3.1-1~debian.13~trixie' ;;
+  *) exit 1 ;;
+esac
+`,
+    );
+    writeFileSync(
+      join(raw, "bin/apt-get"),
+      `#!/bin/sh
+echo 'NOTE: This is only a simulation!'
+echo 'Inst libssl3t64 [3.5.1-1] (3.5.4-1~deb13u1 Debian-Security:13/stable-security [amd64])'
+echo 'Inst newdep (2.0 Debian:13.3/stable [amd64]) []'
+echo 'Conf libssl3t64 (3.5.4-1~deb13u1 Debian-Security:13/stable-security [amd64])'
+`,
+    );
+    const r = run(
+      [
+        `. '${posix(probeScript)}'`,
+        `chmod +x '${d}/bin/'*`,
+        `packages_script > '${d}/packages.sh'`,
+        `PATH='${d}/bin':"$PATH" sh '${d}/packages.sh' '${d}/out.prom' && cat '${d}/out.prom'`,
+      ].join("\n"),
+    );
+    expect(r.err).toBe("");
+    const lines = r.out
+      .split("\n")
+      .filter((l) => l.startsWith("academy_") && !l.startsWith("academy_host_packages_timestamp"));
+    expect(lines).toEqual([
+      'academy_host_package_info{name="openssl",version="3.5.1-1"} 1',
+      'academy_host_update_info{package="libssl3t64",source="openssl",installed="3.5.1-1",candidate="3.5.4-1~deb13u1",origin="Debian-Security:13/stable-security",security="1"} 1',
+      'academy_host_update_info{package="newdep",source="newdep",installed="",candidate="2.0",origin="Debian:13.3/stable",security="0"} 1',
+      'academy_host_updates_pending{kind="all"} 2',
+      'academy_host_updates_pending{kind="security"} 1',
+      "academy_host_reboot_required 0",
+      'academy_host_component_info{name="docker",version="27.3.1"} 1',
+    ]);
+    expect(r.out).toMatch(/^academy_host_packages_timestamp_seconds \d+$/m);
+  });
+
   it("takes the console's client certificate by a file or by the CLIENT_CERT_B64 line of a copy", () => {
     expect(readFileSync(probeScript, "utf8")).toMatch(/^CLIENT_CERT_B64=""$/m);
     expect(readFileSync(probeScript, "utf8")).toContain("--client-cert) cert_file=");

@@ -15,6 +15,13 @@ import type postgres from "postgres";
 import type { Db, Sql } from "./db.js";
 import { probeAlerts, type AlertDeps } from "./server-probes/alerts.js";
 import { ProbeError, fetchProbe, redisAnswers } from "./server-probes/connect.js";
+import {
+  dropStaleHostPackages,
+  packagesOf,
+  recordHostPackages,
+  updatesOf,
+  type HostPackages,
+} from "./server-packages.js";
 import { used, type Metric_, type ProbeConfig, type ProbeData, type ProbeTarget } from "./server-probes/shared.js";
 
 export { UNREACHABLE_ALERT_MS, alert, openTicket, probeAlerts, type AlertDeps } from "./server-probes/alerts.js";
@@ -280,12 +287,16 @@ export async function readProbe(db: Db, target: ProbeTarget, probe: ProbeTls, no
     checkedAt: now.toISOString(),
   };
   let data: ProbeData;
+  let packages: HostPackages | null = null;
   try {
     const answer = await pinnedAnswer(db, target, probe, pin);
-    const machine = machineOf(parseMetrics(answer.text), previous);
+    const metrics = parseMetrics(answer.text);
+    const machine = machineOf(metrics, previous);
+    packages = packagesOf(metrics);
     data = {
       ...base,
       ...machine,
+      updates: packages ? updatesOf(packages) : null,
       host: machine.host || target.labNode || target.address,
       reachable: true,
       error: null,
@@ -306,6 +317,7 @@ export async function readProbe(db: Db, target: ProbeTarget, probe: ProbeTls, no
     data.redis = await redisAnswers(target.address, probe.redisTlsPort, probe.ca);
   }
   await recordSample(db, target, data, now);
+  if (packages) await recordHostPackages(db, target, data.host, packages);
   return data;
 }
 
@@ -341,6 +353,7 @@ export async function readServerProbes(
   }
   // A server no longer named and silent for a day goes from the list; the history stays its time.
   await db.admin`delete from admin.server_samples where sampled_at < now() - interval '1 day'`;
+  await dropStaleHostPackages(db);
   await db.admin`delete from admin.server_history where sampled_at < now() - make_interval(days => ${HISTORY_DAYS})`;
   return written;
 }

@@ -1,9 +1,8 @@
-import type { InventoryItem } from "./inventory.js";
-
-/*
+/**
  * What the security watch (ADR 0013) asks the known advisories: which OSV package an inventory item is, how bad
  * an advisory is, and which versions fix it. Pure functions; security-watch.ts does the fetching and the keeping.
  */
+import type { InventoryItem } from "./inventory.js";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "unknown";
 export const RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 };
@@ -30,8 +29,17 @@ export function debianRelease(items: InventoryItem[]): string | null {
 /** The OSV package of an inventory item, or null when OSV has none for it. */
 export function targetOf(item: InventoryItem, release: string | null): Target | null {
   if (item.kind === "component") {
+    const version = item.version.replace(/^v/, "");
+    // A server's docker and containerd (ADR 0027): moby's Go module has no go.mod tags (+incompatible), and
+    // containerd moved to a /v2 module with its second major version.
+    if (item.name === "docker")
+      return { ecosystem: "Go", name: "github.com/docker/docker", version: `${version}+incompatible` };
+    if (item.name === "containerd") {
+      const major = Number(/^(\d+)\./.exec(version)?.[1] ?? 0);
+      return { ecosystem: "Go", name: `github.com/containerd/containerd${major >= 2 ? `/v${major}` : ""}`, version };
+    }
     const c = COMPONENTS[item.name];
-    return c ? { ...c, version: item.version.replace(/^v/, "") } : null;
+    return c ? { ...c, version } : null;
   }
   switch (item.ecosystem) {
     case "npm":

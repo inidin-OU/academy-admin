@@ -41,6 +41,22 @@ export interface Host {
   dataFolders: { folder: string; bytes: number; onDataDir: boolean }[];
   database: { version: string; sizeBytes: number; connections: number; maxConnections: number } | null;
   redis: { reachable: boolean; tls: boolean; error: string | null } | null;
+  /** The updates apt offers there (ADR 0027); null while its probe writes no package facts. */
+  updates: {
+    all: number;
+    security: number;
+    rebootRequired: boolean;
+    reportedAt: string;
+    components: { name: string; version: string }[];
+    list: {
+      package: string;
+      source: string;
+      installed: string;
+      candidate: string;
+      origin: string;
+      security: boolean;
+    }[];
+  } | null;
 }
 /** The state of all servers now (GET /server): the limits, each host, the database and the open alerts. */
 export interface Status {
@@ -50,7 +66,7 @@ export interface Status {
   warnShare: number;
   level: Level;
   hosts: Host[];
-  probes: { configured: boolean; servers: number };
+  probes: { configured: boolean; servers: number; unwatchedDatabase: string | null };
   database: {
     name: string;
     version: string;

@@ -84,6 +84,7 @@ describe("the security watch (ADR 0013)", () => {
   it("finds, mails once, resolves, and shows it to the watching team", async () => {
     await sql`delete from server_inventory`;
     await sql`delete from lab_image_packages`;
+    await db.admin`delete from admin.host_packages`;
     await db.admin`delete from admin.security_findings`;
     await db.admin`update admin.security_watch set recipients = '{ops@example.test}', started_at = null, finished_at = null, error = null`;
     const items = (lodash: string) => [

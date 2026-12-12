@@ -9,8 +9,9 @@ Every server of the installation shows in the admin console's server status as i
   - TLS 1.3 only.
   - It answers only the console's probe client certificate.
 - **A timer, `academy-host-probe-facts`**: it writes the commit of every `/opt/academy/<repo>/current`, nothing else.
+- **A timer and a path unit, `academy-host-probe-packages`** (ADR 0027): once an hour, and soon after dpkg changed anything, it writes the installed Debian source packages with their versions, the updates apt offers (package, source package, version now and offered, origin, security or not), whether a restart is due, and the versions of docker, containerd and gVisor (`runsc`) where they are. It runs as the probe's user without network in a read-only system: `apt-get -s` only simulates, without a lock and without writing apt's cache. The lists are as fresh as the system's daily `apt update` left them.
 
-The probe sends nothing by itself and takes no commands.
+The probe sends nothing by itself and takes no commands. Nothing of it changes the server.
 
 The probe reads:
 - load, CPU, memory and uptime;
@@ -52,6 +53,21 @@ Lab nodes show by their address in `lab_nodes`.
 
 A server added later: its address into `LIVE_ADDRS` (or the variable of its role) in the console's `/etc/academy/roles.env`, then `sudo deploy/update.sh` in the console's checkout writes `HOST_PROBES` anew.
 
+## Updates sent from the console
+
+Beside the probe lies `host-update.sh` (ADR 0029). The probe's `install.sh` installs it when it finds it in the same folder: copy both, and `client.crt`, to a server that has no checkout.
+
+- Every minute the helper asks the console for an order. It uses the console's private address from `roles.env` (`ADMIN_ADDRS`, else `PORTAL_ADDRS`) or `HOST_UPDATE_CONSOLE=<address>`, and port 9101.
+  - It shows the probe's own certificate.
+  - It trusts only the console's probe certificate.
+- It runs only what a person sent in the console, and checks every order itself:
+  - exact versions of packages already installed, never down, nothing removed;
+  - services the probe watches;
+  - a restart of the server.
+- Its log is `/var/log/academy-host-update.log`.
+- **The console's side:** its update writes `HOST_UPDATE_LISTEN` (`THIS_ADDR:9101`). `academy-network` (version 7) opens that port on the console's machine to the other servers in `roles.env`. Where the console's machine has another firewall, open 9101 there to every server's address.
+- Only Debian. Elsewhere the helper doesn't install, and that server's updates stay by hand.
+
 ## Its certificate
 
 - The probe makes its own self-signed certificate once and keeps it.
@@ -63,7 +79,10 @@ A server added later: its address into `LIVE_ADDRS` (or the variable of its role
 Install node_exporter 1.x yourself with:
 - the arguments of `args()` in `deploy/host-probe/install.sh`;
 - the `web.yml` of `web_yml()`;
-- the facts script.
+- the facts script;
+- the package facts script (`packages_script()`), which needs `dpkg-query` and `apt-get`.
+
+A server set up before ADR 0027 gets the package facts when `install.sh` runs there again; the server page says which servers write none yet.
 
 ## Removing it
 
@@ -71,4 +90,4 @@ Install node_exporter 1.x yourself with:
 sudo bash install.sh --remove
 ```
 
-This removes the package, the settings and the timer.
+This removes the package, the settings, the timers and the update helper.

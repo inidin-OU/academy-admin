@@ -3,8 +3,10 @@
  * server's host probe (server-probes.ts) and keeps the last answer in admin.server_samples: the
  * database server, every lab node, the portal's and the console's machine, the website's and the
  * live servers once they run apart. One entry per server with its roles, whether it answers, its
- * units, commits and data folders, and a state from the limits (a limit passed opens a ticket).
+ * units, commits and data folders, and a state from the limits (a limit passed opens a ticket). Since ADR 0027
+ * also the updates apt offers there and whether a restart is due.
  */
+import type { HostUpdates } from "./server-packages.js";
 
 /** The limits that open a ticket, as shares (load: per CPU); the portal's SERVER_LIMITS were the same. */
 export const LIMITS = { load: 1.5, memory: 0.9, disk: 0.9, connections: 0.8 } as const;
@@ -57,6 +59,7 @@ interface SampleData extends Machine {
   dataFolders?: { folder: string; bytes: number; onDataDir: boolean }[];
   database?: { version: string; sizeBytes: number; connections: number; maxConnections: number } | null;
   redis?: { reachable: boolean; tls: boolean; error: string | null } | null;
+  updates?: HostUpdates | null;
 }
 /** A server's newest sample as stored. */
 export interface Sample {
@@ -171,6 +174,8 @@ export function hostsOf(samples: Sample[], now = Date.now()) {
       redis: d.redis ?? null,
       dataDirs,
       dataFolders,
+      // null: the server's probe writes no package facts yet (installed before ADR 0027; its install.sh again).
+      updates: d.updates ?? null,
     };
   });
   const rank = (roles: string[]) => Math.min(ROLES.length, ...roles.map(rankOf));
@@ -217,4 +222,24 @@ export function summaryOf(points: Point[], metric: "load" | "memory" | "disk") {
     limit: LIMITS[metric],
     level: levelOf(peak.value, LIMITS[metric]),
   };
+}
+
+/** The address or name of a database URL's server, or null when it can't be read. */
+const dbHostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^\[|\]$/g, "") || null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The database server when no probe covers it (ADR 0027): its host taken from the console's database URL. On the
+ * console's own machine (loopback, a socket) the console's probe covers it. Null when a server with the role db or
+ * that address is read.
+ */
+export function unwatchedDatabase(databaseUrl: string, hosts: { address: string; roles: string[] }[]): string | null {
+  const host = dbHostOf(databaseUrl);
+  if (!host || host === "localhost" || host.startsWith("127.") || host === "::1" || host.startsWith("/")) return null;
+  return hosts.some((h) => h.address === host || h.roles.includes("db")) ? null : host;
 }
