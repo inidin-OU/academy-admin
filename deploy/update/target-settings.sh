@@ -13,13 +13,13 @@ host_probe() {
   log "Host probes"
   # The API (user academy-admin) reads the certificate below: it must pass through $CONFIG_DIR, which
   # older installations made 0700 for root. 0710 lets it pass, not list; the files there stay 0600.
-  chgrp academy-admin "$CONFIG_DIR" 2>/dev/null && chmod 0710 "$CONFIG_DIR" || echo "!! $CONFIG_DIR: the console's user can't pass through to its probe certificate"
+  chgrp academy-admin "$CONFIG_DIR" 2>/dev/null && chmod 0710 "$CONFIG_DIR" || warn "$CONFIG_DIR: the console's user can't pass through to its probe certificate" 2>&1
   install -d -m 0755 "$pdir"
   if [ ! -s "$pdir/client.key" ] || [ ! -s "$pdir/client.crt" ]; then
     openssl req -x509 -new -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -days 3650 \
       -keyout "$pdir/client.key" -out "$pdir/client.crt" -subj "/CN=academy console host probe client" \
       -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,digitalSignature,keyCertSign" \
-      -addext "extendedKeyUsage=clientAuth" 2>/dev/null || { echo "!! the probe client certificate could not be made: the console reads no server"; return 1; }
+      -addext "extendedKeyUsage=clientAuth" 2>/dev/null || { err "the probe client certificate could not be made: the console reads no server" 2>&1; return 1; }
     echo "new probe client certificate: $pdir/client.crt (every server's probe needs it: the install guide's step on the host probes)"
   fi
   chown root:academy-admin "$pdir/client.key" 2>/dev/null || true
@@ -75,7 +75,7 @@ deploy_target() {
   branch=$(repo_git symbolic-ref --quiet --short HEAD 9>&-) ||
     fail "the checkout is on no branch (an older deploy/update.sh left it there): sudo git -C $dir checkout main && sudo git -C $dir pull --ff-only, then this again"
   origin=$(repo_git rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}' 9>&-) ||
-    echo "!! no origin/main in this checkout to compare with: deploying the checkout as it is"
+    warn "no origin/main in this checkout to compare with: deploying the checkout as it is" 2>&1
   if [ -z "$request" ]; then
     commit=$(repo_git rev-parse HEAD)
     [ -n "$origin" ] || return 0
@@ -88,13 +88,13 @@ deploy_target() {
   commit=$(repo_git rev-parse --verify --quiet "$request^{commit}" 9>&-) || fail "unknown commit $request"
   repo_git merge-base --is-ancestor "$commit" "${origin:-HEAD}" 9>&- || fail "$request isn't on origin/main"
   [ "$commit" != "$(repo_git rev-parse HEAD)" ] || return 0
-  trap back_to_branch EXIT
+  ui_on_exit back_to_branch
   repo_git checkout --quiet --detach "$commit" 9>&- || fail "$request could not be checked out"
 }
 
 # The checkout back on its branch after a <commit> was built (deploy_target).
 back_to_branch() {
-  repo_git checkout --quiet "$branch" 9>&- 2>/dev/null || echo "!! the checkout is still on ${commit:0:12}: sudo git -C $dir checkout $branch"
+  repo_git checkout --quiet "$branch" 9>&- 2>/dev/null || warn "the checkout is still on ${commit:0:12}: sudo git -C $dir checkout $branch" 2>&1
 }
 
 # academy-admin-api.service reads the shared keys' files after admin.env (EnvironmentFile=, read by systemd as root,
@@ -102,7 +102,7 @@ back_to_branch() {
 # reloads. Returns 1 when the unit isn't there or names no admin.env to put them after. ACADEMY_SYSTEMD_DIR is for the tests.
 unit_key_files() {
   local unit=${ACADEMY_SYSTEMD_DIR:-/etc/systemd/system}/academy-admin-api.service tmp
-  [ -f "$unit" ] || { echo "!! no $unit (install.sh writes it)" >&2; return 1; }
+  [ -f "$unit" ] || { err "no $unit (install.sh writes it)"; return 1; }
   tmp=$(mktemp "$unit.XXXXXX") || return 1
   if ! awk -v env="$env_file" -v k1="EnvironmentFile=$(key_file CONSOLE_KMS_KEY)" -v k2="EnvironmentFile=$(key_file MAIL_SETTINGS_KEY)" '
     $0 == k1 || $0 == k2 { next }
@@ -110,7 +110,7 @@ unit_key_files() {
     !done && ($0 == "EnvironmentFile=" env || $0 == "EnvironmentFile=-" env) { print k1; print k2; done = 1 }
     END { exit !done }' "$unit" > "$tmp"; then
     rm -f "$tmp"
-    echo "!! $unit has no EnvironmentFile=$env_file to read the key files after" >&2
+    warn "$unit has no EnvironmentFile=$env_file to read the key files after"
     return 1
   fi
   if cmp -s "$tmp" "$unit"; then rm -f "$tmp"; return 0; fi
@@ -146,7 +146,7 @@ portal_settings() {
 import_portal_mail() {
   [ -n "$portal_env" ] && [ -r "$portal_env" ] && [ -f "$APP_DIR/current/apps/api/dist/mail-import-cli.js" ] || return 0
   (cd "$APP_DIR/current/apps/api" && node "${node_env[@]}" dist/mail-import-cli.js < "$portal_env") 9>&- ||
-    echo "!! the portal's mail settings weren't imported (above): set them under Mail in the console"
+    warn "the portal's mail settings weren't imported (above): set them under Mail in the console" 2>&1
 }
 
 # The operator's settings the portal read from its environment before the console kept them (the
@@ -155,7 +155,7 @@ import_portal_mail() {
 import_portal_operator_settings() {
   [ -n "$portal_env" ] && [ -r "$portal_env" ] && [ -f "$APP_DIR/current/apps/api/dist/settings-import-cli.js" ] || return 0
   (cd "$APP_DIR/current/apps/api" && node "${node_env[@]}" dist/settings-import-cli.js < "$portal_env") 9>&- ||
-    echo "!! some of the portal's operator settings weren't imported (above): set them in the console"
+    warn "some of the portal's operator settings weren't imported (above): set them in the console" 2>&1
 }
 
 # Whether the database has the grants of this checkout's role files: deploy/db/setup.sh notes their

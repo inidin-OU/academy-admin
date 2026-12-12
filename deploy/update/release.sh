@@ -37,7 +37,7 @@ platform_waiting() {
     left=$(db_env "$(setting "$env_file" DATABASE_URL)" psql -X -qtA -c "select count(*) || ':' || coalesce((select obj_description(c.oid, 'pg_class') ~ '$note' from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'schema_migrations'), false) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relname in ('${tables//,/','}')" 9>&-) || continue
     case $left in
       0:*) ;;
-      *:true) echo "!! the operator's tables are still in the portal's schema, and the portal's new version is in: run sudo ./install.sh --db-setup here now (it moves them into platform)" ;;
+      *:true) warn "the operator's tables are still in the portal's schema, and the portal's new version is in: run sudo ./install.sh --db-setup here now (it moves them into platform)" 2>&1 ;;
       *) echo "the operator's tables are still in the portal's schema: they move with sudo ./install.sh --db-setup here once the portal is updated (the portal's ADRs 0449 and 0459)" ;;
     esac
   done

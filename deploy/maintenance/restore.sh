@@ -80,7 +80,7 @@ erasure_log_save() {
     (shared_keys_env; cd "$portal_dir/apps/api" && runuser -u "$user" -- node --env-file="$portal_env" "$cli" save) 9>&-
   else
     (shared_keys_env; cd "$portal_dir/apps/api" && node --env-file="$portal_env" "$cli" save) 9>&-
-  fi || echo "!! the erasure log's file could not be brought up to date (the API keeps it every ten minutes)"
+  fi || warn "the erasure log's file could not be brought up to date (the API keeps it every ten minutes)" 2>&1
 }
 
 maintenance_restore() {
@@ -166,7 +166,7 @@ maintenance_restore() {
   done
 
   if [ -n "$failed_schema" ]; then
-    echo "!! restoring the schema $failed_schema failed; the schemas before it go back from the copy"
+    warn "restoring the schema $failed_schema failed; the schemas before it go back from the copy" 2>&1
     local back=""
     # The failed schema's own transaction rolled back, but a restore of platform may have dropped the
     # portal's views on its tables (cascade): every schema of the plan is put back, in the same order.
@@ -199,10 +199,10 @@ maintenance_restore() {
   # The console: its schema is the backup's, its code the running release: migrate forward, start.
   if [ -f "$admin_app/current/apps/api/dist/migrate-cli.js" ]; then
     log "The console's migrations on the restored schemas"
-    (shared_keys_env; cd "$admin_app/current/apps/api" && node --env-file="$admin_env" dist/migrate-cli.js) 9>&- || echo "!! the console's migrations failed: look at them before using the console"
+    (shared_keys_env; cd "$admin_app/current/apps/api" && node --env-file="$admin_env" dist/migrate-cli.js) 9>&- || warn "the console's migrations failed: look at them before using the console" 2>&1
   fi
   systemctl start "$api_unit_name" 9>&- 2>/dev/null || true
-  healthy "http://127.0.0.1:$admin_api_port/api/healthz" || echo "!! the console's API doesn't answer: journalctl -u academy-admin-api"
+  healthy "http://127.0.0.1:$admin_api_port/api/healthz" || warn "the console's API doesn't answer: journalctl -u academy-admin-api" 2>&1
 
   if [ -n "$portal_there" ]; then
     stamp=$(date -u +%Y%m%dT%H%M%SZ)

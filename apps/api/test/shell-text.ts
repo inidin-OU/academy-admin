@@ -29,3 +29,11 @@ export function shellText(file: string): string {
   }
   return out.join("\n");
 }
+
+/**
+ * A line that sources deploy/ui.sh (ADR 0626), for a test that runs a function taken out of a script: the function
+ * says what it does with ok, warn, err and fail, which the script itself has from ui.sh.
+ */
+export function uiSource(): string {
+  return `. '${root.replace(/\\/g, "/")}deploy/ui.sh'`;
+}

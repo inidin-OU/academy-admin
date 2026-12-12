@@ -17,6 +17,11 @@
 # (RFC 3161), which signs the time; see ADR 0299.
 set -euo pipefail
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+
+
 sources_dir=/etc/academy/chrony
 sources=$sources_dir/official-time.sources
 
@@ -64,7 +69,7 @@ sourcedir %s
     # chrony didn't take the line: back to the file as it was, rather than a server without a clock.
     cp -p "$conf.before-academy" "$conf"
     restart_chrony || true
-    echo "!! chrony didn't start with the new line; $conf is as it was before, the clock stays on its previous sources" >&2
+    warn "chrony didn't start with the new line; $conf is as it was before, the clock stays on its previous sources"
     exit 1
   fi
   echo "Official time: added \"sourcedir $sources_dir\" to $conf (the file as it was: $conf.before-academy) and restarted chrony"
@@ -86,7 +91,7 @@ else
   if ! running; then
     cp -p "$conf.before-academy-authselect" "$conf"
     restart_chrony || true
-    echo "!! chrony didn't start with \"authselectmode prefer\"; $conf is as it was before" >&2
+    warn "chrony didn't start with \"authselectmode prefer\"; $conf is as it was before"
     exit 1
   fi
   echo "Official time: added \"authselectmode prefer\" to $conf and restarted chrony"
@@ -99,7 +104,7 @@ for _ in $(seq 1 30); do [ "$(with_keys)" -gt 0 ] && break; sleep 1; done
 if [ "$(with_keys)" -eq 0 ]; then
   rm -f "$sources"
   chronyc reload sources >/dev/null 2>&1 || restart_chrony || true
-  echo "!! no authenticated time source could be reached (NTS, TCP port 4460 outwards): the official sources are taken out again, the clock stays on its previous sources" >&2
+  warn "no authenticated time source could be reached (NTS, TCP port 4460 outwards): the official sources are taken out again, the clock stays on its previous sources"
   chronyc -n sources 2>/dev/null | sed 's/^/   /' >&2 || true
   exit 1
 fi
@@ -114,6 +119,6 @@ followed=$(chronyc -n sources 2>/dev/null | awk '/^\^\*/ { print $2 }')
 if [ -n "$followed" ] && chronyc -n authdata 2>/dev/null | awk -v s="$followed" 'NR > 2 && $1 == s && $2 == "NTS" { found = 1 } END { exit !found }'; then
   echo "Official time: the clock follows $followed, an authenticated source"
 else
-  echo "!! the clock follows ${followed:-no source yet}, which is not one of the authenticated sources" >&2
+  warn "the clock follows ${followed:-no source yet}, which is not one of the authenticated sources"
 fi
 chronyc tracking 2>/dev/null | grep -E "^(Reference ID|Stratum|System time|Leap status)" | sed 's/^/   /' || true

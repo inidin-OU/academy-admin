@@ -164,22 +164,22 @@
     {
       "file": "deploy/academy-network",
       "from": "deploy/academy-network",
-      "sha256": "b7ce5dcfda3026efe43b1cdfdf21393845757af3f4192c163f151a9686f3f8e7"
+      "sha256": "40af80aeb82091ea9c84ccd7b2e91bbbe616e6aaf3b6e54e3da0883c32e9b5f6"
     },
     {
       "file": "deploy/answers.sh",
       "from": "deploy/answers.sh",
-      "sha256": "8ec07294e397041f99a26e8fc4c394927ab1aa84315f06f4576ce4c31a1613cd"
+      "sha256": "27cf7728d713c729b4cb2251c10d477b360eb143768d518eae6cc2983d6331c9"
     },
     {
       "file": "deploy/data-dir.sh",
       "from": "deploy/data-dir.sh",
-      "sha256": "dac0459f6ac52f839239644cfc7cd44f4ba1f4d50b51e1fe752e4fee22791d88"
+      "sha256": "22f431ec8118f7a5199da200014773d3b909b08ca64956dbe414ceb359c26ed5"
     },
     {
       "file": "deploy/db/ask.sh",
       "from": "deploy/db/ask.sh",
-      "sha256": "f823427602684257a87411c3fcf4b7a7b86ce7ed057e81db9b07d0d4278b0b1d"
+      "sha256": "bd8bd8e23b444f2746742845aa6a3c5e2e9bc4dba098026aceb3f1a0dd49b0ff"
     },
     {
       "file": "deploy/epel.sh",
@@ -189,12 +189,12 @@
     {
       "file": "deploy/host-probe/install.sh",
       "from": "deploy/host-probe/install.sh",
-      "sha256": "67d93f0f550e1c49ddae08eaa128664e100a1e3dd5de20bf8c56bb72fa37b8f8"
+      "sha256": "0075d31b14f820b83f8407fa910588c1865b1201da528f0f8da481a2454b584e"
     },
     {
       "file": "deploy/keys.sh",
       "from": "deploy/keys.sh",
-      "sha256": "5d3f1c8489d4e5f86615ab21c2acdda0cc91045622a82ff245fc0853aa33d2a2"
+      "sha256": "903902dac03e0f507559b1a3d17cdb7e83e18dfc692a8be6e7fef35d922f3563"
     },
     {
       "file": "deploy/maintenance/academy-maintenance.html",
@@ -209,7 +209,7 @@
     {
       "file": "deploy/nginx-catch-all.sh",
       "from": "deploy/nginx-catch-all.sh",
-      "sha256": "6b7e835d2b8612dcb28ef6d2bae0aae3ad0fdad80f377233178a0ea681426a48"
+      "sha256": "06d672a2ff8675c0cd2611f34c0b382c844e33887ffc361ad3d7961b4fe30d77"
     },
     {
       "file": "deploy/node-release.env",
@@ -219,7 +219,12 @@
     {
       "file": "deploy/sizing.sh",
       "from": "deploy/sizing.sh",
-      "sha256": "4432d80b163dc6469ddd43ba0a0f62af6c9372603cd4ff8e896fb0dd627f464b"
+      "sha256": "ba59c918fbde0c08328ecf18523b48a4689e2c990ad432a9cd34a30b6489e729"
+    },
+    {
+      "file": "deploy/ui.sh",
+      "from": "deploy/ui.sh",
+      "sha256": "9c60ee5cea6cbc666c5861088d2462aa70e6a26261b8180d308cc1fd95488f2e"
     },
     {
       "file": "docs/development-keys.md",

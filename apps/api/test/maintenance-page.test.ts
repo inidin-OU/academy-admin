@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 const repo = (path: string) =>
   readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8").replace(/\r\n/g, "\n");
@@ -109,6 +109,7 @@ server {
       const script = [
         // As in update.sh: the function must not stop the deploy under set -e.
         "set -euo pipefail",
+        uiSource(),
         fn("maintenance_page"),
         fn("maintenance_page_install"),
         fn("maintenance_restore"),

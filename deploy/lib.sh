@@ -5,6 +5,10 @@
 # /etc/academy/keys), sourced here.
 # shellcheck shell=bash
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+
 # shellcheck source=deploy/keys.sh
 . "$(dirname "${BASH_SOURCE[0]}")/keys.sh"
 
@@ -74,7 +78,7 @@ free_port() {
 # sync_portal_settings <the portal's settings> <the console's settings>; returns 0 when the console's changed.
 sync_portal_settings() {
   local portal_env=$1 env_file=$2 key value tunnel="false" wanted="" tmp
-  [ -f "$portal_env" ] || { echo "!! the portal's settings ($portal_env) are missing: the shared settings stay as they are"; return 1; }
+  [ -f "$portal_env" ] || { err "the portal's settings ($portal_env) are missing: the shared settings stay as they are" 2>&1; return 1; }
   # Never the portal's master key: a KMS_MASTER_KEY an older deploy copied goes below (the console
   # refuses to start with it in production).
   # CONSOLE_KMS_KEY is the console's own since the portal's ADR 0449, in its file under KEYS_DIR (deploy/keys.sh):
@@ -128,17 +132,17 @@ make_keys() {
   local env_file=$1 portal_env=${2:-} name made=1
   # shellcheck disable=SC2086 # the names, one word each
   keys_take_over "$env_file" $KEYS_SHARED || {
-    echo "!! a shared key in $env_file differs from its file in $KEYS_DIR (above): the copies stay in $env_file. Find out which one opens the sealed settings (the console's Mail and Settings say what they can't open), keep that one in $KEYS_DIR and remove the other from $env_file, then run this again" >&2
+    warn "a shared key in $env_file differs from its file in $KEYS_DIR (above): the copies stay in $env_file. Find out which one opens the sealed settings (the console's Mail and Settings say what they can't open), keep that one in $KEYS_DIR and remove the other from $env_file, then run this again"
     return 2
   }
   if [ -z "$(key_get CONSOLE_KMS_KEY)" ] && [ -n "$portal_env" ] && [ -r "$portal_env" ]; then
-    keys_take_over "$portal_env" CONSOLE_KMS_KEY || { echo "!! CONSOLE_KMS_KEY of $portal_env couldn't be taken over" >&2; return 2; }
+    keys_take_over "$portal_env" CONSOLE_KMS_KEY || { warn "CONSOLE_KMS_KEY of $portal_env couldn't be taken over"; return 2; }
   fi
   # A value that isn't a key, in its file or in the settings, is never replaced: what it sealed would be lost.
   for name in $KEYS_SHARED; do
     key_valid "$(key_get "$name")" && continue
     if [ -n "$(key_get "$name")" ] || [ -n "$(key_from "$env_file" "$name")" ]; then
-      echo "!! $name in $(key_file "$name") or $env_file isn't 32 bytes in base64: put the right one into $(key_file "$name"), then run this again" >&2
+      warn "$name in $(key_file "$name") or $env_file isn't 32 bytes in base64: put the right one into $(key_file "$name"), then run this again"
       return 2
     fi
   done
@@ -193,13 +197,13 @@ database_roles() {
   core=$(setting "$env_file" CORE_DATABASE_URL)
   password=$(url_part password "$url")
   db=$(url_part db "$url")
-  [ -n "$url" ] && [ -n "$db" ] || { echo "!! no DATABASE_URL in $env_file: the console's database roles stay as they are"; return 2; }
-  [ -n "$owner" ] || { echo "!! the portal's database role isn't known (its DATABASE_URL): the console's database roles stay as they are"; return 2; }
+  [ -n "$url" ] && [ -n "$db" ] || { warn "no DATABASE_URL in $env_file: the console's database roles stay as they are" 2>&1; return 2; }
+  [ -n "$owner" ] || { warn "the portal's database role isn't known (its DATABASE_URL): the console's database roles stay as they are" 2>&1; return 2; }
   if [ -n "$core" ]; then core_password=$(url_part password "$core"); else core_password=$(new_password); fi
   [[ $password =~ ^[A-Za-z0-9]+$ && $core_password =~ ^[A-Za-z0-9]+$ && $db =~ ^[A-Za-z0-9_-]+$ && $owner =~ ^[A-Za-z0-9_-]+$ ]] ||
-    { echo "!! the database passwords or names in $env_file aren't letters and digits only: set up the roles by hand (deploy/database-role.sql)"; return 2; }
+    { warn "the database passwords or names in $env_file aren't letters and digits only: set up the roles by hand (deploy/database-role.sql)" 2>&1; return 2; }
   role_sql "$repo" database-role.sql "$password" "$core_password" "$db" "$owner" | "$@" >/dev/null ||
-    { echo "!! the console's database roles could not be set up as the database's superuser (above)"; return 2; }
+    { warn "the console's database roles could not be set up as the database's superuser (above)" 2>&1; return 2; }
   [ -z "$core" ] || return 1
   core=$(printf '%s' "$url" | sed -E "s#^([a-z]+://)[^@]*@#\1academy_admin_core:$core_password@#")
   tmp=$(umask 077; mktemp "$env_file.XXXXXX")
@@ -232,12 +236,12 @@ SQL
 split_database_roles() {
   local repo=$1 env_file=$2 owner=$3 db before after
   shift 3
-  [ -n "$(setting "$env_file" CORE_DATABASE_URL)" ] || { echo "!! no CORE_DATABASE_URL in $env_file: academy_admin keeps its rights on the portal's tables"; return 2; }
+  [ -n "$(setting "$env_file" CORE_DATABASE_URL)" ] || { warn "no CORE_DATABASE_URL in $env_file: academy_admin keeps its rights on the portal's tables" 2>&1; return 2; }
   db=$(url_part db "$(setting "$env_file" DATABASE_URL)")
-  [[ $db =~ ^[A-Za-z0-9_-]+$ && $owner =~ ^[A-Za-z0-9_-]+$ ]] || { echo "!! the database or the portal's role isn't known: academy_admin keeps its rights on the portal's tables"; return 2; }
+  [[ $db =~ ^[A-Za-z0-9_-]+$ && $owner =~ ^[A-Za-z0-9_-]+$ ]] || { warn "the database or the portal's role isn't known: academy_admin keeps its rights on the portal's tables" 2>&1; return 2; }
   before=$(role_state_sql | "$@") || return 2
   role_sql "$repo" database-role-split.sql "" "" "$db" "$owner" | "$@" >/dev/null ||
-    { echo "!! academy_admin could not be taken out of the portal's schema (above)"; return 2; }
+    { warn "academy_admin could not be taken out of the portal's schema (above)" 2>&1; return 2; }
   after=$(role_state_sql | "$@") || return 2
   [ "$before" != "$after" ] || return 1
   echo "academy_admin has no rights on the portal's schema any more"

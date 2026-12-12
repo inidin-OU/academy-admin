@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 const repo = (path: string) =>
   readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8").replace(/\r\n/g, "\n");
@@ -52,6 +52,7 @@ describe("legacy_nginx (deploy/update.sh)", () => {
     setUp?.(`${dir}/nginx`);
     const script = [
       "set -euo pipefail",
+      uiSource(),
       fn("legacy_nginx"),
       `nginx() { echo "nginx $*" >> "${dir}/calls"; }`,
       `systemctl() { echo "systemctl $*" >> "${dir}/calls"; }`,

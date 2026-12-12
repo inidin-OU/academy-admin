@@ -28,7 +28,9 @@ here=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 # shellcheck source=deploy/lib.sh
 . "$here/deploy/lib.sh"
 
-fail() { printf '!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../ui.sh"
 
 env_file=${1:?usage: deploy/db/setup.sh <the console settings file>}
 [ -f "$env_file" ] || fail "no settings file $env_file"
@@ -118,7 +120,7 @@ printf '%s\n' "$moved" | sed -n 's/^.*NOTICE: *//p'
 # portal's ADR 0451): after a move it starts again, where it runs on this machine.
 if printf '%s\n' "$moved" | grep -q 'platform: moved ' && systemctl is-active --quiet academy-admin-api.service 2>/dev/null; then
   echo "restarting academy-admin-api.service (the moved tables)"
-  systemctl restart academy-admin-api.service || echo "!! academy-admin-api.service didn't restart: sudo systemctl restart academy-admin-api"
+  systemctl restart academy-admin-api.service || warn "academy-admin-api.service didn't restart: sudo systemctl restart academy-admin-api" 2>&1
 fi
 admin_password=""
 

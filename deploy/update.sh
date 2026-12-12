@@ -39,8 +39,9 @@
 
 set -euo pipefail
 
-log() { printf '\n== %s\n' "$*"; }
-fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
 
 # What a release holds: the build's output and what it needs to run, nothing else.
 RUNTIME=(
@@ -77,7 +78,7 @@ main() {
   flock -n 9 || fail "another deploy is running"
   # New folders onto the data folder before anything writes into them (the portal's ADR 0447); a
   # folder that still holds data on the system disk is named, it moves only with deploy/data-dir.sh move.
-  bash "$dir/deploy/data-dir.sh" apply 9>&- || echo "!! the data folder couldn't take every folder (above; sudo deploy/data-dir.sh status)"
+  bash "$dir/deploy/data-dir.sh" apply 9>&- || warn "the data folder couldn't take every folder (above; sudo deploy/data-dir.sh status)" 2>&1
 
   local request=${1:-}
   if [ "$request" = rollback ]; then rollback; exit $?; fi
@@ -108,7 +109,7 @@ main() {
     *) fail "the shared keys (above): the update stops before it changes anything" ;;
   esac
   # The maintenance backup's script of this checkout, on every run (also when the version already runs).
-  maintenance_tool "$dir/deploy/maintenance.sh" || echo "!! academy-maintenance could not be put in place (above): the maintenance backup runs from the checkout's deploy/maintenance.sh meanwhile"
+  maintenance_tool "$dir/deploy/maintenance.sh" || warn "academy-maintenance could not be put in place (above): the maintenance backup runs from the checkout's deploy/maintenance.sh meanwhile" 2>&1
   # The server-wide settings of every update: the clock and the logs (ADR 0007).
   # What an administrator set in the portal's deploy settings before the console took this over still holds.
   for k in ACADEMY_LOG_RETENTION ACADEMY_LOG_DAYS; do
@@ -116,15 +117,15 @@ main() {
   done
   official_time "$dir"
   log_retention
-  move_tool "$dir" || echo "!! academy-move could not be put in place (above)"
-  sizing_tools "$dir" || echo "!! the sizing tools could not be put in place (above)"
-  restore_check_tool "$dir" || echo "!! the restore check could not be put in place (above): it stays as it was"
+  move_tool "$dir" || warn "academy-move could not be put in place (above)" 2>&1
+  sizing_tools "$dir" || warn "the sizing tools could not be put in place (above)" 2>&1
+  restore_check_tool "$dir" || warn "the restore check could not be put in place (above): it stays as it was" 2>&1
   if [ "$current" = "$commit" ] && [ -z "${ACADEMY_FORCE:-}" ] && healthy; then
     echo "already running and healthy"
     nginx_site "$ADMIN_HOST" "$ADMIN_WEB_PORT" "$ADMIN_API_PORT"
     legacy_nginx "$ADMIN_HOST"
     maintenance_page "$ADMIN_HOST"
-    maintenance_state || echo "!! the maintenance page's state writer could not be set up (above)"
+    maintenance_state || warn "the maintenance page's state writer could not be set up (above)" 2>&1
     if host_probe || [ -n "$key_made" ]; then
       log "Restarting academy-admin-api.service (host probes or a new shared key)"
       systemctl restart academy-admin-api.service 9>&-
@@ -156,7 +157,7 @@ main() {
   maintenance_page "$ADMIN_HOST"
   if switch_to "$commit" && healthy; then
     log "Running $(repo_git log --oneline -1 "$commit")"
-    maintenance_state || echo "!! the maintenance page's state writer could not be set up (above)"
+    maintenance_state || warn "the maintenance page's state writer could not be set up (above)" 2>&1
     prune
     inventory
     first_staff

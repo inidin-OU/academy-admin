@@ -49,8 +49,13 @@ set -uo pipefail
 BACKUP_SCHEMAS="public platform admin"
 EXCLUDED_SCHEMAS="site"
 
-log() { printf '\n== %s\n' "$*"; }
-fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict: deploy/ui.sh (ADR 0626). Installed elsewhere without it, the plain lines.
+# shellcheck source=deploy/ui.sh
+if declare -F ui_end >/dev/null; then :; elif [ -r "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh" ]; then . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"; else
+  log() { printf '\n== %s\n' "$*"; }; say() { printf '%s\n' "$*"; }; ok() { printf 'OK  %s\n' "$*"; }
+  warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
+  ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
+fi
 
 # The last value of a setting in an env file ("" when it isn't there or the file is missing).
 setting() { [ -f "$1" ] || return 0; sed -n "s/^$2=//p" "$1" | tail -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
@@ -205,7 +210,7 @@ pg_tool() {
       best=""
       have=$(pg_dump --version 2>/dev/null | sed -nE '1s/^[^0-9]*([0-9]+).*/\1/p')
       if [ -z "$have" ] || [ "$have" -lt "$major" ]; then
-        echo "!! the database server runs PostgreSQL $major, and the newest pg_dump here is ${have:-none}: pg_dump refuses a newer server. Install postgresql-client-$major (Debian and Ubuntu; from apt.postgresql.org where the distribution has none) or postgresql$major (RHEL-like, from the PostgreSQL project's repository)" >&2
+        warn "the database server runs PostgreSQL $major, and the newest pg_dump here is ${have:-none}: pg_dump refuses a newer server. Install postgresql-client-$major (Debian and Ubuntu; from apt.postgresql.org where the distribution has none) or postgresql$major (RHEL-like, from the PostgreSQL project's repository)"
         return 1
       fi
     fi
@@ -213,7 +218,7 @@ pg_tool() {
   fi
   if [ "$tool" = psql ]; then { [ -n "$best" ] && [ -x "$best/psql" ]; } || best=""; else best=${pg_dir_of[$key]}; fi
   pg_tool_path=${best:+$best/}$tool
-  command -v "$pg_tool_path" >/dev/null || { echo "!! $tool not found here: install the PostgreSQL client of the database server's version" >&2; return 1; }
+  command -v "$pg_tool_path" >/dev/null || { err "$tool not found here: install the PostgreSQL client of the database server's version"; return 1; }
 }
 
 # One query's answer (unaligned, no headers). q <admin|portal> <sql>
@@ -247,7 +252,7 @@ seal_file() {
   seal_cli seal "$(dirname "$f")" "$(basename "$f")" "$f.plain" || rc=$?
   if [ "$rc" = 0 ]; then echo "$(basename "$f"): sealed (the portal's ADR 0448)"; return 0; fi
   mv -f "$f.plain" "$f"
-  [ "$rc" = 3 ] || echo "!! $(basename "$f") couldn't be sealed: it stays unsealed, root only"
+  [ "$rc" = 3 ] || warn "$(basename "$f") couldn't be sealed: it stays unsealed, root only" 2>&1
 }
 # The file to read: a sealed one opened beside it (<file>.plain, root only; the caller removes it), or itself.
 open_file() {
@@ -345,7 +350,7 @@ maintenance_backup() {
       [ "$i" = 1 ] && echo "waiting for $steps course factory steps to finish"
       sleep 15
     done
-    [ "$steps" = 0 ] || echo "!! $steps course factory steps still marked running; they are taken up again after the maintenance"
+    [ "$steps" = 0 ] || warn "$steps course factory steps still marked running; they are taken up again after the maintenance" 2>&1
   else
     echo "no portal here: the backup holds the console's schemas only"
   fi
@@ -449,7 +454,7 @@ list_backups() {
 plain_files=()
 
 main() {
-  trap 'for p in "${plain_files[@]:-}"; do [ -z "$p" ] || rm -f "$p"; done' EXIT
+  ui_on_exit 'for p in "${plain_files[@]:-}"; do [ -z "$p" ] || rm -f "$p"; done'
   local command=${1:-} arg=${2:-} flag=${3:-}
   case $command in
     backup | restore | list) ;;

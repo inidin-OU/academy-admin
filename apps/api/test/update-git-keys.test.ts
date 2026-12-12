@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 /*
  * deploy/update.sh, the same in the console, the portal and the website:
@@ -32,7 +32,7 @@ const fn = (name: string) => {
 const key = (n: number) => Buffer.alloc(32, n).toString("base64");
 
 function run(script: string, env: Record<string, string> = {}) {
-  const r = spawnSync(bash, ["-c", script], {
+  const r = spawnSync(bash, ["-c", `${uiSource()}\n${script}`], {
     encoding: "utf8",
     env: { ...process.env, MSYS_NO_PATHCONV: "1", GIT_CONFIG_NOSYSTEM: "1", ...env },
   });
