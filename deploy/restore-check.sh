@@ -39,6 +39,14 @@
 #   age         the backup is at most two days old (only with RESTORE_BACKUP_TIME_CMD)
 #   cleanup     the throwaway database and the files brought back are gone again
 
+# Status lines and the run's verdict: deploy/ui.sh (ADR 0626). Installed elsewhere without it, the plain lines.
+# shellcheck source=deploy/ui.sh
+if declare -F ui_end >/dev/null; then :; elif [ -r "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh" ]; then . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"; else
+  log() { printf '\n== %s\n' "$*"; }; say() { printf '%s\n' "$*"; }; ok() { printf 'OK  %s\n' "$*"; }
+  warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
+  ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
+fi
+
 restore_check_config() { printf '%s' "${ACADEMY_RESTORE_CHECK_CONFIG:-/etc/academy/restore-check.env}"; }
 
 # The check's rows go in as the API's own role, like every other write of the deploy.
@@ -247,7 +255,7 @@ restore_check() {
   scratch="academy_restore_check_${id//-/}"
   scratch=${scratch:0:63}
   # Whatever happens, nothing brought back stays.
-  trap 'rc_super postgres "drop database if exists \"'"$scratch"'\" with (force)" >/dev/null || true; rc_role_done; rm -rf "'"$work"'"' EXIT
+  ui_on_exit 'rc_super postgres "drop database if exists \"'"$scratch"'\" with (force)" >/dev/null || true; rc_role_done; rm -rf "'"$work"'"'
 
   # The operator's commands see only what they need.
   local cmd_env=(env -i PATH="$PATH" HOME=/root RESTORE_DUMP="$work/database.dump" RESTORE_TARGET="$work/files")
@@ -402,7 +410,7 @@ restore_check_timer() {
       if cmp -s "$unit.$f.new" "$unit.$f"; then rm -f "$unit.$f.new"; else mv "$unit.$f.new" "$unit.$f"; changed=1; fi
     done
     [ -z "$changed" ] || systemctl daemon-reload
-    systemctl enable --quiet --now academy-restore-check.timer 9>&- || echo "!! the restore check's timer could not be enabled"
+    systemctl enable --quiet --now academy-restore-check.timer 9>&- || warn "the restore check's timer could not be enabled" 2>&1
     echo "restore check: monthly, next $(systemctl show -p NextElapseUSecRealtime --value academy-restore-check.timer 2>/dev/null)"
   elif [ -f "$unit.timer" ]; then
     systemctl disable --now --quiet academy-restore-check.timer 9>&- || true

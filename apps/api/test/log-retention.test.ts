@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 const update = shellText("deploy/update.sh");
 const fn = (name: string) => {
@@ -56,6 +56,7 @@ function setUp(nginx: string | null) {
   if (nginx !== null) writeFileSync(`${dir}/nginx`, nginx);
   const run = (env = "") => {
     const script = [
+      uiSource(),
       fn("log_retention"),
       `log() { printf '== %s\\n' "$*"; }`,
       `systemctl() { echo "systemctl $*" >> ${dir}/calls; }`,

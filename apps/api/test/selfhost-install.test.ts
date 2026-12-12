@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 /** A function of a script, as it is there (several lines up to a closing brace of its own, or one line). */
@@ -31,7 +31,7 @@ const posix = (p: string) => p.replace(/\\/g, "/");
 const unixPath = (p: string) => posix(p).replace(/^([A-Za-z]):/, (_m, d: string) => `/${d.toLowerCase()}`);
 
 function run(script: string) {
-  const r = spawnSync(bash, ["-c", script], { encoding: "utf8" });
+  const r = spawnSync(bash, ["-c", `${uiSource()}\n${script}`], { encoding: "utf8" });
   return { out: `${r.stdout}${r.stderr}`, rc: /rc=(\d+)/.exec(r.stdout)?.[1] };
 }
 

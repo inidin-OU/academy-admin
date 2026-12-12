@@ -70,9 +70,16 @@ OLD_CHECKOUTS=${OLD_CHECKOUTS:-portal=/srv/Academy-portal admin=/srv/Academy-adm
 SCHEMAS="public admin site platform"
 FORMAT=2
 
-say() { printf '%s\n' "$*"; }
-log() { printf '\n== %s\n' "$*"; }
-die() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict: deploy/ui.sh (ADR 0626), beside this file in the checkout or in
+# /usr/local/lib/academy where the console's update puts it; without it, the plain lines.
+ui_lib="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+[ -r "$ui_lib" ] || ui_lib=/usr/local/lib/academy/ui.sh
+# shellcheck source=deploy/ui.sh
+if declare -F ui_end >/dev/null; then :; elif [ -r "$ui_lib" ]; then . "$ui_lib"; else
+  log() { printf '\n== %s\n' "$*"; }; say() { printf '%s\n' "$*"; }; ok() { printf 'OK  %s\n' "$*"; }
+  warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
+  ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
+fi
 need_root() {
   [ "$(id -u)" -eq 0 ] || [ "${ACADEMY_RELEASE_NOT_ROOT:-}" = test ] || die "run as root"
   local tool
@@ -169,7 +176,7 @@ admin_network() {
   export PGHOST PGPORT PGUSER PGPASSWORD PGSSLMODE PGAPPNAME PGCONNECT_TIMEOUT
   [ -z "$ca" ] || export PGSSLROOTCERT=$ca
   password=""
-  trap 'unset PGPASSWORD' EXIT
+  ui_on_exit 'unset PGPASSWORD'
   PSQL=${PSQL:-psql} PG_DUMP=${PG_DUMP:-pg_dump} PG_RESTORE=${PG_RESTORE:-pg_restore}
 }
 
@@ -297,7 +304,7 @@ cmd_export() {
     done
     say "stopped:${stopped:- none was running}"
   else
-    say "!! --live: the apps keep running; this export is a trial, not the move"
+    warn "--live: the apps keep running; this export is a trial, not the move" 2>&1
   fi
 
   private_out "$out"
@@ -328,7 +335,7 @@ cmd_export() {
   git_root=$(value_of "$PORTAL_ENV" GIT_ROOT)
   case $git_root in /*) GIT_AREA=$git_root ;; esac
   if [ -d "$GIT_AREA" ]; then tar -C "$GIT_AREA" -cf "$out/git.tar" . && say "Git area $GIT_AREA: $(du -h "$out/git.tar" | cut -f1)"; fi
-  [ ! -d /var/lib/academy-openbao ] || say "!! /var/lib/academy-openbao isn't moved (nothing keeps data in OpenBao yet): set it up anew"
+  [ ! -d /var/lib/academy-openbao ] || warn "/var/lib/academy-openbao isn't moved (nothing keeps data in OpenBao yet): set it up anew" 2>&1
 
   log "Keys (encrypted; the key to them: $out.key)"
   local work
@@ -557,7 +564,7 @@ undo_db() { # $1 the backups' base id, $2 the schemas already replaced
   local s file
   for s in $2; do
     file=$MOVE_ROOT/db/$1-$(repo_of "$s")-$s.dump
-    replay "$s" "$file" || say "!! $s could not be put back: academy-move puts it back from $file the same way (pg_restore of it into the emptied schema, in one transaction)"
+    replay "$s" "$file" || warn "$s could not be put back: academy-move puts it back from $file the same way (pg_restore of it into the emptied schema, in one transaction)" 2>&1
   done
 }
 
@@ -580,7 +587,7 @@ db_backup() { # $1 schema, $2 id
 replay() { # $1 schema, $2 the dump
   local schema=$1 file=$2 work
   [[ $schema =~ ^(public|admin|site|platform)$ ]] || return 1
-  [ -s "$file" ] || { say "!! no dump $file"; return 1; }
+  [ -s "$file" ] || { err "no dump $file" 2>&1; return 1; }
   work=$(mktemp -d)
   cat > "$work/restore.sql" <<SQL
 \\set ON_ERROR_STOP on
@@ -625,7 +632,7 @@ SQL
     fi
     tail -20 "$work/out" >&2
     rm -rf "$work"
-    say "!! the restore of $schema failed; the schema is as it was before the restore"
+    warn "the restore of $schema failed; the schema is as it was before the restore" 2>&1
     return 1
   done
   rm -rf "$work"
@@ -672,7 +679,7 @@ cmd_import_web() {
   mkdir "$work/s"
   tar -C "$work/s" -xf "$work/secrets.tar"
 
-  trap 'say "!! the import stopped: everything back as before"; undo_web_dir "$UNDO_DIR" || true; rm -rf "$work"' ERR
+  trap 'warn "the import stopped: everything back as before" 2>&1; undo_web_dir "$UNDO_DIR" || true; rm -rf "$work"' ERR
 
   log "The apps here: stopped and off the switch"
   local repo units current
@@ -724,7 +731,7 @@ cmd_import_web() {
     # console's key as portal.CONSOLE_KMS_KEY).
     case ${name#*.} in CONSOLE_KMS_KEY | MAIL_SETTINGS_KEY) continue ;; esac
     case ${name%%.*} in portal) target=$PORTAL_ENV ;; admin) target=$ADMIN_ENV ;; site) target=$SITE_ENV ;; *) continue ;; esac
-    [ -f "$target" ] || { say "!! ${name#*.}: no $target here, not set"; continue; }
+    [ -f "$target" ] || { warn "${name#*.}: no $target here, not set" 2>&1; continue; }
     set_value "$target" "${name#*.}" "$value"
     say "${name#*.} -> $target"
   done < "$work/s/secrets.env"

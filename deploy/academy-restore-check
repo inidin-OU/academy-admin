@@ -13,8 +13,16 @@
 # ACADEMY_PORTAL_DIR, ACADEMY_PORTAL_DEPLOY.
 set -euo pipefail
 
-log() { printf '\n== %s\n' "$*"; }
-fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict: deploy/ui.sh (ADR 0626), beside this file in the checkout or in
+# /usr/local/lib/academy where the console's update puts it; without it, the plain lines.
+ui_lib="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+[ -r "$ui_lib" ] || ui_lib=/usr/local/lib/academy/ui.sh
+# shellcheck source=deploy/ui.sh
+if declare -F ui_end >/dev/null; then :; elif [ -r "$ui_lib" ]; then . "$ui_lib"; else
+  log() { printf '\n== %s\n' "$*"; }; say() { printf '%s\n' "$*"; }; ok() { printf 'OK  %s\n' "$*"; }
+  warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
+  ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
+fi
 
 # The last value of a setting of the portal's settings file.
 setting() { [ -f "${env_file:-}" ] || return 0; sed -n "s/^$1=//p" "$env_file" | tail -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }

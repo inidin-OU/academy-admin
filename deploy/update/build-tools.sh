@@ -70,14 +70,14 @@ pg_client() {
   done
   [ -z "$pg_bin" ] || [ ! -x "$pg_bin/psql" ] || psql=$pg_bin/psql
   num=$(db_env "$url" "$psql" -X -qtA -c 'show server_version_num' 9>&-) ||
-    { echo "!! the database server's version couldn't be read (psql as the console's role): is the PostgreSQL client installed?"; return 1; }
-  [[ $num =~ ^[0-9]{5,6}$ ]] || { echo "!! the database server answered no version (\"$num\")"; return 1; }
+    { err "the database server's version couldn't be read (psql as the console's role): is the PostgreSQL client installed?" 2>&1; return 1; }
+  [[ $num =~ ^[0-9]{5,6}$ ]] || { err "the database server answered no version (\"$num\")" 2>&1; return 1; }
   major=$((num / 10000))
   if [ "$top" -lt "$major" ]; then
     pg_bin=""
     have=$(pg_major pg_dump) || have=""
     if [ -z "$have" ] || [ "$have" -lt "$major" ]; then
-      echo "!! pg_dump here: ${have:-none}; the database server runs PostgreSQL $major: pg_dump refuses a server newer than itself, so the backup before the migration would fail. Install the client of PostgreSQL $major, then run this again: postgresql-client-$major on Debian and Ubuntu (where the distribution has none, from apt.postgresql.org: sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y first), postgresql$major from the PostgreSQL project's repository (PGDG) on RHEL-like systems"
+      warn "pg_dump here: ${have:-none}; the database server runs PostgreSQL $major: pg_dump refuses a server newer than itself, so the backup before the migration would fail. Install the client of PostgreSQL $major, then run this again: postgresql-client-$major on Debian and Ubuntu (where the distribution has none, from apt.postgresql.org: sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y first), postgresql$major from the PostgreSQL project's repository (PGDG) on RHEL-like systems" 2>&1
       return 1
     fi
   fi
@@ -132,7 +132,7 @@ maintenance_assemble() {
 sizing_tools() {
   local src=$1 lib=${ACADEMY_LIB_DIR:-/usr/local/lib/academy} f
   install -d "$lib" || return 1
-  for f in sizing.sh provision.sh; do
+  for f in sizing.sh provision.sh ui.sh; do
     cmp -s "$src/deploy/$f" "$lib/$f" 2>/dev/null || install -m 0755 -o root -g root "$src/deploy/$f" "$lib/$f" || return 1
   done
 }
@@ -161,7 +161,7 @@ restore_check_tool() {
     # shellcheck source=deploy/restore-check.sh
     . "$lib/restore-check.sh"
     restore_check_timer "$src"
-  ) || echo "!! the restore check's timer could not be set up"
+  ) || warn "the restore check's timer could not be set up" 2>&1
 }
 
 # The writer of the maintenance window for nginx's static page (ADR 0007; it was the portal's
@@ -178,7 +178,7 @@ maintenance_state() {
   cp "$dir/deploy/maintenance/academy-maintenance-state.service" "$dir/deploy/maintenance/academy-maintenance-state.timer" "$units/" || return 1
   systemctl daemon-reload
   systemctl enable --quiet --now academy-maintenance-state.timer 9>&-
-  systemctl start academy-maintenance-state.service 9>&- || echo "!! the maintenance window could not be written for the static page (journalctl -u academy-maintenance-state)"
+  systemctl start academy-maintenance-state.service 9>&- || warn "the maintenance window could not be written for the static page (journalctl -u academy-maintenance-state)" 2>&1
 }
 
 # Server and access logs are kept 30 days (the portal's ADR 0324; the console's ADR 0007): the journal and
@@ -190,13 +190,13 @@ log_retention() {
   log "Log retention"
   if [ "${ACADEMY_LOG_RETENTION:-yes}" = no ]; then echo "logs: left to you (ACADEMY_LOG_RETENTION=no)"; return 0; fi
   local days=${ACADEMY_LOG_DAYS:-30} jdir=${ACADEMY_JOURNALD_DIR:-/etc/systemd/journald.conf.d} rotate=${ACADEMY_NGINX_LOGROTATE:-/etc/logrotate.d/nginx}
-  case $days in ''|*[!0-9]*) echo "!! ACADEMY_LOG_DAYS is not a number: logs left as they are"; return 0 ;; esac
+  case $days in ''|*[!0-9]*) warn "ACADEMY_LOG_DAYS is not a number: logs left as they are" 2>&1; return 0 ;; esac
   local want
   want=$(printf '[Journal]\nMaxRetentionSec=%sday\nMaxFileSec=1day' "$days")
   mkdir -p "$jdir"
   if [ "$(cat "$jdir/academy-retention.conf" 2>/dev/null)" != "$want" ]; then
     printf '%s\n' "$want" > "$jdir/academy-retention.conf"
-    systemctl restart systemd-journald 9>&- >/dev/null 2>&1 || echo "!! journald did not restart: it keeps $days days from its next start"
+    systemctl restart systemd-journald 9>&- >/dev/null 2>&1 || warn "journald did not restart: it keeps $days days from its next start" 2>&1
   fi
   echo "journal: $days days"
   if [ -f "$rotate" ]; then
@@ -208,7 +208,7 @@ log_retention() {
     done
     echo "nginx logs: daily, $days kept ($rotate)"
   elif command -v nginx >/dev/null; then
-    echo "!! $rotate is missing: nginx's logs are not rotated by the deploy"
+    warn "$rotate is missing: nginx's logs are not rotated by the deploy" 2>&1
   fi
 }
 
@@ -224,7 +224,7 @@ official_time() {
   case ${ACADEMY_OFFICIAL_TIME:-} in
     on | off) OFFICIAL_TIME=$ACADEMY_OFFICIAL_TIME ;;
     "") ;;
-    *) echo "!! ACADEMY_OFFICIAL_TIME is on or off, not \"$ACADEMY_OFFICIAL_TIME\": deploy/time.conf counts ($OFFICIAL_TIME)" ;;
+    *) warn "ACADEMY_OFFICIAL_TIME is on or off, not \"$ACADEMY_OFFICIAL_TIME\": deploy/time.conf counts ($OFFICIAL_TIME)" 2>&1 ;;
   esac
   if [ "$OFFICIAL_TIME" != on ]; then
     [ "${ACADEMY_OFFICIAL_TIME:-}" = off ] || return 0
@@ -241,5 +241,5 @@ official_time() {
     return 0
   fi
   log "Official time"
-  "$dir/deploy/install-time.sh" 9>&- || echo "!! the official time sources could not be set up: the clock stays as it was"
+  "$dir/deploy/install-time.sh" 9>&- || warn "the official time sources could not be set up: the clock stays as it was" 2>&1
 }

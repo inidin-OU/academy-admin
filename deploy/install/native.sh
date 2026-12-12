@@ -307,6 +307,6 @@ Network:     $ROLES_FILE; the firewall: sudo academy-network check, then apply, 
 Data:        ${DATA_DIR:-on the system disk (no DATA_DIR)}$( [ -z "${DATA_DIR:-}" ] || echo "; sudo academy-data-dir status" )
 Logs:        journalctl -u academy-admin-api -u academy-admin
 EOF
-  [ -z "$CI_TEST" ] || echo "!! CI TEST installation: the DNS and outgoing checks were skipped"
+  [ -z "$CI_TEST" ] || warn "CI TEST installation: the DNS and outgoing checks were skipped" 2>&1
   [ ! -s "$START_PASSWORDS" ] || echo "Start passwords: $START_PASSWORDS (root only): each is replaced at the first sign-in, then delete the file"
 }

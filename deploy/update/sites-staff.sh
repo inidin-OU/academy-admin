@@ -5,7 +5,7 @@
 # The site for admin.<base host>: the web app, and /api/ to the API on the same host.
 nginx_site() {
   local domain=$1 web=$2 api=$3 file link=""
-  command -v nginx >/dev/null || { echo "!! nginx not found: serve $domain by hand (/ → 127.0.0.1:$web, /api/ → 127.0.0.1:$api)"; return 0; }
+  command -v nginx >/dev/null || { warn "nginx not found: serve $domain by hand (/ → 127.0.0.1:$web, /api/ → 127.0.0.1:$api)" 2>&1; return 0; }
   if [ -d /etc/nginx/sites-available ] && [ -d /etc/nginx/sites-enabled ]; then
     file=/etc/nginx/sites-available/$domain; link=/etc/nginx/sites-enabled/$domain
   else
@@ -18,7 +18,7 @@ nginx_site() {
       echo "nginx serves $domain over HTTP ($file)"
     else
       rm -f "$file" ${link:+"$link"}
-      echo "!! nginx rejected the $domain site; removed it again. Add deploy/nginx-admin.conf by hand"
+      warn "nginx rejected the $domain site; removed it again. Add deploy/nginx-admin.conf by hand" 2>&1
       return 0
     fi
   fi
@@ -42,17 +42,17 @@ nginx_site() {
     else
       for f in $changed; do cat "$keep$f" > "$f"; done
       nginx -t >/dev/null 2>&1 && systemctl reload nginx
-      echo "!! nginx rejected /api/ in$changed; the files are as before. Add location /api/ → 127.0.0.1:$api by hand"
+      warn "nginx rejected /api/ in$changed; the files are as before. Add location /api/ → 127.0.0.1:$api by hand" 2>&1
     fi
   fi
   # HTTPS once no site for the host has it; a certificate that exists already, certbot puts in.
   # shellcheck disable=SC2086
   if ! grep -qs ssl_certificate "$file" $others; then
-    command -v certbot >/dev/null || { echo "!! certbot not found: add a certificate for $domain by hand"; return 0; }
+    command -v certbot >/dev/null || { warn "certbot not found: add a certificate for $domain by hand" 2>&1; return 0; }
     # A server whose certbot has no account yet registers one with CERT_EMAIL.
     certbot --nginx -d "$domain" --non-interactive --redirect --keep-until-expiring ${CERT_EMAIL:+--agree-tos -m "$CERT_EMAIL"} 9>&- \
       && echo "certificate for $domain from Let's Encrypt" \
-      || echo "!! certbot could not get a certificate for $domain (DNS, port 80?): see /var/log/letsencrypt"
+      || warn "certbot could not get a certificate for $domain (DNS, port 80?): see /var/log/letsencrypt" 2>&1
   fi
 }
 
@@ -66,12 +66,12 @@ nginx_site() {
 legacy_nginx() {
   local domain=$1 pair h file link etc=${ACADEMY_NGINX_DIR:-/etc/nginx}
   [ -n "${ACADEMY_LEGACY_HOSTS:-}" ] || return 0
-  command -v nginx >/dev/null || { echo "!! nginx not found: send $ACADEMY_LEGACY_HOSTS to https://$domain by hand"; return 0; }
+  command -v nginx >/dev/null || { warn "nginx not found: send $ACADEMY_LEGACY_HOSTS to https://$domain by hand" 2>&1; return 0; }
   for pair in $ACADEMY_LEGACY_HOSTS; do
     h=${pair%%=*}
-    [ "$h" = "$pair" ] || [ "${pair#*=}" = "$domain" ] || { echo "!! old names: \"$pair\" doesn't go to ADMIN_HOST ($domain); left out"; continue; }
-    [[ $h =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || { echo "!! old names: \"$h\" isn't a host name"; continue; }
-    [ "$h" != "$domain" ] || { echo "!! old names: $h is ADMIN_HOST itself; left as it is"; continue; }
+    [ "$h" = "$pair" ] || [ "${pair#*=}" = "$domain" ] || { warn "old names: \"$pair\" doesn't go to ADMIN_HOST ($domain); left out" 2>&1; continue; }
+    [[ $h =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || { warn "old names: \"$h\" isn't a host name" 2>&1; continue; }
+    [ "$h" != "$domain" ] || { warn "old names: $h is ADMIN_HOST itself; left as it is" 2>&1; continue; }
     if [ -d "$etc/sites-available" ] && [ -d "$etc/sites-enabled" ]; then
       file=$etc/sites-available/$h link=$etc/sites-enabled/$h
     else
@@ -88,15 +88,15 @@ legacy_nginx() {
         echo "nginx sends $h to https://$domain for good (301, /api/ 308; $file)"
       else
         rm -f "$file" ${link:+"$link"}
-        echo "!! nginx rejected the server block for $h; removed it again. Add deploy/nginx-legacy.conf by hand"
+        warn "nginx rejected the server block for $h; removed it again. Add deploy/nginx-legacy.conf by hand" 2>&1
         continue
       fi
     fi
     grep -qs ssl_certificate "$file" && continue
-    command -v certbot >/dev/null || { echo "!! certbot not found: add a certificate for $h by hand"; continue; }
+    command -v certbot >/dev/null || { warn "certbot not found: add a certificate for $h by hand" 2>&1; continue; }
     certbot --nginx -d "$h" --non-interactive --no-redirect --keep-until-expiring ${CERT_EMAIL:+--agree-tos -m "$CERT_EMAIL"} 9>&- \
       && echo "certificate for $h from Let's Encrypt" \
-      || echo "!! certbot could not get a certificate for $h (DNS, port 80?): see /var/log/letsencrypt"
+      || warn "certbot could not get a certificate for $h (DNS, port 80?): see /var/log/letsencrypt" 2>&1
   done
 }
 
@@ -111,7 +111,7 @@ maintenance_page() {
   local domain=$1
   command -v nginx >/dev/null || return 0
   [ -n "$domain" ] || return 0
-  maintenance_page_install "$domain" || echo "!! the maintenance page for $domain could not be set up; the files are as before and the deploy goes on"
+  maintenance_page_install "$domain" || warn "the maintenance page for $domain could not be set up; the files are as before and the deploy goes on" 2>&1
   return 0
 }
 
@@ -141,7 +141,7 @@ maintenance_page_install() {
   files=$(nginx -T 2>/dev/null | awk -v host="$domain" '
     /^# configuration file / { file = substr($0, 22); sub(/:$/, "", file); next }
     $1 == "server_name" { for (i = 2; i <= NF; i++) { n = $i; sub(/;$/, "", n); if (n == host && !(file in seen)) { seen[file] = 1; print file } } }') ||
-    { echo "!! nginx -T failed"; maintenance_restore; return 1; }
+    { warn "nginx -T failed" 2>&1; maintenance_restore; return 1; }
   for f in $files; do
     [ -f "$f" ] || continue
     awk -v host="$domain" -v inc="$snippet" -f "$dir/deploy/maintenance/include.awk" "$f" "$f" > "$f.maintenance" || { rm -f "$f.maintenance"; maintenance_restore; return 1; }
@@ -156,7 +156,7 @@ maintenance_page_install() {
     echo "nginx shows the maintenance page when the console can't answer (changed:${changed:- the snippet}; before: $keep/)"
     return 0
   fi
-  echo "!! nginx rejected the maintenance page; the files are as before. Include $snippet by hand"
+  warn "nginx rejected the maintenance page; the files are as before. Include $snippet by hand" 2>&1
   maintenance_restore
   return 1
 }
@@ -181,7 +181,7 @@ maintenance_restore() {
 # for the console's Server → Installed and its security watch. A failure is only reported.
 inventory() {
   (cd "$APP_DIR/current/apps/api" && node "${node_env[@]}" dist/inventory-cli.js) 9>&- ||
-    echo "!! what is installed here could not be recorded (above); the update itself went through"
+    warn "what is installed here could not be recorded (above); the update itself went through" 2>&1
 }
 
 first_staff() {
@@ -192,7 +192,7 @@ first_staff() {
   (umask 077; : > "$file")
   while IFS='|' read -r email name roles; do
     [ -n "$email" ] || continue
-    out=$(cd "$APP_DIR/current/apps/api" && node "${node_env[@]}" dist/staff-cli.js add "$email" "${name:-$email}" "$roles" 2>&1) || { echo "!! $email: $out"; continue; }
+    out=$(cd "$APP_DIR/current/apps/api" && node "${node_env[@]}" dist/staff-cli.js add "$email" "${name:-$email}" "$roles" 2>&1) || { warn "$email: $out" 2>&1; continue; }
     printf '%s\t%s\n' "$email" "${out#START_PASSWORD=}" >> "$file"
     made=$((made + 1))
   done < <(cd "$APP_DIR/current/apps/api" && node "${node_env[@]}" dist/staff-cli.js portal-team 2>/dev/null || true)
@@ -200,7 +200,7 @@ first_staff() {
   if [ "$made" = 0 ] && [ -n "${ADMIN_FIRST_EMAIL:-}" ]; then
     if out=$(cd "$APP_DIR/current/apps/api" && node "${node_env[@]}" dist/staff-cli.js add "$ADMIN_FIRST_EMAIL" "$ADMIN_FIRST_EMAIL" admin 2>&1); then
       printf '%s\t%s\n' "$ADMIN_FIRST_EMAIL" "${out#START_PASSWORD=}" >> "$file"; made=1
-    else echo "!! $ADMIN_FIRST_EMAIL: $out"; fi
+    else warn "$ADMIN_FIRST_EMAIL: $out" 2>&1; fi
   fi
   echo "$made account(s) made; their start passwords are in $file (root only)"
 }
