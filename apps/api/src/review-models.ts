@@ -18,6 +18,7 @@ import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import { guard } from "./guard.js";
 import { openSecret, orgAudit, sealSecret } from "./org-audit.js";
+import { thirdPartyTls } from "./pq-tls.js";
 
 const Id = z.object({ id: z.uuid() });
 const Pem = z
@@ -114,10 +115,11 @@ export function reason(err: unknown): string {
 /**
  * The checks' way out. Both connect by the name and try its addresses one after the other, IPv6
  * and IPv4 alike (Node's autoSelectFamily), so a server that answers on one of them is reached
- * however the name resolves; the address kept is the one the certificate was seen on.
+ * however the name resolves; the address kept is the one the certificate was seen on. TLS 1.3 with
+ * the post-quantum hybrid first (ADR 0030): the server may be the organisation's own.
  */
 export function reviewIo(resolve?: Lookup): ReviewIo {
-  const via = { autoSelectFamily: true, ...(resolve ? { lookup: resolve } : {}) };
+  const via = thirdPartyTls({ autoSelectFamily: true, ...(resolve ? { lookup: resolve } : {}) });
   return {
     json: (url, apiKey, ca) =>
       new Promise((done, reject) => {

@@ -7,13 +7,22 @@
  *
  *   GET  /host-update/order               the server's next order as text (204: none)
  *   POST /host-update/orders/<id>/result  the helper's answer to the order it fetched
+ *   GET  /host-update/client-ca           the console's probe client certificates: the current one and, while it
+ *                                         rotates, the next one (ADR 0031); the probe trusts them, the helper pins them
+ *   POST /host-update/next-cert           the probe's next certificate when it takes a new key (ADR 0031)
+ *
+ * The pins are by key (server-probes/pins.ts): a probe that renewed its certificate with the same key still counts.
+ * The console's own certificate rotates too: the port reads it again when its files changed (every ten minutes).
  */
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, statSync } from "node:fs";
 import { createServer, type Server } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { TLSSocket } from "node:tls";
 import type { Db } from "./db.js";
+import { checkGroup, serverTls } from "./pq-tls.js";
 import { nextOrder, orderText, parseResult, recordResult } from "./host-update-orders.js";
+import { announceNextKey, peerId, pinMatches, probePin } from "./server-probes/pins.js";
 
 /** The largest answer a helper may send (its output is cut at 48 KiB). */
 const MAX_BODY = 256 * 1024;
@@ -30,12 +39,22 @@ export function parseListen(listen: string): { host: string; port: number } {
 /** The address a connection comes from, without IPv6's prefix for IPv4. */
 const peerAddress = (req: IncomingMessage) => (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
 
-/** Whether the client showed the certificate pinned for its probe at the address it comes from. */
-export async function pinned(db: Db, address: string, certSha256: string): Promise<boolean> {
-  if (!certSha256) return false;
-  const [pin] = await db.admin<{ certSha256: string }[]>`
-    select cert_sha256 from admin.server_probe_pins where address = ${address}`;
-  return pin?.certSha256 === certSha256;
+/** Whether the client showed the key pinned for its probe (or the next one announced) at the address it comes from. */
+export async function pinned(db: Db, address: string, socket: TLSSocket): Promise<boolean> {
+  const cert = socket.getPeerX509Certificate?.();
+  if (!cert) return false;
+  const pin = await probePin(db, address);
+  return !!pin && pinMatches(pin, peerId(cert));
+}
+
+/** The console's probe client certificates a helper fetches: the bundle the rotation writes, else the certificate. */
+export function clientCa(opts: { certFile: string; bundleFile?: string }): string {
+  try {
+    if (opts.bundleFile) return readFileSync(opts.bundleFile, "utf8");
+  } catch {
+    // No rotation yet: the certificate alone.
+  }
+  return readFileSync(opts.certFile, "utf8");
 }
 
 function readBody(req: IncomingMessage): Promise<string | null> {
@@ -54,16 +73,33 @@ function readBody(req: IncomingMessage): Promise<string | null> {
   });
 }
 
-/** One request of a helper: who it is first, then the two routes; anything else is 404. */
-export async function handle(db: Db, req: IncomingMessage, res: ServerResponse): Promise<void> {
+/** One request of a helper: who it is first, then the routes; anything else is 404. */
+export async function handle(
+  db: Db,
+  req: IncomingMessage,
+  res: ServerResponse,
+  certs: { certFile: string; bundleFile?: string } = { certFile: "" },
+): Promise<void> {
   const send = (status: number, body = "") => {
     res.writeHead(status, { "content-type": "text/plain; charset=utf-8" });
     res.end(body);
   };
   const address = peerAddress(req);
-  const cert = (req.socket as TLSSocket).getPeerCertificate?.()?.fingerprint256 ?? "";
-  if (!(await pinned(db, address, cert))) return send(403, "not a server whose probe the console pinned\n");
+  if (!(await pinned(db, address, req.socket as TLSSocket)))
+    return send(403, "not a server whose probe the console pinned\n");
   const url = new URL(req.url ?? "/", "https://console");
+  if (req.method === "GET" && url.pathname === "/host-update/client-ca") {
+    const pem = clientCa(certs);
+    const sha = createHash("sha256").update(pem).digest("hex");
+    await db.admin`update admin.server_probe_pins set client_ca_sha256 = ${sha}, client_ca_at = now() where address = ${address}`;
+    return send(200, pem);
+  }
+  if (req.method === "POST" && url.pathname === "/host-update/next-cert") {
+    const body = await readBody(req);
+    if (body === null) return send(413, "too large\n");
+    const refused = await announceNextKey(db, address, body);
+    return refused ? send(400, `${refused}\n`) : send(204);
+  }
   if (req.method === "GET" && url.pathname === "/host-update/order") {
     const order = await nextOrder(db, address);
     return order ? send(200, orderText(order)) : send(204);
@@ -79,30 +115,47 @@ export async function handle(db: Db, req: IncomingMessage, res: ServerResponse):
   send(404);
 }
 
-/** Starts the port; the console's probe certificate and key are its own. */
+/**
+ * Starts the port; the console's probe certificate and key are its own. TLS 1.3, the post-quantum
+ * hybrid first (ADR 0030); a helper whose OpenSSL falls back to X25519 is logged.
+ */
 export function startHostUpdateListener(
   db: Db,
-  opts: { listen: string; certFile: string; keyFile: string },
+  opts: { listen: string; certFile: string; keyFile: string; bundleFile?: string },
   log: { warn: (o: object, m: string) => void },
 ): Server {
   const { host, port } = parseListen(opts.listen);
+  const own = () => ({ cert: readFileSync(opts.certFile, "utf8"), key: readFileSync(opts.keyFile, "utf8") });
   const server = createServer(
-    {
-      cert: readFileSync(opts.certFile, "utf8"),
-      key: readFileSync(opts.keyFile, "utf8"),
-      minVersion: "TLSv1.3",
+    serverTls({
+      ...own(),
       // The servers' probe certificates are self-signed: asked for, then checked against their pins (handle).
       requestCert: true,
       rejectUnauthorized: false,
       requestTimeout: 30_000,
-    },
+    }),
     (req, res) =>
-      void handle(db, req, res).catch((err: unknown) => {
+      void handle(db, req, res, opts).catch((err: unknown) => {
         log.warn({ err }, "host update: a helper's request failed");
         if (!res.headersSent) res.writeHead(500).end();
       }),
   );
   server.on("tlsClientError", () => undefined);
+  server.on("secureConnection", (socket: TLSSocket) => checkGroup(socket, socket.remoteAddress ?? "?"));
   server.listen(port, host);
+  // The console's certificate rotates (deploy/update/probe-client-cert.sh, ADR 0031): taken anew once its file changed.
+  let seen = statSync(opts.certFile).mtimeMs;
+  const reload = setInterval(() => {
+    try {
+      const now = statSync(opts.certFile).mtimeMs;
+      if (now === seen) return;
+      server.setSecureContext(serverTls({ ...own() }));
+      seen = now;
+    } catch (err) {
+      log.warn({ err }, "host update: the console's new probe certificate could not be read; the old one stays");
+    }
+  }, 600_000);
+  reload.unref();
+  server.on("close", () => clearInterval(reload));
   return server;
 }

@@ -18,6 +18,7 @@ import {
   hintOf,
   isMailSealed,
   notReady,
+  loopbackHost,
   privateHost,
   probeSmtp,
   readMailSettings,
@@ -86,9 +87,9 @@ export const MailSettings = z
     m365: M365.optional(),
   })
   .strict()
-  // TLS is mandatory, except to a loopback or private address.
-  .refine((b) => !b.smtp || b.smtp.tls !== "none" || privateHost(b.smtp.host), {
-    message: "TLS is required for an SMTP server outside the private network",
+  // TLS is mandatory, except to a relay on this machine (ADR 0030: loopback only).
+  .refine((b) => !b.smtp || b.smtp.tls !== "none" || loopbackHost(b.smtp.host), {
+    message: "TLS is required for an SMTP server that isn't on this machine",
     path: ["smtp", "tls"],
   });
 
@@ -359,13 +360,13 @@ export function splitSmtpUrl(
     const implicit = u.protocol === "smtps:";
     const port = u.port ? Number(u.port) : implicit ? 465 : 587;
     const user = u.username ? decodeURIComponent(u.username) : null;
-    // smtp:// used STARTTLS only where the server offered it; now it is required, except in the private
-    // network. There the old address most likely names a relay that takes mail without it (a local
+    // smtp:// used STARTTLS only where the server offered it; now it is required, except on this machine
+    // (ADR 0030). There the old address most likely names a relay that takes mail without it (a local
     // Postfix does, refusing STARTTLS with 502): it stays without TLS, as it ran before.
     return {
       host: h,
       port,
-      tls: implicit ? "implicit" : privateHost(h) ? "none" : "starttls",
+      tls: implicit ? "implicit" : loopbackHost(h) ? "none" : "starttls",
       user,
       password: user && u.password ? decodeURIComponent(u.password) : null,
     };

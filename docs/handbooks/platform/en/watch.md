@@ -83,6 +83,7 @@ when, and, where there is one, the error or reason in small type below.
 | **A maintenance window is announced** | A maintenance window starts within the next seven days | Nothing, unless it is wrong: see [Maintenance](/maintenance) |
 | **The platform is locked for maintenance** | A maintenance lock is under way | End it under [Maintenance](/maintenance) when the work is done |
 | **The platform is locked for maintenance; test accounts are checking it** | The lock is under way and test accounts may sign in to check | End it under [Maintenance](/maintenance) once the check passed |
+| **… connections without the post-quantum key exchange** | Connections on [Server](/server), tab **Post-quantum**, need catching up; a notice, never an alarm | Read the reasons there; most wait for the provider (see below) |
 
 ### Put a failed video back in the queue
 
@@ -144,7 +145,8 @@ stays away.
 The limits: load 1.5 × the CPUs (the five-minute mean), memory 90 %, each disk 90 %, and database
 connections 80 % of the most there can be. Watching starts at 80 % of each.
 
-Below them, six tabs: **Now**, **Over time**, **Database**, **Restore checks**, **Installed** and **Updates**. The tab **Now**
+Below them, seven tabs: **Now**, **Over time**, **Database**, **Restore checks**, **Installed**, **Updates** and
+**Post-quantum**. The tab **Now**
 shows how many servers there are, marked when one isn't OK.
 
 ### Now
@@ -171,6 +173,15 @@ Then:
 - **Services**: each watched unit with its state: **running**, **failed**, **stopped**, **starting**
   or **stopping**. A failed one turns the server red and opens a ticket.
 - **Running:** the commit of each of our applications on that server, to see which version runs where.
+- **Certificates**, folded with how many and how many end within 14 days: each certificate the server's
+  probe names, with its end and the days left. **Host probe** is the probe's own; **Console
+  certificates it trusts** are the console's probe client certificates it took; on the lab host
+  **Lab CA**, **Lab door** and **Lab dispatch**. Each renews itself (the timers `academy-host-probe-cert`
+  and `academy-lab-ca`); one with fewer than 14 days left is red and opens a ticket, as does the
+  console's own client certificate. A note in yellow says when the console has a next probe
+  certificate that this server's update helper hasn't fetched: install the helper there
+  (`deploy/host-probe/host-update.sh --install`) or copy `client-ca.crt` there and run
+  `deploy/host-probe/install.sh` again.
 - **Updates**, folded with how many **security** updates and how many in all apt offers there, and
   **restart due** when the system asks for a restart: red with a security update waiting, yellow with
   any other update or a restart due. Opened: each package under **Package (source)**, the version under
@@ -318,6 +329,55 @@ order is in the audit log and in the server's own log (`/var/log/academy-host-up
 
 **Fix** on a finding in a server's own system ([Security](/security), in the row **Server updates**) opens this tab at that server with the
 finding's packages picked.
+
+### Post-quantum
+
+Whether each connection our servers make or accept uses the post-quantum key exchange X25519MLKEM768, so
+traffic recorded today can't be opened later with a quantum computer (ADR 0035). Everyone watching reads it;
+nothing here changes anything.
+
+Where the console learns it:
+
+- every connection the console, the portal API, the relay, the connector host and the lab nodes open is
+  recorded with the key exchange it used (written every five minutes; a connection not seen for 30 days
+  drops out);
+- once an hour the console tries each endpoint: first with the post-quantum exchange alone, then with the
+  classic groups third parties may use, and notes which one the other side chose. The endpoints are the public
+  addresses the fleet export watches (`FLEET_EXPORTER_TLS`), the console's own address, its **Update port**
+  (`HOST_UPDATE_LISTEN`), every third party seen in the records, and a fixed list of known ones (Microsoft
+  sign-in and Graph, the AI providers, DeepL, Termly, Stripe, the OVHcloud KMS and others), so the website's
+  providers are covered too.
+
+On top the counts: **post-quantum** (green), **to catch up** (amber) and **unknown** (grey), and when it was
+**Checked** (**Not checked yet** for a few minutes after the console starts). Below, three folded sections; one
+with something to catch up opens by itself:
+
+- **Internal**: our components to our own servers (private addresses and our own host names): the database,
+  Redis, the host probes, the lab nodes.
+- **External**: our components to third parties. **Postfix** is outgoing mail: it uses what the receiving
+  server offers and is not checked, so it stays **Unknown**.
+- **Incoming**: connections to our endpoints: each **Public address**, the **Console**, its **Update port**,
+  **LiveKit media**, **TURN** and **SSH** on each server.
+
+Each line has its chip (**Post-quantum**, **Catch up** or **Unknown**), the other side, who connects (**Console**,
+**Portal API**, **Relay**, **Connector host**, a lab node), the key exchange used, when it was last seen, and
+why:
+
+| Reason | Means | What to do |
+| --- | --- | --- |
+| Uses the post-quantum key exchange | All good | Nothing |
+| The handshakes used *group* | A connection agreed on a classic group | If the other side is ours, check its TLS settings; if a third party, see the next line |
+| The peer offers only *group* | The provider can't do the post-quantum exchange yet (Microsoft and OVHcloud offer P-256, for example) | Nothing: it is a warning to catch up on; ask the provider, or wait |
+| The check got no answer | The endpoint didn't answer the hourly check (a firewall, a host that serves no HTTPS) | Check the address; a host the console only reached on a mail port stays unknown |
+| Live media run over DTLS-SRTP | The media of live sessions have no post-quantum exchange yet | Nothing until LiveKit and the browsers have one |
+| The TURN relay passes media … | TURN only relays media that are already encrypted | Nothing |
+| sshd offers no post-quantum key exchange | That server's SSH server is older or set without it | Add `mlkem768x25519-sha256` to its `KexAlgorithms` (OpenSSH 9.9 or newer) |
+| The server's probe doesn't report sshd's key exchange yet | The server's host probe is older | Update the probe with the next update |
+
+A public address also says that old browsers may still fall back to a classic group: that is information,
+not a warning. "The portal doesn't record its handshakes yet" means the portal is older than the console: its
+components' connections are missing until it is updated. The connections to catch up also show as one line
+on [Attention](/attention).
 
 ### Tasks
 

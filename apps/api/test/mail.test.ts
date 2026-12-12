@@ -6,7 +6,7 @@ import { Auth, type Role } from "../src/auth.js";
 import { loadConfig } from "../src/config.js";
 import { migrate, type Db, type Sql } from "../src/db.js";
 import { importPortalMail, MailSettings, parsePortalEnv, resealMail, senderState, splitSmtpUrl } from "../src/mail.js";
-import { hintOf, isMailSealed, notReady, openMail, privateHost, reasonOf } from "../src/mail-send.js";
+import { hintOf, isMailSealed, loopbackHost, notReady, openMail, privateHost, reasonOf } from "../src/mail-send.js";
 import { sealSecret } from "../src/org-audit.js";
 import { connect } from "./db.js";
 import { smtpStub } from "./smtp-stub.js";
@@ -14,7 +14,7 @@ import { base32Decode, hotp, totpStep } from "../src/totp.js";
 
 /*
  * The platform's mail, set in the console (its ADR 0002 and 0003): one SMTP server or Microsoft 365
- * with their secrets sealed under the mail key, TLS required outside the private network, each
+ * with their secrets sealed under the mail key, TLS required except on this machine (ADR 0030), each
  * application's last send, the test sent by the console itself, the re-seal of what the console's old
  * key sealed, and the one-time import of the portal's settings file.
  */
@@ -132,7 +132,8 @@ describe("the platform's mail in the console (ADR 0002, 0003)", () => {
     const [kept] = await sql<{ m365ClientSecret: Buffer }[]>`select m365_client_secret from mail_settings`;
     expect(openMail(mailKey, kept!.m365ClientSecret)).toBe("client secret value");
 
-    // What goes into headers is refused when it isn't a plain value; TLS outside the private network;
+    // What goes into headers is refused when it isn't a plain value; TLS anywhere but on this machine, the
+    // private network too (ADR 0030);
     // the answers' settings are the Answers tab's (ADR 0006).
     for (const bad of [
       { ...base, route: "smtp", replyDomain: "academy.example" },
@@ -140,20 +141,21 @@ describe("the platform's mail in the console (ADR 0002, 0003)", () => {
       { ...base, route: "smtp", smtp: { ...smtp, host: "smtp.example.test\nRCPT TO:<x>" } },
       { ...base, route: "smtp", smtp: { ...smtp, tls: "none", password: "p" } },
       { ...base, route: "smtp", smtp: { ...smtp, host: "8.8.8.8", tls: "none", password: "p" } },
+      { ...base, route: "smtp", smtp: { host: "10.20.30.5", port: 25, tls: "none", user: "" } },
       { ...base, route: "relay" },
     ]) {
       const res = await ops.put("/api/mail", bad);
       expect(res.statusCode, JSON.stringify(bad)).toBe(400);
     }
-    // In the private network it may go without TLS (the page warns).
+    // On this machine it may go without TLS (a local relay).
     const plain = await ops.put("/api/mail", {
       ...base,
       route: "smtp",
-      smtp: { host: "10.20.30.5", port: 25, tls: "none", user: "" },
+      smtp: { host: "127.0.0.1", port: 25, tls: "none", user: "" },
     });
     expect(plain.statusCode, plain.body).toBe(200);
     expect(plain.json().settings.smtp).toMatchObject({
-      host: "10.20.30.5",
+      host: "127.0.0.1",
       tls: "none",
       user: null,
       passwordSet: false,
@@ -399,6 +401,10 @@ describe("the platform's mail in the console (ADR 0002, 0003)", () => {
       "2001:db8::1",
     ])
       expect(privateHost(h), h).toBe(false);
+    // Without TLS only on this machine (ADR 0030).
+    for (const h of ["127.0.0.1", "127.1.2.3", "localhost", "::1", "[::1]"]) expect(loopbackHost(h), h).toBe(true);
+    for (const h of ["10.20.30.5", "192.168.1.1", "fd12:3456::1", "smtp.example.test", "128.0.0.1"])
+      expect(loopbackHost(h), h).toBe(false);
     expect(splitSmtpUrl("smtp://u:p@h.test")).toEqual({
       host: "h.test",
       port: 587,
@@ -414,10 +420,10 @@ describe("the platform's mail in the console (ADR 0002, 0003)", () => {
       password: null,
     });
     expect(splitSmtpUrl("http://h.test")).toBeNull();
-    // An old smtp:// to a relay on this machine or in the private network ran without STARTTLS where
-    // the relay offered none: it stays without TLS instead of failing at the first message.
+    // An old smtp:// to a relay on this machine ran without STARTTLS where the relay offered none: it
+    // stays without TLS instead of failing at the first message. In the private network it needs TLS.
     expect(splitSmtpUrl("smtp://localhost:25")).toMatchObject({ host: "localhost", port: 25, tls: "none" });
-    expect(splitSmtpUrl("smtp://10.20.30.20:2525")).toMatchObject({ tls: "none" });
+    expect(splitSmtpUrl("smtp://10.20.30.20:2525")).toMatchObject({ tls: "starttls" });
     expect(splitSmtpUrl("smtps://127.0.0.1")).toMatchObject({ tls: "implicit" });
     const smtpAt = (smtpHost: string, smtpTls: "implicit" | "starttls" | "none") =>
       ({ route: "smtp", smtpHost, smtpTls }) as const;
@@ -427,6 +433,10 @@ describe("the platform's mail in the console (ADR 0002, 0003)", () => {
     expect(hintOf("ssl3_get_record:wrong version number", smtpAt("smtp.example.test", "implicit"))).toBe(
       "not_tls_from_start",
     );
+    expect(hintOf(noStarttls, smtpAt("10.20.30.5", "starttls"))).toBe("starttls_missing");
+    // A server without TLS 1.3 (ADR 0030), in OpenSSL's words.
+    for (const r of ["tlsv1 alert protocol version", "unsupported protocol", "no protocols available"])
+      expect(hintOf(r, smtpAt("smtp.example.test", "starttls")), r).toBe("tls_too_old");
     expect(hintOf("550 sender refused", smtpAt("localhost", "starttls"))).toBeNull();
     expect(hintOf(noStarttls, smtpAt("localhost", "none"))).toBeNull();
     expect(hintOf(noStarttls, { route: "m365", smtpHost: "localhost", smtpTls: "starttls" })).toBeNull();

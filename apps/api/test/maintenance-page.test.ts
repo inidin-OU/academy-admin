@@ -72,9 +72,9 @@ describe("nginx's snippet", () => {
     expect(main).toMatch(
       /migrate "\$commit"[^\n]*\n[\s\S]*?\n {2}maintenance_page "\$ADMIN_HOST"\n {2}if switch_to "\$commit"/,
     );
-    // nginx_site, the old names' redirects (legacy_nginx), then the page.
+    // nginx_site, the old names' redirects (legacy_nginx), TLS 1.3 for both (admin_pq_tls, ADR 0030), then the page.
     expect(main).toMatch(
-      /echo "already running and healthy"\n[^\n]*\n {4}legacy_nginx "\$ADMIN_HOST"\n {4}maintenance_page "\$ADMIN_HOST"\n/,
+      /echo "already running and healthy"\n[^\n]*\n {4}legacy_nginx "\$ADMIN_HOST"\n {4}admin_pq_tls "\$ADMIN_HOST"\n {4}maintenance_page "\$ADMIN_HOST"\n/,
     );
   });
 });

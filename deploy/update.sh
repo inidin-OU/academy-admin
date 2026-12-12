@@ -76,6 +76,8 @@ main() {
   # One deploy at a time on this server (the portal's and the website's use the same lock).
   exec 9> /run/academy-deploy.lock
   flock -n 9 || fail "another deploy is running"
+  # TLS 1.3 with the post-quantum key exchange at the edge (ADR 0030): a warning without OpenSSL 3.5.
+  openssl_pq_notice
   # New folders onto the data folder before anything writes into them (the portal's ADR 0447); a
   # folder that still holds data on the system disk is named, it moves only with deploy/data-dir.sh move.
   bash "$dir/deploy/data-dir.sh" apply 9>&- || warn "the data folder couldn't take every folder (above; sudo deploy/data-dir.sh status)" 2>&1
@@ -124,6 +126,7 @@ main() {
     echo "already running and healthy"
     nginx_site "$ADMIN_HOST" "$ADMIN_WEB_PORT" "$ADMIN_API_PORT"
     legacy_nginx "$ADMIN_HOST"
+    admin_pq_tls "$ADMIN_HOST"
     maintenance_page "$ADMIN_HOST"
     maintenance_state || warn "the maintenance page's state writer could not be set up (above)" 2>&1
     if host_probe || [ -n "$key_made" ]; then
@@ -141,8 +144,12 @@ main() {
   # update deploys only code (the portal's ADR 0565, ADR 0025 here).
   pnpm=$(find_pnpm) || fail "pnpm not found (corepack enable)"
   build || fail "the build failed; the running version is untouched"
+  # The database past this machine only with its certificate checked (portal ADR 0615): the new API refuses
+  # anything else. A URL beside the server's CA is set to sslmode=verify-full; any other stops here.
+  node "$dir/apps/api/dist/db-tls-cli.js" "$env_file" 9>&- ||
+    fail "the database settings (above) would stop the new API; the running version is untouched"
   deliver "$commit" || fail "the release could not be put into $APP_DIR; the running version is untouched"
-  backup || fail "the backup of the schema admin failed; nothing was migrated"
+  backup "$commit" || fail "the backup of the schemas admin and platform failed (above); nothing was migrated"
   migrate "$commit" || fail "the migration failed; the running version is untouched (the backup: $last_backup)"
   # The servers it reads and its probe client certificate, before the switch restarts the API.
   host_probe || true
@@ -154,6 +161,7 @@ main() {
   # the switch (on a first run the server block comes first, so the page's include has a place).
   nginx_site "$ADMIN_HOST" "$ADMIN_WEB_PORT" "$ADMIN_API_PORT"
   legacy_nginx "$ADMIN_HOST"
+  admin_pq_tls "$ADMIN_HOST"
   maintenance_page "$ADMIN_HOST"
   if switch_to "$commit" && healthy; then
     log "Running $(repo_git log --oneline -1 "$commit")"

@@ -22,9 +22,9 @@
 #   - backup.env      each dump's SHA-256, the size, and the commits that ran (portal, console, website).
 # The website's schema `site` is not part of it (it keeps running, and its own role owns it).
 # The dumps and the archive are sealed like the stored files (the portal's ADR 0448): under the file
-# key, through the CLI of the installed portal. Without a portal (a console installed alone) there is
-# no file key: a dump stays as pg_dump wrote it, root only; what is secret in `platform` and `admin` is
-# sealed in its columns already (CONSOLE_KMS_KEY).
+# key, through the CLI of the installed portal. Without a portal (a console installed alone), or where
+# the portal's CLI can't seal, they are sealed with the console's own key (CONSOLE_KMS_KEY, the console's
+# dump-seal-cli.js); a dump that neither can seal is removed and the backup fails: none stays unsealed.
 # Kept under /var/backups/academy/maintenance (ACADEMY_MAINTENANCE_DIR), root only, the newest three,
 # none older than 12 months (the privacy policy).
 #
@@ -238,27 +238,41 @@ shared_keys_env() {
   [ -z "$v" ] || export MAIL_SETTINGS_KEY="$v"
 }
 
-# --- Sealing (the portal's ADR 0448) ---------------------------------------------------------------
+# --- Sealing (the portal's ADR 0448; without a portal the console's key) ---------------------------
 
 seal_cli() {
-  # No portal runtime, or one without the CLI (a checkout before its build): nothing is sealed.
+  # No portal runtime, or one without the CLI (a checkout before its build): the portal seals nothing.
   [ -n "$portal_cli" ] || return 3
   (umask 077; shared_keys_env; cd "$portal_dir/apps/api" && node --env-file="$portal_env" dist/storage/dump-seal-cli.js "$@" >/dev/null) 9>&-
 }
-# Seals a file in place; where nothing is sealed the file stays as it is, root only.
+# The console's own CLI (src/dump-seal.ts, CONSOLE_KMS_KEY) from its running release: seal <file> <plain> | open <file> <out>.
+console_seal_cli() {
+  local api=$admin_app/current/apps/api
+  [ -f "$api/dist/dump-seal-cli.js" ] || { err "the console's dump-seal-cli.js isn't in $api/dist"; return 1; }
+  (umask 077; shared_keys_env; cd "$api" && node dist/dump-seal-cli.js "$@" >/dev/null) 9>&-
+}
+# Seals a file in place: with the portal's file key where the portal seals, else with the console's key. 1 when
+# neither can: the file is removed then, and the caller stops, rather than keep an unsealed dump.
 seal_file() {
   local f=$1 rc=0
-  mv -f "$f" "$f.plain" || return 0
+  mv -f "$f" "$f.plain" || { rm -f "$f"; return 1; }
   seal_cli seal "$(dirname "$f")" "$(basename "$f")" "$f.plain" || rc=$?
   if [ "$rc" = 0 ]; then echo "$(basename "$f"): sealed (the portal's ADR 0448)"; return 0; fi
-  mv -f "$f.plain" "$f"
-  [ "$rc" = 3 ] || warn "$(basename "$f") couldn't be sealed: it stays unsealed, root only" 2>&1
+  [ "$rc" = 3 ] || warn "$(basename "$f") couldn't be sealed with the portal's file key: the console's key seals it" 2>&1
+  if console_seal_cli seal "$f" "$f.plain"; then echo "$(basename "$f"): sealed with the console's key"; return 0; fi
+  rm -f "$f" "$f.plain"
+  warn "$(basename "$f") couldn't be sealed: removed, never kept unsealed" 2>&1
+  return 1
 }
-# The file to read: a sealed one opened beside it (<file>.plain, root only; the caller removes it), or itself.
+# The file to read: a sealed one (AEF1 the portal's, ACD1 the console's) opened beside it (<file>.plain, root only;
+# the caller removes it), or itself.
 open_file() {
   local f=$1
-  if [ "$(head -c 4 "$f" 2>/dev/null)" != AEF1 ]; then printf '%s' "$f"; return 0; fi
-  (umask 077; seal_cli open "$(dirname "$f")" "$(basename "$f")" "$f.plain") || { rm -f "$f.plain"; return 1; }
+  case $(head -c 4 "$f" 2>/dev/null) in
+    AEF1) (umask 077; seal_cli open "$(dirname "$f")" "$(basename "$f")" "$f.plain") || { rm -f "$f.plain"; return 1; } ;;
+    ACD1) console_seal_cli open "$f" "$f.plain" || { rm -f "$f.plain"; return 1; } ;;
+    *) printf '%s' "$f"; return 0 ;;
+  esac
   printf '%s' "$f.plain"
 }
 
@@ -382,9 +396,10 @@ maintenance_backup() {
   if [ -z "$failed" ]; then
     # Sealed once the checksums (of the dumps as pg_dump wrote them) are taken.
     for schema in $list; do
-      if [ "$schema" = public ]; then seal_file "$dir/database.dump"; else seal_file "$dir/$schema.dump"; fi
+      if [ "$schema" = public ]; then file=$dir/database.dump; else file=$dir/$schema.dump; fi
+      seal_file "$file" || { failed="the dump of the schema $schema couldn't be sealed"; break; }
     done
-    [ ! -f "$dir/git.tar.gz" ] || seal_file "$dir/git.tar.gz"
+    [ -n "$failed" ] || [ ! -f "$dir/git.tar.gz" ] || seal_file "$dir/git.tar.gz" || failed="the repositories' archive couldn't be sealed"
   fi
   if [ -z "$failed" ] && [ -n "$portal_there" ]; then
     storage=$(setting "$portal_env" STORAGE_DIR)
@@ -403,6 +418,10 @@ maintenance_backup() {
     fi
   fi
   if [ -n "$failed" ]; then
+    # A failed backup keeps no unsealed dump or archive (those taken before the failure aren't sealed yet).
+    for file in "$dir"/*.dump "$dir"/*.plain "$dir"/git.tar.gz; do
+      [ ! -f "$file" ] || case $(head -c 4 "$file") in AEF1 | ACD1) ;; *) rm -f "$file" ;; esac
+    done
     note "update platform.maintenance_backups set status = 'failed', finished_at = now(), error = '${failed//\'/}' where id = '$id'" || true
     fail "backup $id: $failed"
   fi

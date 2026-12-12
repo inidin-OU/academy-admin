@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { SERVER_TABS } from "@/lib/menu";
 import { Installed } from "./installed";
 import { PortalWarnings } from "./portal-warnings";
+import { PostQuantum } from "./post-quantum";
 import { Database } from "./database";
 import { HostCard } from "./host-card";
 import { PERIODS, show, type History, type Metric, type Period, type Status } from "./model";
@@ -219,7 +220,7 @@ function ServerBody() {
   );
 }
 
-/** The tabs that load their own data: the restore checks, what is installed where, and the updates (ADR 0029). */
+/** The tabs that load their own data: the restore checks, what is installed where, the updates (ADR 0029), post-quantum (ADR 0035). */
 function QuietTab({ tab }: { tab: (typeof TABS)[number] }) {
   const body =
     tab === "restore" ? (
@@ -228,6 +229,8 @@ function QuietTab({ tab }: { tab: (typeof TABS)[number] }) {
       <Installed />
     ) : tab === "updates" ? (
       <ServerUpdates />
+    ) : tab === "pq" ? (
+      <PostQuantum />
     ) : null;
   return body && <Panel id={tab}>{body}</Panel>;
 }

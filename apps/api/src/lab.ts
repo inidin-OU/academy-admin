@@ -212,6 +212,7 @@ async function nodes(sql: Sql, only?: { pool: string | null }) {
       createdAt: Date;
       minutesThisMonth: number;
       tunnelIp: string | null;
+      tunnelRejoin: boolean;
       capacity: {
         cpus?: number;
         load1?: number;
@@ -229,6 +230,8 @@ async function nodes(sql: Sql, only?: { pool: string | null }) {
     }[]
   >`
       select n.id, n.name, n.tenant_id, t.name as pool_name, n.status, n.last_seen_at, n.version, n.languages, n.capacity, n.created_at, host(n.tunnel_ip) as tunnel_ip,
+        -- A tunnel node without its preshared key (the portal's ADR 0617): left out of the tunnel until it joins again.
+        (n.wg_public_key is not null and to_jsonb(n)->>'wg_psk_sealed' is null) as tunnel_rejoin,
         -- Through to_jsonb: before the move (ADR 0449) lab_nodes is still the portal's and has no sandbox yet.
         to_jsonb(n)->'sandbox' as sandbox, ${month.start}::timestamptz as month_start, -- zone: operation – whole hours
         coalesce((select sum(h.minutes) from lab_node_hours h where h.node_id = n.id and h.hour >= ${month.start} and h.hour < date_trunc('hour', now())), 0)::int
@@ -260,6 +263,7 @@ async function nodes(sql: Sql, only?: { pool: string | null }) {
       uptimeSeconds: c.uptimeSeconds ?? null,
       availabilityPct: r.lastSeenAt ? Math.min(100, Math.round((1000 * r.minutesThisMonth) / possible) / 10) : null,
       tunnelIp: r.tunnelIp,
+      tunnelRejoin: r.tunnelRejoin,
       ...sandboxView(r),
     };
   });

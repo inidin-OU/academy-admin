@@ -1,5 +1,6 @@
 // First: the platform zone becomes Node's before any other module reads a time (the portal's ADR 0535).
 import "./time/set-process-zone.js";
+import "./pq-tls-start.js";
 import { readFileSync } from "node:fs";
 import { buildApp } from "./app.js";
 import { startAlarms } from "./alarms.js";
@@ -8,7 +9,9 @@ import { loadConfig } from "./config.js";
 import { coreRoleOf, createDb, endDb, migrate, platformGrants, portalState } from "./db.js";
 import { resealMail } from "./mail.js";
 import { parseTlsTargets, startFleetExport } from "./fleet-export.js";
+import { dirname, join } from "node:path";
 import { startHostUpdateListener } from "./host-update-listener.js";
+import { startPqOverview } from "./pq-overview-check.js";
 import { startLegalTextRefresh } from "./legal-texts.js";
 import { startPriceSync } from "./price-sync.js";
 import { startPayoutScheduler } from "./marketplace-scheduler.js";
@@ -84,7 +87,17 @@ const stopProbes = startServerProbes(db, config.hostProbes, {
 const { updateListen, certFile: probeCert, keyFile: probeKey } = config.hostProbes;
 const updates =
   updateListen && probeCert && probeKey
-    ? startHostUpdateListener(db, { listen: updateListen, certFile: probeCert, keyFile: probeKey }, app.log)
+    ? startHostUpdateListener(
+        db,
+        // The bundle the rotation writes beside the certificate (ADR 0031): what the helpers fetch.
+        {
+          listen: updateListen,
+          certFile: probeCert,
+          keyFile: probeKey,
+          bundleFile: join(dirname(probeCert), "client-ca.crt"),
+        },
+        app.log,
+      )
     : null;
 const stopUpdates = () => new Promise<void>((done) => (updates ? updates.close(() => done()) : done()));
 // The fleet's export on a loopback address (fleet-export.ts): the ops_* views and the servers as the
@@ -96,6 +109,9 @@ const fleet = config.fleetExport.listen
     })
   : null;
 const stopFleet = () => new Promise<void>((done) => (fleet ? fleet.close(() => done()) : done()));
+// The post-quantum overview (ADR 0035): the console's own handshakes written every five minutes, every endpoint
+// tried once an hour.
+const stopPqOverview = startPqOverview(db, config, app.log);
 // The ticket mails, sent by the console itself (ADR 0004).
 const stopTicketMail = startTicketMail(db, config, app.log);
 // Answers to tickets by email, read every minute (ADR 0006); a refused mail's reason goes into the log, never its content.
@@ -131,6 +147,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const)
         .then(() => stopPayouts())
         .then(() => stopSecurity())
         .then(() => stopBases())
+        .then(() => stopPqOverview())
         .then(() => app.close())
         .then(() => endDb(db))
         .then(() => process.exit(0))

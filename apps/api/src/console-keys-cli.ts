@@ -1,3 +1,5 @@
+// The command line for the console's key: check, rekey and back of the sealed values (the portal's ADR 0442).
+import "./pq-tls-start.js";
 import { readFileSync } from "node:fs";
 import { loadConfig } from "./config.js";
 import { checkSealed, describeCheck, describeRekey, rekeyConsoleSecrets } from "./console-keys.js";

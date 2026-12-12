@@ -1,3 +1,5 @@
+// The command line that takes the portal's mail settings into the console's mail_settings once (ADR 0002).
+import "./pq-tls-start.js";
 import { loadConfig } from "./config.js";
 import { createDb, endDb } from "./db.js";
 import { importPortalMail, parsePortalEnv } from "./mail.js";

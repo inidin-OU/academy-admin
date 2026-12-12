@@ -213,9 +213,10 @@ export function readSchema(text: string): Schema {
   text = text.replace(/\r\n/g, "\n");
   const relations = new Set<string>();
   for (const m of text.matchAll(/^CREATE (?:TABLE|VIEW|MATERIALIZED VIEW) public\.(\w+)/gm)) relations.add(m[1]!);
-  // The portal's newer tables as the tests lay them over (test/portal-*.sql: lower case, no schema).
+  // The portal's newer tables and views as the tests lay them over (test/portal-*.sql: lower case, no schema).
   for (const m of text.matchAll(/^create table (?:if not exists )?(?:public\.)?([a-z_0-9]+) \(/gm))
     relations.add(m[1]!);
+  for (const m of text.matchAll(/^create (?:or replace )?view (?:public\.)?([a-z_0-9]+) as\b/gm)) relations.add(m[1]!);
   // The console's own tables in `platform` that no portal ever had (its migrations, e.g. 0032 lab_images).
   for (const m of text.matchAll(/^create table (?:if not exists )?platform\.([a-z_0-9]+) \(/gm)) relations.add(m[1]!);
   const functions = new Map<string, { body: string; definer: boolean }>();

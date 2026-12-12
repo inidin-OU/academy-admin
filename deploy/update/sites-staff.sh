@@ -56,6 +56,57 @@ nginx_site() {
   fi
 }
 
+# The OpenSSL version of the server ("3.5.1"), empty without openssl. nginx uses the system's OpenSSL:
+# the post-quantum key exchange (X25519MLKEM768) is there from 3.5 on.
+openssl_version() { openssl version 2>/dev/null | awk '{print $2}'; }
+
+# Whether an OpenSSL version is 3.5 or newer (ADR 0030).
+openssl_pq() {
+  [[ ${1:-} =~ ^([0-9]+)\.([0-9]+) ]] || return 1
+  ((BASH_REMATCH[1] > 3 || (BASH_REMATCH[1] == 3 && BASH_REMATCH[2] >= 5)))
+}
+
+# Warns on a server whose OpenSSL is older than 3.5; the update goes on, and nginx gets the classic key exchange.
+openssl_pq_notice() {
+  openssl_pq "$(openssl_version)" || warn "OpenSSL $(openssl_version) on this server is older than 3.5: nginx uses TLS 1.3 with the classic key exchange, so traffic recorded today could be opened later with a quantum computer; Debian 13, for example, has OpenSSL 3.5" 2>&1
+}
+
+# deploy/nginx-tls.conf as this server's OpenSSL can read it: an older one than 3.5 doesn't know the hybrid.
+nginx_tls_file() {
+  if openssl_pq "$(openssl_version)"; then cat "$1"; else
+    sed -E '/^[[:space:]]*ssl_ecdh_curve[[:space:]]/s/X25519MLKEM768(:X25519)?/X25519/' "$1"
+  fi
+}
+
+# TLS 1.3 and the post-quantum key exchange for ADMIN_HOST and the console's old names (ADR 0030):
+# deploy/nginx-tls.conf, copied to $snippets/admin.conf on every run, in place of certbot's include of
+# options-ssl-nginx.conf (TLS 1.2 too; nginx refuses a second ssl_protocols in one block), in the files
+# nginx_site and legacy_nginx write. nginx -t first: a refusal puts the files back as they were.
+admin_pq_tls() {
+  local domain=$1 etc=${ACADEMY_NGINX_DIR:-/etc/nginx} snippets h f pair certbot="/etc/letsencrypt/options-ssl-nginx.conf" changed=()
+  command -v nginx >/dev/null || return 0
+  snippets=${ACADEMY_TLS_NGINX:-$etc/academy-tls}
+  install -d -m 755 "$snippets" && nginx_tls_file "$dir/deploy/nginx-tls.conf" > "$snippets/admin.conf" || return 0
+  local names=$domain
+  for pair in ${ACADEMY_LEGACY_HOSTS:-}; do names="$names ${pair%%=*}"; done
+  for h in $names; do
+    for f in "$etc/sites-available/$h" "$etc/conf.d/$h.conf"; do
+      [ -f "$f" ] && grep -qF "include $certbot;" "$f" || continue
+      cp -p "$f" "$f.academy-tls.bak"
+      sed -i "s#include $certbot;#include $snippets/admin.conf;#" "$f"
+      changed+=("$f")
+    done
+  done
+  [ "${#changed[@]}" -gt 0 ] || return 0
+  if nginx -t >/dev/null 2>&1 && systemctl reload nginx 9>&-; then
+    for f in "${changed[@]}"; do rm -f "$f.academy-tls.bak"; done
+    echo "nginx: TLS 1.3 from $snippets/admin.conf for ${changed[*]}"
+  else
+    for f in "${changed[@]}"; do mv -f "$f.academy-tls.bak" "$f"; done
+    warn "nginx refused TLS 1.3 as $snippets/admin.conf sets it; the files are as they were" 2>&1
+  fi
+}
+
 # The console's old names after a move (ACADEMY_LEGACY_HOSTS in the deploy settings, the portal's setting and
 # format: "old" or "old=ADMIN_HOST", spaces between them; not set: nothing happens), e.g. the host it had before:
 # each gets its own server block from deploy/nginx-legacy.conf that sends every path to the same path on ADMIN_HOST

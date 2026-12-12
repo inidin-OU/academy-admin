@@ -114,7 +114,7 @@ maintenance_restore() {
     if [ "$schema" = public ]; then file=$dir/database.dump; else file=$dir/$schema.dump; fi
     [ -f "$file" ] || fail "backup $id is missing $file"
     local opened
-    opened=$(open_file "$file") || fail "the sealed dump $(basename "$file") of backup $id can't be opened (the portal's file key, ADR 0448)"
+    opened=$(open_file "$file") || fail "the sealed dump $(basename "$file") of backup $id can't be opened (the portal's file key, ADR 0448, or the console's key)"
     [ "$opened" = "$file" ] || plain_files+=("$opened")
     want=$(sed -n "s/^checksum_$schema=//p" "$dir/backup.env")
     # The old script wrote one checksum line: the portal's dump's.
@@ -137,7 +137,7 @@ maintenance_restore() {
     schema=${entry%%:*}
     if [ "$schema" = public ]; then file=$before/database.dump; else file=$before/$schema.dump; fi
     dump_schema "$(schema_role "$schema")" "$schema" "$file" || fail "the copy of the schema $schema before the restore failed; nothing was changed"
-    seal_file "$file"
+    seal_file "$file" || fail "the copy of the schema $schema before the restore couldn't be sealed; nothing was changed"
   done
 
   note "update platform.maintenance_backups set restore_status = 'running', restored_at = now(), restore_error = null where id = '$id'" || true

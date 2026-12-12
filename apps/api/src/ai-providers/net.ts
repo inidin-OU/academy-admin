@@ -8,6 +8,7 @@ import { Readable } from "node:stream";
 import { AuthError } from "../auth.js";
 import { VENDOR_NAMES, type AiVendor } from "../ai-catalog.js";
 import { ProviderError, providerCode } from "../web-search.js";
+import { thirdPartyTls } from "../pq-tls.js";
 
 export interface AiUrls {
   anthropicUrl: string;
@@ -70,13 +71,16 @@ export function checkedLookup(allowPrivate: boolean) {
     });
 }
 
+/** The agents made so far, by protocol and whether private addresses are allowed, kept for reuse. */
 export const agents = new Map<string, http.Agent>();
+/** The kept HTTP(S) agent for a protocol, made once: TLS from the pq-tls helper, private addresses refused unless allowed. */
 export function agentFor(protocol: string, allowPrivate: boolean): http.Agent {
   const key = `${protocol}${allowPrivate}`;
   let agent = agents.get(key);
   if (!agent) {
     const options = { keepAlive: true, lookup: checkedLookup(allowPrivate) as never };
-    agent = protocol === "https:" ? new https.Agent(options) : new http.Agent(options);
+    // TLS 1.3 with the post-quantum hybrid first (ADR 0030); a provider without it is logged.
+    agent = protocol === "https:" ? new https.Agent(thirdPartyTls(options)) : new http.Agent(options);
     agents.set(key, agent);
   }
   return agent;

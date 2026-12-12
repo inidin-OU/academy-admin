@@ -43,6 +43,8 @@ export const FUNCTIONS = {
   /** Server → Updates (ADR 0029): the watching team sees the updates and orders; only administrators send one. */
   serverUpdates: { read: watchers, write: ["admin"] },
   restoreChecks: { read: watchers, write: operations.write },
+  /** Server → Post-quantum (ADR 0035): which connections use the post-quantum key exchange; read only. */
+  postQuantum: readOnly(watchers),
   /** The security watch (ADR 0013): the watching team reads the findings, administrators set who gets the mails and check now. */
   security: { read: watchers, write: ["admin"] },
   // ── Operations ──

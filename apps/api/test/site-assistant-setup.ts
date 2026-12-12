@@ -8,6 +8,7 @@ import {
   createHash,
   createPrivateKey,
   createPublicKey,
+  decapsulate,
   diffieHellman,
   generateKeyPairSync,
   hkdfSync,
@@ -112,54 +113,61 @@ export async function member(roles: Role[]) {
   };
 }
 
-/** The site's key pair, its public half in site.assistant_seal_key as the site's deploy writes it. */
-export async function siteKey(): Promise<KeyObject> {
-  const pair = generateKeyPairSync("x25519");
-  const x = pair.publicKey.export({ format: "jwk" }).x as string;
-  const fingerprint = createHash("sha256").update(Buffer.from(x, "base64url")).digest("hex").slice(0, 16);
-  await sql`insert into site.assistant_seal_key (id, public_key, fingerprint) values (1, ${x}, ${fingerprint})`;
-  return pair.privateKey;
+/** The site's private keys: X25519, and ML-KEM-768 when the site's deploy made it (migration 0016). */
+export interface SiteKeys {
+  x25519: KeyObject;
+  kem: KeyObject | null;
 }
 
 /**
- * Opens a sealed key as the site's docs/assistant.md ("A sealed key") describes it, written from
- * the text, not from the console's code: X25519 of the site's private key and the sealed epk,
- * HKDF-SHA256 with salt epk ‖ site public key, AES-256-GCM with `<name>\n<vendor>\n<url>` as AAD.
+ * The site's key pairs, the public halves in site.assistant_seal_key as the site's deploy writes them: the
+ * post-quantum hybrid (X25519 and ML-KEM-768) unless hybrid is false (a site before its migration 0016).
  */
-export function openSealed(
-  privateKey: KeyObject,
-  sealed: string,
-  name: string,
-  vendor: string,
-  url: string | null,
-): string {
+export async function siteKey(hybrid = true): Promise<SiteKeys> {
+  const pair = generateKeyPairSync("x25519");
+  const x = pair.publicKey.export({ format: "jwk" }).x as string;
+  const kemPair = hybrid ? generateKeyPairSync("ml-kem-768") : null;
+  const kem = kemPair ? kemPair.publicKey.export({ format: "raw-public" }).toString("base64url") : null;
+  const raw = Buffer.concat([Buffer.from(x, "base64url"), Buffer.from(kem ?? "", "base64url")]);
+  const fingerprint = createHash("sha256").update(raw).digest("hex").slice(0, 16);
+  await sql`insert into site.assistant_seal_key (id, public_key, kem_public_key, fingerprint)
+            values (1, ${x}, ${kem}, ${fingerprint})`;
+  return { x25519: pair.privateKey, kem: kemPair?.privateKey ?? null };
+}
+
+/**
+ * Opens a sealed key as the site's docs/assistant.md ("A sealed key") describes it, written from the text, not
+ * from the console's code: X25519 of the site's private key and the sealed epk; for v2 also ML-KEM-768
+ * decapsulation of the sealed ciphertext, HKDF-SHA256 over the ML-KEM secret ‖ the X25519 secret with salt
+ * epk ‖ site public key ‖ ciphertext; for v1 HKDF-SHA256 over the X25519 secret with salt epk ‖ site public
+ * key; then AES-256-GCM with `<name>\n<vendor>\n<url>` as AAD.
+ */
+export function openSealed(keys: SiteKeys, sealed: string, name: string, vendor: string, url: string | null): string {
   const parts = sealed.split(".");
-  expect(parts[0]).toBe("v1");
-  expect(parts).toHaveLength(5);
-  const [, epk, iv, tag, body] = parts as [string, string, string, string, string];
-  const epkRaw = Buffer.from(epk, "base64url");
+  const v2 = parts[0] === "v2";
+  expect(parts[0]).toBe(keys.kem ? "v2" : "v1");
+  expect(parts).toHaveLength(v2 ? 6 : 5);
+  const [epk, ct, iv, tag, body] = (v2 ? parts.slice(1) : [parts[1], "", ...parts.slice(2)]) as string[];
+  const epkRaw = Buffer.from(epk!, "base64url");
   expect(epkRaw).toHaveLength(32);
-  const siteRaw = Buffer.from(createPublicKey(privateKey).export({ format: "jwk" }).x as string, "base64url");
-  const theirs = createPublicKey({ key: { kty: "OKP", crv: "X25519", x: epk }, format: "jwk" });
-  const shared = diffieHellman({
-    privateKey: createPrivateKey(privateKey.export({ format: "pem", type: "pkcs8" })),
+  const siteRaw = Buffer.from(createPublicKey(keys.x25519).export({ format: "jwk" }).x as string, "base64url");
+  const theirs = createPublicKey({ key: { kty: "OKP", crv: "X25519", x: epk! }, format: "jwk" });
+  const ecdh = diffieHellman({
+    privateKey: createPrivateKey(keys.x25519.export({ format: "pem", type: "pkcs8" })),
     publicKey: theirs,
   });
-  const aes = Buffer.from(
-    hkdfSync(
-      "sha256",
-      shared,
-      Buffer.concat([epkRaw, siteRaw]),
-      Buffer.from("Academy-site assistant key v1", "utf8"),
-      32,
-    ),
-  );
-  const ivRaw = Buffer.from(iv, "base64url");
+  const ctRaw = Buffer.from(ct!, "base64url");
+  if (v2) expect(ctRaw).toHaveLength(1088);
+  const secret = v2 ? Buffer.concat([decapsulate(keys.kem!, ctRaw), ecdh]) : ecdh;
+  const salt = Buffer.concat([epkRaw, siteRaw, ctRaw]);
+  const info = Buffer.from(`Academy-site assistant key ${v2 ? "v2" : "v1"}`, "utf8");
+  const aes = Buffer.from(hkdfSync("sha256", secret, salt, info, 32));
+  const ivRaw = Buffer.from(iv!, "base64url");
   expect(ivRaw).toHaveLength(12);
   const d = createDecipheriv("aes-256-gcm", aes, ivRaw);
   d.setAAD(Buffer.from([name, vendor, url ?? ""].join("\n"), "utf8"));
-  d.setAuthTag(Buffer.from(tag, "base64url"));
-  return Buffer.concat([d.update(Buffer.from(body, "base64url")), d.final()]).toString("utf8");
+  d.setAuthTag(Buffer.from(tag!, "base64url"));
+  return Buffer.concat([d.update(Buffer.from(body!, "base64url")), d.final()]).toString("utf8");
 }
 
 /** The sealed key of the site's connection with that name, or null. */

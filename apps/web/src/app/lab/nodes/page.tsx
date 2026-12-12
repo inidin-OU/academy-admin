@@ -165,6 +165,11 @@ function NodesBody() {
           <section>
             <h2 className={heading}>{t("lab.nodes")}</h2>
             <AddNode way={data.way} onAdd={() => join.show()} disabled={!write || busy} />
+            {data.nodes.some((n) => n.tunnelRejoin) && (
+              <p className="my-2 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-900">
+                {t("lab.tunnelRejoinNote", { count: data.nodes.filter((n) => n.tunnelRejoin).length })}
+              </p>
+            )}
             <Rows empty={t("lab.noNodes")}>
               {data.nodes.map((n) => (
                 <SummaryRow
@@ -183,6 +188,11 @@ function NodesBody() {
                             ? t("lab.downSince", { at: when(n.lastSeenAt) })
                             : t("lab.neverSeen")}
                       </span>
+                      {n.tunnelRejoin && (
+                        <span className="rounded bg-red-50 px-1.5 py-0.5 text-xs font-semibold text-red-800">
+                          {t("lab.tunnelRejoin")}
+                        </span>
+                      )}
                     </>
                   }
                   meta={

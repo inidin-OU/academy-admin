@@ -370,8 +370,10 @@ describe("a console installed alone", () => {
       const last = join(dir, "backups", stamps[stamps.length - 1]!);
       expect(existsSync(join(last, "database.dump"))).toBe(false);
       expect(existsSync(join(last, "platform.dump"))).toBe(true);
-      // Unsealed (no portal, no file key), root only; the SHA-256 is in backup.env.
-      expect(readFileSync(join(last, "platform.dump")).subarray(0, 5).toString()).toBe("PGDMP");
+      // No portal, no file key: sealed with the console's key (ACD1), never left as pg_dump wrote it.
+      expect(readFileSync(join(last, "platform.dump")).subarray(0, 4).toString()).toBe("ACD1");
+      expect(readFileSync(join(last, "admin.dump")).subarray(0, 4).toString()).toBe("ACD1");
+      expect(r.out).toMatch(/platform\.dump: sealed with the console's key/);
       const [b] = await admin`select id from platform.maintenance_backups where window_id = ${w!.id as string}`;
       id = b!.id as string;
       const before = await counts(superUrl(solo), ["platform"]);

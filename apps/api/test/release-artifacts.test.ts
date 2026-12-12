@@ -98,7 +98,7 @@ describe("the public copy's CI on GitHub (.github/workflows/ci.yml)", () => {
     ]) {
       expect(github, step).toContain(step);
     }
-    expect(image(github)).toMatch(/-pg17@sha256:[0-9a-f]{64}$/);
+    expect(image(github)).toMatch(/-pg18-trixie@sha256:[0-9a-f]{64}$/);
     expect(image(github)).toBe(JSON.parse(read("versions.json")).ci.postgres);
     expect(github).toContain("\npermissions:\n  contents: read\n");
     expect(github).not.toMatch(/secrets\.|upload\.mjs|packages: write/);

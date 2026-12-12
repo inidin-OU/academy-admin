@@ -42,7 +42,7 @@ function asked(env: Record<string, string> = {}) {
 
 describe("deploy/db/ask.sh", () => {
   it("asks about the database and nothing else, no role either", () => {
-    const r = asked();
+    const r = asked({ DB_HOST: "localhost", DB_SSLMODE: "require" });
     expect(r.status, r.err).toBe(0);
     expect(r.lines.filter((l) => l.startsWith("ask "))).toEqual([
       "ask DB_HOST",
@@ -66,9 +66,24 @@ describe("deploy/db/ask.sh", () => {
     expect(asked({ ...full, DB_CA_FILE: ca }).lines).toContain(`ca=${ca}/${ca}`);
     expect(asked({ ...full, DB_DEFAULT_CA_FILE: ca }).lines).toContain("ask DB_SSL_CA_FILE");
     expect(asked({ ...full, DB_DEFAULT_CA_FILE: ca }).lines).toContain(`ca=${ca}/${ca}`);
-    expect(asked().lines).not.toContain("ask DB_SSL_CA_FILE");
-    // The TLS the installer knows is the default.
-    expect(asked({ DB_DEFAULT_SSLMODE: "disable" }).lines).toContain("sslmode=disable");
+    expect(asked({ DB_HOST: "localhost", DB_SSLMODE: "require" }).lines).not.toContain("ask DB_SSL_CA_FILE");
+    // The TLS the installer knows is the default, for a database on this machine.
+    expect(asked({ DB_HOST: "127.0.0.1", DB_DEFAULT_SSLMODE: "disable" }).lines).toContain("sslmode=disable");
+  });
+
+  it("takes only verify-full for a database on another machine (portal ADR 0615)", () => {
+    for (const mode of ["require", "disable"]) {
+      const r = asked({ DB_HOST: "10.0.0.5", DB_SSLMODE: mode });
+      expect(r.status).not.toBe(0);
+      expect(r.err).toContain(
+        `DB_SSLMODE=${mode}: the database server 10.0.0.5 is another machine, so only verify-full`,
+      );
+    }
+    // Its default there is verify-full, whatever the installer knew before.
+    const ca = posix(join(mkdtempSync(join(tmpdir(), "ask-ca-")), "ca.pem"));
+    writeFileSync(ca, "CA");
+    const r = asked({ DB_HOST: "10.0.0.5", DB_DEFAULT_SSLMODE: "require", DB_SSL_CA_FILE: ca });
+    expect(r.lines).toContain("sslmode=verify-full");
   });
 });
 
@@ -152,8 +167,9 @@ describe("install.sh --db-setup", { timeout: 60_000 }, () => {
     mkdirSync(`${dir}/admin`);
     writeFileSync(
       `${dir}/admin/admin.env`,
-      "DATABASE_URL=postgres://academy_admin:pw@10.0.0.5:6432/acad?sslmode=require\nCORE_DATABASE_URL=postgres://academy_admin_core:pw@10.0.0.5:6432/acad?sslmode=require\n",
+      `DATABASE_URL=postgres://academy_admin:pw@10.0.0.5:6432/acad?sslmode=require\nCORE_DATABASE_URL=postgres://academy_admin_core:pw@10.0.0.5:6432/acad?sslmode=require\nDATABASE_SSL_CA_FILE=${dir}/ca.pem\n`,
     );
+    writeFileSync(`${dir}/ca.pem`, "CA");
     writeFileSync(`${dir}/api.env`, "DATABASE_URL=postgres://portal_owner:pw@10.0.0.99:5432/other\n");
     return { dir };
   }
@@ -162,9 +178,17 @@ describe("install.sh --db-setup", { timeout: 60_000 }, () => {
     const t = machine();
     const r = dbSetup(t);
     expect(r.status, r.out).toBe(0);
-    expect(r.asked).toEqual(["ask DB_HOST", "ask DB_PORT", "ask DB_NAME", "ask DB_SSLMODE", "ask DB_ADMIN_USER"]);
+    expect(r.asked).toEqual([
+      "ask DB_HOST",
+      "ask DB_PORT",
+      "ask DB_NAME",
+      "ask DB_SSLMODE",
+      "ask DB_SSL_CA_FILE",
+      "ask DB_ADMIN_USER",
+    ]);
     // Its own DATABASE_URL first, not the portal's; the portal's role from the portal's DATABASE_URL, not asked.
-    expect(r.setup).toBe("setup 10.0.0.5:6432/acad require ca= admin=postgres role=portal_owner");
+    // Another machine with a CA: verify-full (portal ADR 0615).
+    expect(r.setup).toBe(`setup 10.0.0.5:6432/acad verify-full ca=${t.dir}/ca.pem admin=postgres role=portal_owner`);
   });
 
   it("gets a second run's defaults from the answers file, whichever installer wrote it", () => {
@@ -178,7 +202,7 @@ describe("install.sh --db-setup", { timeout: 60_000 }, () => {
     expect(answers).not.toMatch(/PASSWORD|KEY|pw@/);
     r = dbSetup(t);
     expect(r.status, r.out).toBe(0);
-    expect(r.setup).toBe("setup 10.9.9.9:6432/academy require ca= admin=dbadmin role=portal_owner");
+    expect(r.setup).toBe(`setup 10.9.9.9:6432/academy verify-full ca=${t.dir}/ca.pem admin=dbadmin role=portal_owner`);
   });
 
   it("falls back on the portal's database settings, and keeps verify-full where a CA came with them", () => {

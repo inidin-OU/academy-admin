@@ -24,7 +24,7 @@ Every production dependency must have a licence that can be combined with AGPLv3
 
 ## Setting up and checking
 
-[Local development](docs/development.md) explains the setup (Node.js as `.nvmrc` says, PostgreSQL 17 with
+[Local development](docs/development.md) explains the setup (Node.js as `.nvmrc` says, PostgreSQL 18 with
 pgvector), the checks and the agreed versions (`versions.json`, `bash scripts/pre-push-check.sh` before a push). A pull request must pass `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and
 `pnpm build`.
 
