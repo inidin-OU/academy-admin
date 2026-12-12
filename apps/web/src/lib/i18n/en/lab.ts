@@ -16,6 +16,9 @@ export const labTexts = {
     up: "Up",
     downSince: "Silent since {at}",
     neverSeen: "Never seen",
+    tunnelRejoin: "Must join again",
+    tunnelRejoinNote:
+      "{count} tunnel node(s) have no preshared key and are left out of the lab tunnel since the update: each must join again. Remove its entry here, add it again under the same name (a new join token), and run the join command it shows on the node (sudo ./install.sh --tunnel lj_…).",
     nodeLine:
       "CPUs: {cpus} · load {load} · memory {mem} % · disk {disk} % · sessions: {sessions} · images running: {images} of {wanted}",
     availability: "{pct} % available this month",

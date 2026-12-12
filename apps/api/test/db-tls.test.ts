@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { connect, createServer } from "node:tls";
 import { describe, expect, it } from "vitest";
 import { caTls, urlHost } from "../src/db.js";
+import { POSTGRES_GROUPS } from "../src/pq-tls.js";
 
 /** What Node calls a certificate from a CA it wasn't given (the code, not the message, which changes with OpenSSL). */
 const UNTRUSTED_CERT =
@@ -27,7 +28,13 @@ describe("caTls", () => {
     const file = join(dir, "plain.crt");
     const pem = "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n";
     writeFileSync(file, pem);
-    expect(caTls(file)).toEqual({ ca: pem, rejectUnauthorized: true });
+    // TLS 1.3 with the post-quantum hybrid first (ADR 0030; no classic curve since PostgreSQL 18, portal ADR 0615).
+    expect(caTls(file)).toEqual({
+      ca: pem,
+      rejectUnauthorized: true,
+      minVersion: "TLSv1.3",
+      ecdhCurve: POSTGRES_GROUPS,
+    });
   });
 
   it("stops at a file that is missing or no certificate", () => {

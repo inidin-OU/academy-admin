@@ -23,6 +23,13 @@ checks() {
     else failed=1; warn "data folder: $DATA_DIR doesn't exist; mount the data disk there first"; fi
   fi
 
+  # The post-quantum TLS at the edge needs OpenSSL 3.5 (ADR 0030); an older one goes without the hybrid.
+  local ossl
+  ossl=$(openssl version 2>/dev/null | awk '{print $2}')
+  if [ -z "$ossl" ]; then echo "OpenSSL: not there yet (comes with the packages)"
+  elif [[ $ossl =~ ^([0-9]+)\.([0-9]+) ]] && ((BASH_REMATCH[1] > 3 || (BASH_REMATCH[1] == 3 && BASH_REMATCH[2] >= 5))); then echo "OpenSSL: $ossl"
+  else warn "OpenSSL $ossl is older than 3.5: nginx uses TLS 1.3 with the classic key exchange here, not the post-quantum one (X25519MLKEM768)"; fi
+
   # Ports: the web's (80, 443) for nginx; the console's own on 127.0.0.1.
   for p in 80 443; do
     if ! port_used "$p"; then echo "port $p: free (nginx is installed and serves it)"
@@ -58,7 +65,7 @@ checks() {
     echo "the portal comes after the console: its API's address will be https://$PORTAL_API_HOST (API_HOST)"
   fi
   if reachable "$DB_HOST" "$DB_PORT"; then echo "database: $DB_HOST:$DB_PORT answers"; else failed=1; warn "database: $DB_HOST:$DB_PORT can't be reached"; fi
-  [[ $PG_CLIENT_MAJOR =~ ^[0-9]{2}$ ]] || fail "PG_CLIENT_MAJOR is the database server's PostgreSQL major version (17), not $PG_CLIENT_MAJOR"
+  [[ $PG_CLIENT_MAJOR =~ ^[0-9]{2}$ ]] || fail "PG_CLIENT_MAJOR is the database server's PostgreSQL major version (18), not $PG_CLIENT_MAJOR"
   echo "PostgreSQL client: $PG_CLIENT_MAJOR (deploy/update.sh checks it against the server's version before each build)"
   [ -z "$DB_SSL_CA_FILE" ] || [ -r "$DB_SSL_CA_FILE" ] || { failed=1; warn "the database server's CA $DB_SSL_CA_FILE can't be read"; }
   [ -n "$(core_schema_min "$here")" ] || fail "no CORE_SCHEMA_MIN in $here/apps/api/src/config.ts"

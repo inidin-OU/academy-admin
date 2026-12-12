@@ -123,6 +123,7 @@ begin
       'last_seen_at', 'tunnel_ip', 'wg_public_key', 'joined_at', 'dispatch_cert']),
     ('lab_nodes', 'update', array['sandbox']),
     ('lab_nodes', 'update', array['assigned']),
+    ('lab_nodes', 'update', array['wg_psk_sealed', 'dispatch_cert_previous', 'dispatch_cert_previous_until']),
     ('lab_image_templates', 'insert,update,delete', null),
     ('lab_images', 'insert', null),
     ('lab_images', 'update', array['title', 'archived_at']),

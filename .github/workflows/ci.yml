@@ -2,7 +2,7 @@ name: CI
 
 # The public copy's CI on GitHub, the same checks as the project's own CI (.gitea/workflows/ci.yml):
 # dependencies against known advisories and their licences, the migrations' classes, typecheck,
-# test against PostgreSQL 17 with pgvector and the portal's core schema (db/core-schema.sql), and
+# test against PostgreSQL 18 with pgvector and the portal's core schema (db/core-schema.sql), and
 # build. It deploys and publishes nothing. The console uses no Redis, so there is none here.
 # Not here: the check that db/core-schema.sql is what the portal's migrations make. It needs a
 # portal checkout at the commit the file names: scripts/core-schema.sh <portal checkout> --check.
@@ -49,7 +49,7 @@ jobs:
         run: |
           docker run -d --name academy-admin-ci-pg -p 127.0.0.1:5432:5432 --tmpfs /var/lib/postgresql/data:rw,size=2g \
             -e POSTGRES_USER=academy -e POSTGRES_PASSWORD=academy -e POSTGRES_DB=academy_admin_test \
-            pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd \
+            pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa \
             -c max_locks_per_transaction=1024 -c fsync=off -c synchronous_commit=off -c full_page_writes=off \
             -c max_wal_size=256MB
           for i in $(seq 1 60); do

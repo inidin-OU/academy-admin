@@ -56,6 +56,8 @@ interface SampleData extends Machine {
   services?: { name: string; state: string }[];
   releases?: { repo: string; commit: string }[];
   dataDirs?: { path: string; sizeBytes: number; freeBytes: number }[];
+  certs?: { cert: string; notAfter: string }[];
+  clientCaBehind?: boolean;
   dataFolders?: { folder: string; bytes: number; onDataDir: boolean }[];
   database?: { version: string; sizeBytes: number; connections: number; maxConnections: number } | null;
   redis?: { reachable: boolean; tls: boolean; error: string | null } | null;
@@ -139,6 +141,11 @@ function stateOf(d: SampleData, stale: boolean) {
   return { services, checks, failed, dataDirs, dataFolders, level };
 }
 
+/** The certificates' ends a probe names, and whether its helper missed a next console certificate (ADR 0031). */
+function certFacts(d: Sample["data"]) {
+  return { certs: d.certs ?? [], clientCaBehind: d.clientCaBehind ?? false };
+}
+
 /** One entry per server, with what its probe said (or, while it doesn't answer, what it said last). */
 export function hostsOf(samples: Sample[], now = Date.now()) {
   const staleMs = STALE_MINUTES * 60_000;
@@ -176,6 +183,7 @@ export function hostsOf(samples: Sample[], now = Date.now()) {
       dataFolders,
       // null: the server's probe writes no package facts yet (installed before ADR 0027; its install.sh again).
       updates: d.updates ?? null,
+      ...certFacts(d),
     };
   });
   const rank = (roles: string[]) => Math.min(ROLES.length, ...roles.map(rankOf));

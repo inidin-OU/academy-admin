@@ -1,3 +1,5 @@
+// The command line for team accounts: add, count, and the portal's platform team.
+import "./pq-tls-start.js";
 import { Auth, ROLES, type Role } from "./auth.js";
 import { loadConfig } from "./config.js";
 import { createDb, endDb } from "./db.js";

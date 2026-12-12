@@ -1,9 +1,12 @@
 /**
  * The connections to a server: the probe's GET /metrics with the client certificate and its pin, and Redis's TLS
- * handshake. Their own part because they talk to the network, not to the database.
+ * handshake. Their own part because they talk to the network, not to the database. Both are our own
+ * peers: TLS 1.3 with the post-quantum hybrid only (ADR 0030).
  */
 import { request as httpsRequest } from "node:https";
 import { connect as tlsConnect, type TLSSocket } from "node:tls";
+import { ownPeerTls } from "../pq-tls.js";
+import { peerId, type PeerId } from "./pins.js";
 
 /** Why a probe could not be read, by kind: the page offers to accept a new certificate for "certificate". */
 export class ProbeError extends Error {
@@ -33,37 +36,40 @@ function probeFailure(err: NodeJS.ErrnoException, shook: boolean): ProbeError {
   return new ProbeError("unreachable", code || "the connection failed");
 }
 
-/** One GET /metrics with the client certificate, the probe's certificate checked against its pin. */
+/**
+ * One GET /metrics with the client certificate, the probe's certificate checked against its pin (`pinned`: whether
+ * what it showed counts; null at first contact). The answer names the certificate and its key (pins.ts).
+ */
 export function fetchProbe(
   address: string,
   port: number,
   tls: { cert: string; key: string },
-  pinned: string | null,
+  pinned: ((peer: PeerId) => boolean) | null,
   timeoutMs = 5000,
-): Promise<{ text: string; cert: string }> {
+): Promise<{ text: string } & PeerId> {
   return new Promise((resolve, reject) => {
     const req = httpsRequest(
-      {
+      ownPeerTls({
         host: address,
         port,
         path: "/metrics",
         method: "GET",
         cert: tls.cert,
         key: tls.key,
-        minVersion: "TLSv1.3",
         // Self-signed: trusted by its pin, not by a CA (checked below before anything is read).
         rejectUnauthorized: false,
         agent: false,
         timeout: timeoutMs,
         headers: { accept: "text/plain" },
-      },
+      }),
       (res) => {
-        const cert = (res.socket as TLSSocket).getPeerCertificate?.()?.fingerprint256 ?? "";
-        if (!cert) {
+        const x509 = (res.socket as TLSSocket).getPeerX509Certificate?.();
+        if (!x509) {
           res.destroy();
           return reject(new ProbeError("certificate", "the probe showed no certificate"));
         }
-        if (pinned && cert !== pinned) {
+        const peer = peerId(x509);
+        if (pinned && !pinned(peer)) {
           res.destroy();
           return reject(new ProbeError("certificate", "the probe showed another certificate than the one pinned"));
         }
@@ -82,7 +88,7 @@ export function fetchProbe(
           }
           chunks.push(c);
         });
-        res.on("end", () => resolve({ text: Buffer.concat(chunks).toString("utf8"), cert }));
+        res.on("end", () => resolve({ text: Buffer.concat(chunks).toString("utf8"), ...peer }));
         res.on("error", (err) => reject(new ProbeError("answer", err.message)));
       },
     );
@@ -108,13 +114,14 @@ export function redisAnswers(
   timeoutMs = 5000,
 ): Promise<{ reachable: boolean; tls: boolean; error: string | null }> {
   return new Promise((resolve) => {
-    const socket = tlsConnect({
-      host: address,
-      port,
-      ...(ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false }),
-      minVersion: "TLSv1.2",
-      timeout: timeoutMs,
-    });
+    const socket = tlsConnect(
+      ownPeerTls({
+        host: address,
+        port,
+        ...(ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false }),
+        timeout: timeoutMs,
+      }),
+    );
     const done = (r: { reachable: boolean; tls: boolean; error: string | null }) => {
       socket.destroy();
       resolve(r);

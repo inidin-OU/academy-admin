@@ -1,9 +1,11 @@
+// The console's database connections (its admin and core roles), their TLS (post-quantum, ADR 0030) and migrations.
 import { existsSync, readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { checkServerIdentity, type ConnectionOptions, type PeerCertificate } from "node:tls";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
+import { postgresTls } from "./pq-tls.js";
 import { platformTimeZone } from "./time/platform-zone.js";
 
 export type Sql = postgres.Sql<{}>;
@@ -46,12 +48,15 @@ export async function endDb(db: Db): Promise<void> {
  * host for an IP address, so Node picks the name itself: "localhost" up to 26.13, the address the
  * socket connected to from 26.14 on. With the host given it is checked against that address on every
  * Node (the db role's certificate carries it as an IP SAN).
+ *
+ * TLS 1.3 with the post-quantum groups (ADR 0030, pq-tls.ts); PostgreSQL 18 on the platform's server speaks only the
+ * hybrid (its ssl_groups, portal ADR 0615).
  */
 export function caTls(file: string | undefined, host?: string): ConnectionOptions | undefined {
   if (!file) return undefined;
   const ca = readFileSync(file, "utf8");
   if (!ca.includes("-----BEGIN CERTIFICATE-----")) throw new Error(`${file} is not a PEM certificate`);
-  const options: ConnectionOptions = { ca, rejectUnauthorized: true };
+  const options: ConnectionOptions = postgresTls({ ca, rejectUnauthorized: true });
   if (host) options.checkServerIdentity = (_name: string, cert: PeerCertificate) => checkServerIdentity(host, cert);
   return options;
 }
@@ -158,7 +163,38 @@ export async function platformColumns(admin: Sql): Promise<void> {
           add column if not exists assigned text[] check (assigned is null or cardinality(assigned) <= 64),
           -- How the node reaches the internet to build its images (the portal's ADR 0493): null, directly.
           add column if not exists build_proxy text
-            check (build_proxy is null or build_proxy ~ '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?/?$');
+            check (build_proxy is null or build_proxy ~ '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?/?$'),
+          -- The lab tunnel's preshared key per node, sealed with the platform's master key (the portal's ADR 0609,
+          -- its migration 0579 where the table is still its own). Null: a node that joined before, until it joins again.
+          add column if not exists wg_psk_sealed bytea,
+          -- The dispatch certificate before the last rotation and how long it is still trusted (the portal's
+          -- ADR 0617, its migration 0584). Null: no rotation yet (or the one before has gone).
+          add column if not exists dispatch_cert_previous text
+            check (dispatch_cert_previous is null or (length(dispatch_cert_previous) < 8192 and dispatch_cert_previous like '-----BEGIN CERTIFICATE-----%')),
+          add column if not exists dispatch_cert_previous_until timestamptz;
+        -- A removed node keeps neither certificate (the portal's ADR 0617; migration 0011 dropped the pinned one only).
+        create or replace function platform.lab_nodes_drop_dispatch_cert() returns trigger
+          language plpgsql
+          set search_path = pg_catalog
+        as $f$
+        begin
+          -- A removed node keeps no certificate the portal could still dispatch to.
+          if new.status = 'removed' then
+            new.dispatch_cert := null;
+            new.dispatch_cert_previous := null;
+            new.dispatch_cert_previous_until := null;
+          end if;
+          return new;
+        end
+        $f$;
+        -- The trigger watches the previous certificate too; made again only while it doesn't yet.
+        if not exists (select from pg_trigger where tgrelid = 'platform.lab_nodes'::regclass and tgname = 'lab_nodes_drop_dispatch_cert'
+            and pg_get_triggerdef(oid) like '%dispatch_cert_previous%') then
+          drop trigger if exists lab_nodes_drop_dispatch_cert on platform.lab_nodes;
+          create trigger lab_nodes_drop_dispatch_cert
+            before insert or update of status, dispatch_cert, dispatch_cert_previous on platform.lab_nodes
+            for each row execute function platform.lab_nodes_drop_dispatch_cert();
+        end if;
       end if;
       if to_regclass('platform.lab_node_joins') is not null then
         alter table platform.lab_node_joins

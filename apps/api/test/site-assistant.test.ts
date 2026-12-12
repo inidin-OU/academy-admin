@@ -5,6 +5,7 @@
 import { createPublicKey } from "node:crypto";
 import postgres from "postgres";
 import { describe, expect, it } from "vitest";
+import { fingerprintOf } from "../src/site-assistant-seal.js";
 import {
   ANTHROPIC_KEY,
   audit,
@@ -132,10 +133,12 @@ describe("the website assistant's settings", () => {
         updatedAt: expect.any(String),
       },
     ]);
-    expect(put.body).not.toMatch(/sealed|v1\./i);
+    expect(put.body).not.toMatch(/sealed|v[12]\./i);
     expect(put.body).not.toContain(OPENAI_KEY);
 
     const sealed = (await sealedOf("openai"))!;
+    // The site has its ML-KEM key: the post-quantum hybrid v2 (ADR 0030).
+    expect(sealed).toMatch(/^v2\./);
     expect(openSealed(privateKey, sealed, "openai", "openai", null)).toBe(OPENAI_KEY);
     expect(() => openSealed(privateKey, sealed, "openai", "openai", "https://elsewhere.example/v1")).toThrow();
     expect(() => openSealed(privateKey, sealed, "other", "openai", null)).toThrow();
@@ -173,6 +176,23 @@ describe("the website assistant's settings", () => {
     expect(JSON.stringify(log)).not.toContain(OPENAI_KEY);
     expect(JSON.stringify(log)).not.toContain(OWN_KEY);
     expect(JSON.stringify(log)).not.toContain(sealed);
+  });
+
+  it("seals v1 to a site without its ML-KEM key, and checks the fingerprint over both keys", async () => {
+    const ops = await member(["ai"]);
+    const old = await siteKey(false);
+    expect(
+      (await ops.put("/api/site-assistant/connections/openai", { vendor: "openai", apiKey: OPENAI_KEY })).statusCode,
+    ).toBe(200);
+    expect(await sealedOf("openai")).toMatch(/^v1\./);
+    expect(openSealed(old, (await sealedOf("openai"))!, "openai", "openai", null)).toBe(OPENAI_KEY);
+    // A fingerprint of the X25519 key alone doesn't fit a row that has the ML-KEM key too.
+    await sql`delete from site.assistant_seal_key`;
+    await siteKey();
+    await sql`update site.assistant_seal_key set fingerprint = ${fingerprintOf((await sql<{ publicKey: string }[]>`select public_key from site.assistant_seal_key`)[0]!.publicKey)}`;
+    const r = (await ops.get("/api/site-assistant")).json();
+    expect(r.sealKey).toBeNull();
+    expect(r.problems).toContain("the site's seal key doesn't match its fingerprint");
   });
 
   it("needs the key again when the vendor or address changes, and keeps it otherwise", async () => {
@@ -246,12 +266,13 @@ describe("the website assistant's settings", () => {
 
   it("keeps the key of a connection moved from the site's settings file when it is saved again as it was", async () => {
     const ops = await member(["ai"]);
-    const privateKey = await siteKey();
-    const site = createPublicKey(privateKey).export({ format: "jwk" }).x as string;
+    // A site before its ML-KEM key (its migration 0016): the move sealed v1.
+    const privateKey = await siteKey(false);
+    const site = createPublicKey(privateKey.x25519).export({ format: "jwk" }).x as string;
     // As the site's move (scripts/assistant-settings.mjs) wrote it: the address with its trailing slash, the key bound to that.
     const stored = `${base}/own/v1/`;
     const { sealKey, sealedFor } = await import("../src/site-assistant.js");
-    const sealed = sealKey(site, OWN_KEY, sealedFor("moved", "openai-compatible", stored));
+    const sealed = sealKey({ x: site, kem: null }, OWN_KEY, sealedFor("moved", "openai-compatible", stored));
     await sql`insert into site.assistant_connections (name, vendor, url, key_sealed, key_hint) values ('moved', 'openai-compatible', ${stored}, ${sealed}, 'key-fo…1234')`;
 
     // Saved again with the address as the console shows it, or without the slash: no key needed.

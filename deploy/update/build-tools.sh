@@ -37,16 +37,24 @@ deliver() {
 }
 
 # pg_dump of the schemas admin and platform over the network, as the console's own role (its password from the
-# settings, in pg_dump's environment only), into BACKUP_DIR; the last 5 stay.
+# settings, in pg_dump's environment only), into BACKUP_DIR; the last 5 stay. pg_dump's output goes through a pipe
+# into the new release's dump-seal-cli.js, which seals it with the console's key (CONSOLE_KMS_KEY): nothing unsealed
+# reaches the disk, with or without a portal on this server. A failed dump or seal leaves no file and returns 1, so
+# nothing is migrated. $1 the release's commit.
 backup() {
-  local url file
+  local commit=$1 url file
   url=$(setting "$env_file" DATABASE_URL)
   [ -n "$url" ] || return 1
   install -d -m 700 "$BACKUP_DIR"
   file=$BACKUP_DIR/admin-$(date -u +%Y%m%dT%H%M%SZ).dump
-  log "Backup of the schemas admin and platform ($file)"
-  db_env "$url" "${pg_bin:+$pg_bin/}pg_dump" -Fc -n admin -n platform -f "$file" 9>&- || { rm -f "$file"; return 1; }
-  chmod 600 "$file"
+  log "Backup of the schemas admin and platform, sealed with the console's key ($file)"
+  (
+    set +e
+    umask 077
+    db_env "$url" "${pg_bin:+$pg_bin/}pg_dump" -Fc -n admin -n platform | (cd "$APP_DIR/releases/$commit/apps/api" && node "${node_env[@]}" dist/dump-seal-cli.js seal "$file" -)
+    s=("${PIPESTATUS[@]}")
+    [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]
+  ) 9>&- && [ -s "$file" ] || { rm -f "$file"; return 1; }
   last_backup=$file
   # shellcheck disable=SC2012
   ls -1t "$BACKUP_DIR"/admin-*.dump 2> /dev/null | tail -n +6 | xargs -r rm -f

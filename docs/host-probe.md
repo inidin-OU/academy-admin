@@ -4,9 +4,17 @@ Every server of the installation shows in the admin console's server status as i
 
 ## What runs on a server
 
-- **Debian's `prometheus-node-exporter`**, set up by `deploy/host-probe/install.sh`:
+- **node_exporter 1.13.0**, the upstream release, set up by `deploy/host-probe/install.sh` (ADR 0034; the portal's ADR 0625):
+  - The script downloads the release archive and checks it against the SHA-256 pinned in the script before it uses
+    anything of it. The binary lies in `/usr/local/lib/academy-host-probe/node_exporter`. It is built with Go 1.27,
+    the first Go that can show an ML-DSA certificate.
+  - It runs as the unit `prometheus-node-exporter.service` (the old name of Debian's package) as the user
+    `prometheus`. Where Debian's package was installed, the script removes it.
   - It listens on the server's private address, port 9100 (on one machine for everything: 127.0.0.1).
   - TLS 1.3 only.
+  - The post-quantum key exchange X25519MLKEM768 (ADR 0030). The console asks for it alone and refuses a probe
+    without it. Go puts X25519MLKEM768 first when the web config names no curves, so the probe's `web.yml` names
+    none on purpose (its `curve_preferences` would replace Go's list).
   - It answers only the console's probe client certificate.
 - **A timer, `academy-host-probe-facts`**: it writes the commit of every `/opt/academy/<repo>/current`, nothing else.
 - **A timer and a path unit, `academy-host-probe-packages`** (ADR 0027): once an hour, and soon after dpkg changed anything, it writes the installed Debian source packages with their versions, the updates apt offers (package, source package, version now and offered, origin, security or not), whether a restart is due, and the versions of docker, containerd and gVisor (`runsc`) where they are. It runs as the probe's user without network in a read-only system: `apt-get -s` only simulates, without a lock and without writing apt's cache. The lists are as fresh as the system's daily `apt update` left them.
@@ -70,9 +78,18 @@ Beside the probe lies `host-update.sh` (ADR 0029). The probe's `install.sh` inst
 
 ## Its certificate
 
-- The probe makes its own self-signed certificate once and keeps it.
-- The console pins it at first contact.
-- After a server was set up again, its probe has a new certificate, and the console shows "another certificate". **Accept the new certificate** there removes the pin.
+- The probe makes its own self-signed certificate for a year (ADR 0031) and renews it by itself. A new probe's key
+  is ML-DSA-65 (ADR 0034), written in the seed-only form, the only one Go reads. An older probe with an EC key moves
+  to ML-DSA-65 by the announced next key below: `probe-cert.sh` beside `install.sh` (copy it too) installs the timers `academy-host-probe-cert` (daily) and `academy-host-probe-cert-pull` (hourly).
+- The console pins its **key** at first contact. A renewal keeps the key 60 days before the end, so the pin holds. A new key (another key type, `HOST_PROBE_KEY_ALG`) is announced to the console through the update helper first and used only after that.
+- The probe takes an ML-DSA key only while its node_exporter is a build with Go 1.27 or later
+  (`/usr/local/lib/academy-host-probe/node_exporter --version` shows the Go version).
+- **The console's probe client certificate stays EC P-256** (ADR 0034). node_exporter checks it, and Go 1.27 leaves
+  ML-DSA out of the algorithms it accepts for certificates, so OpenSSL would not send an ML-DSA client certificate.
+  `PROBE_CLIENT_KEY_ALG=ml-dsa-65` is refused until node_exporter is built with a Go that lists it.
+- The helper also fetches the console's probe certificates (the current one and, 90 days before its end, the next one). The probe takes them only when all are client CAs and one has a key it trusts already.
+- The probe writes its certificates' ends (and the lab's, on a lab host) into its facts; the console's server card lists them and opens a ticket with fewer than 14 days left. A server whose helper missed the console's next certificate is named there.
+- After a server was set up again, its probe has a new key, and the console shows "another certificate". **Accept the new certificate** there removes the pin.
 
 ## Not Debian
 

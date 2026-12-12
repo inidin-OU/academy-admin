@@ -375,6 +375,7 @@ export const overviewTexts = {
       maintenance_announced: "A maintenance window is announced",
       maintenance_locked: "The platform is locked for maintenance",
       maintenance_testing: "The platform is locked for maintenance; test accounts are checking it",
+      tls_classic: "{count} connections without the post-quantum key exchange",
     },
   },
   security: {

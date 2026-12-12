@@ -51,12 +51,12 @@ ENV_FILE=/etc/academy/admin/admin.env
 DOCKER_DIR=$here/docker
 DOCKER_ENV=$DOCKER_DIR/.env
 ADMIN_ENV=$DOCKER_DIR/admin.env
-PSQL_IMAGE=pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7
-# The PostgreSQL client installed here: the platform's database server runs PostgreSQL 17 (the portal's installer
+PSQL_IMAGE=pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
+# The PostgreSQL client installed here: the platform's database server runs PostgreSQL 18 (the portal's installer
 # and Docker image set it up, PSQL_IMAGE above), and pg_dump refuses a server newer than itself. The server isn't
 # asked here (its admin's password comes later, in deploy/db/setup.sh): deploy/update.sh pg_client compares the
 # client with the version the server says before every build, and names the package when it doesn't fit.
-PG_CLIENT_MAJOR=${PG_CLIENT_MAJOR:-17}
+PG_CLIENT_MAJOR=${PG_CLIENT_MAJOR:-18}
 
 main() {
   local answers=() check="" db_only="" portal_settings="" update="" file

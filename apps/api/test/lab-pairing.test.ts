@@ -1,15 +1,13 @@
 /**
  * A lab node's pairing from the console (portal ADR 0492): the code the node's installer shows, and the
- * handover to its pairing service, which only happens to the node whose certificate the code names.
+ * handover to its pairing service, which only happens to the node whose certificate the code names. The node's
+ * certificate is ML-DSA-65 since post-quantum stage 3 (ADR 0033), its service on TLS 1.3 with X25519MLKEM768 only.
  */
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { createHash, X509Certificate } from "node:crypto";
 import { createServer, type Server } from "node:https";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { mlDsaNodeCert } from "./lab-node-cert.js";
 import { pairNode, parsePairingCode, type PairingCode } from "../src/lab-pairing.js";
 
 const encode = (s: string) => `lp1_${Buffer.from(s).toString("base64url")}`;
@@ -45,40 +43,20 @@ describe("the pairing code", () => {
   });
 });
 
-const haveOpenssl = spawnSync("openssl", ["version"]).status === 0;
-
-describe.skipIf(!haveOpenssl)("the handover to the node", () => {
+describe("the handover to the node", () => {
   let server: Server;
   let port = 0;
   let fingerprint = "";
+  let nodeKeyType = "";
   const got: { path?: string; body: unknown }[] = [];
   let answer = { status: 202, message: "paired: the node joins now" };
 
   beforeAll(async () => {
-    const dir = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "lab-pairing-"));
-    const cert = join(dir, "cert.pem");
-    const key = join(dir, "key.pem");
-    const made = spawnSync("openssl", [
-      "req",
-      "-x509",
-      "-newkey",
-      "ec",
-      "-pkeyopt",
-      "ec_paramgen_curve:P-256",
-      "-nodes",
-      "-days",
-      "1",
-      "-subj",
-      "/CN=127.0.0.1",
-      "-keyout",
-      key,
-      "-out",
-      cert,
-    ]);
-    if (made.status !== 0) throw new Error(`openssl: ${made.stderr}`);
-    const der = Buffer.from(readFileSync(cert, "utf8").replace(/-----[^-]+-----|\s/g, ""), "base64");
-    fingerprint = createHash("sha256").update(der).digest("hex");
-    server = createServer({ cert: readFileSync(cert), key: readFileSync(key) }, (req, res) => {
+    // As the node's pairing service (lab-pair.mjs) serves it: its own ML-DSA-65 certificate, TLS 1.3, the hybrid only.
+    const node = mlDsaNodeCert("127.0.0.1", 1);
+    nodeKeyType = new X509Certificate(node.cert).publicKey.asymmetricKeyType ?? "";
+    fingerprint = createHash("sha256").update(new X509Certificate(node.cert).raw).digest("hex");
+    server = createServer({ ...node, minVersion: "TLSv1.3", ecdhCurve: "X25519MLKEM768" }, (req, res) => {
       let body = "";
       req.setEncoding("utf8").on("data", (d: string) => (body += d));
       req.on("end", () => {
@@ -108,6 +86,7 @@ describe.skipIf(!haveOpenssl)("the handover to the node", () => {
   });
 
   it("hands the secret with the join's values to the node the code names", async () => {
+    expect(nodeKeyType).toBe("ml-dsa-65");
     await pairNode(code(), values);
     expect(got.at(-1)).toEqual({ path: "/v1/pair", body: { secret, ...values } });
   });

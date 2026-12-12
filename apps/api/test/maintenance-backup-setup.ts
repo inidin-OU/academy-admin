@@ -1,6 +1,6 @@
 // The set-up of maintenance-backup.test.ts: deploy/maintenance.sh and the bash that runs it, the roles and
 // database addresses, the backed-up and left-out schema lists read from the script, a temporary folder with the
-// stand-ins (docker/podman, systemctl, curl, sleep, the portal's file-key CLI), and helpers that make a database
+// stand-ins (docker/podman, systemctl, curl, sleep, the portal's file-key CLI and the console's), and helpers that make a database
 // as a server has it, count its rows, lay out a server and run the script. Its own file so the test file holds
 // only the cases (under the 500-line limit). useMaintenanceBackupApp() registers the hooks.
 import { spawnSync } from "node:child_process";
@@ -187,6 +187,18 @@ const [cmd, folder, name, file] = process.argv.slice(2);
 const x = (b) => Buffer.from(Uint8Array.from(b, (v) => v ^ 0x5a));
 if (cmd === "seal") { fs.writeFileSync(path.join(folder, name), Buffer.concat([Buffer.from("AEF1"), x(fs.readFileSync(file))])); fs.rmSync(file); }
 else if (cmd === "open") { fs.writeFileSync(file, x(fs.readFileSync(path.join(folder, name)).subarray(4)), { mode: 0o600 }); }
+else process.exit(2);
+`,
+  );
+  // The console's own CLI (its key, for a console without a portal): the same stand-in behind ACD1, its arguments the console's.
+  mkdirSync(join(root, "app/current/apps/api/dist"), { recursive: true });
+  writeFileSync(
+    join(root, "app/current/apps/api/dist/dump-seal-cli.js"),
+    `const fs = require("node:fs");
+const [cmd, sealed, other] = process.argv.slice(2);
+const x = (b) => Buffer.from(Uint8Array.from(b, (v) => v ^ 0x3c));
+if (cmd === "seal") { fs.writeFileSync(sealed, Buffer.concat([Buffer.from("ACD1"), x(fs.readFileSync(other))])); fs.rmSync(other); }
+else if (cmd === "open") { fs.writeFileSync(other, x(fs.readFileSync(sealed).subarray(4)), { mode: 0o600 }); }
 else process.exit(2);
 `,
   );
