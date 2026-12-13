@@ -1,5 +1,7 @@
 "use client";
 
+// Lab → Images: the platform's lab images, their versions, the nodes they run on and their security builds.
+
 import { useEffect, useState } from "react";
 import { Alert, button, heading, number, quiet, Shell, Title, useMay, useData, when } from "@/components/shell";
 import { useConfirm, useDialog } from "@/components/dialog";
@@ -11,6 +13,7 @@ import { BaseOffers } from "./base-offers";
 import { RunningCourses } from "./courses";
 import { NewImageDialog, VersionDialog } from "./dialogs";
 import { NodesTable, ProxyRow } from "./nodes-table";
+import { ImageSecurityBuilds } from "./security-builds";
 import type { Image, Images, LabNode } from "./types";
 
 /*
@@ -101,6 +104,7 @@ function ImagesBody() {
                 write={write}
                 busy={busy}
                 act={act}
+                reload={reload}
                 onEdit={(from) => edit.show({ image: i, from })}
               />
             ))}
@@ -184,6 +188,7 @@ function ImageRow({
   write,
   busy,
   act,
+  reload,
   onEdit,
 }: {
   image: Image;
@@ -193,6 +198,7 @@ function ImageRow({
   write: boolean;
   busy: boolean;
   act: (fn: () => Promise<unknown>) => Promise<unknown>;
+  reload: () => Promise<unknown>;
   onEdit: (from: number | null) => void;
 }) {
   const ask = useConfirm();
@@ -264,6 +270,7 @@ function ImageRow({
             </button>
           </div>
           <NodesTable image={i} nodes={nodes} write={write && !archived} busy={busy} act={act} />
+          <ImageSecurityBuilds image={i} write={write} onChanged={reload} />
           <details className="text-sm">
             <summary className="cursor-pointer text-slate-600">
               {t("labImages.versions", { n: i.versions.length })}

@@ -172,6 +172,7 @@ begin
     ('lab_projects', 'select', null::text[], 'true', 'true', array['id', 'tenant_id', 'title', 'account_id', 'language', 'environment_version_id', 'updated_at', 'trashed_at']),
     ('lab_reference_authors', 'select,insert,delete', null::text[], 'true', 'true', null::text[]),
     ('lab_runs', 'select', null::text[], 'true', 'true', array['id', 'tenant_id', 'status', 'created_at']),
+    ('lab_security_builds', 'select,insert,update', null::text[], 'true', 'true', null::text[]),
     ('lab_sessions', 'select', null::text[], 'true', 'true', array['id', 'tenant_id', 'node_id', 'status', 'started_at', 'ready_at', 'stopped_at']),
     ('lab_start_refusals', 'select', null::text[], 'true', 'true', null::text[]),
     ('learning_objects', 'select,insert', null::text[], 'true', 'tenant_id in (select pa.tenant_id from public.personal_academies pa)', null::text[]),

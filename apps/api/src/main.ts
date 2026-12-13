@@ -20,6 +20,7 @@ import { startInbound } from "./ticket-inbound.js";
 import { Auth } from "./auth.js";
 import { startBaseOffers } from "./lab-base-offers.js";
 import { startSecurityWatch, watchDeps } from "./security-watch.js";
+import { startSecurityBuildChecks } from "./security-build-check.js";
 import { checkClock } from "./time/start-check.js";
 import { platformTimeZone } from "./time/platform-zone.js";
 
@@ -132,6 +133,9 @@ const stopPayouts = startPayoutScheduler({ sql: db.core, auth: inboundAuth, conf
 const stopSecurity = config.production ? startSecurityWatch(db, watchDeps(db, config), app.log) : () => undefined;
 // Newer bases for the lab images, once a month (ADR 0017): only a production console looks by itself.
 const stopBases = config.production ? startBaseOffers(db, (url, init) => fetch(url, init), app.log) : () => undefined;
+// A lab image's security build checked once a node reports its packages (ADR 0028): everywhere, as it reads only
+// after someone asked for such a build.
+const stopBuildChecks = startSecurityBuildChecks(db, (url, init) => fetch(url, init), app.log);
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.once(
     signal,
@@ -147,6 +151,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const)
         .then(() => stopPayouts())
         .then(() => stopSecurity())
         .then(() => stopBases())
+        .then(() => stopBuildChecks())
         .then(() => stopPqOverview())
         .then(() => app.close())
         .then(() => endDb(db))

@@ -101,6 +101,38 @@ export const labImagesTexts = {
       takeConfirm:
         "A new version of {key} on the newer build of {base}. Choose it for a node to build it; running courses keep their version.",
     },
+    securityBuild: {
+      build: "Build security state",
+      title: "Security builds",
+      hint: "A security state is a new version with the recipe of the newest one, each base it pins moved to the newest build under the same tag now: the week the monthly offer waits does not apply here. The nodes that have the image build it beside the version they run, without docker's cache, so apt-get and pip in the recipe fetch today's packages. Once a node reports the build, the security watch checks it at once and shows here which finding it fixes. Nothing is taken on by itself: you take it on all nodes for new courses, and you move running courses under Running courses.",
+      confirm:
+        "A new version of {key} on its bases' newest builds. Its nodes build it without cache beside the version they run; it is not taken on, new courses keep the current version until you take it on all nodes.",
+      version: "v{number} from v{from}, asked {at}",
+      bases: "Bases moved: {bases}",
+      noBases: "No base moved (none pinned, or no newer build); built without cache it still fetches today's packages.",
+      states: {
+        waiting: "waits to build",
+        building: "building",
+        built: "built, not taken on",
+        failed: "build failed",
+        assigned: "taken on, building",
+        active: "runs it",
+      },
+      unchecked: "Not checked yet: the security watch checks once a node reports the build.",
+      checked: "Checked {at} on {nodes, plural, one {# node} other {# nodes}}.",
+      checkError: "The check failed: {error}",
+      checkNow: "Check now",
+      fixed: "fixed",
+      notFixed: "not fixed (still {version})",
+      other:
+        "{n, plural, =0 {No other finding in the new version.} one {# other finding in the new version.} other {# other findings in the new version.}}",
+      noTargets: "The image had no open finding when the build was asked for.",
+      takeAll: "Take on all nodes",
+      takeAllConfirm:
+        "Every node that has {key} is to run v{number} for new courses. Running courses keep their version until you move them under Running courses.",
+      onFinding: "Security build v{number}: {state}",
+      open: "Open in Lab → Images",
+    },
     courses: {
       title: "Running courses",
       hint: "A course keeps the image version it started with until it ends. For a security fix you can move every running course to its environment's newest built version at once: first see which ones, then move them. Their trainers get a notification.",

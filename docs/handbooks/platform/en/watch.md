@@ -449,6 +449,9 @@ or Debian's, give none). Opened, a line shows:
 - **Fixed in**: the versions that fix it, or **No fixed version named yet**;
 - **Ecosystem**: npm, PyPI, Go, Debian, or node for the Node runtime;
 - **Found**: when it was first seen, when it was mailed.
+- **Security builds** (a finding in a platform lab image): the newest security build's verdict on it ("Security
+  build v…: fixed", "not fixed", or how far its nodes are), **Build security state** and **Open in Lab → Images**.
+  What these do: [Security builds](/lab/images#security-builds).
 
 A finding the next check no longer sees is resolved by itself: the package was updated (the next update of
 the portal, the console or the website, or a new image version built on the node), or the place is gone.
