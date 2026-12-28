@@ -9,6 +9,14 @@ describe("the console's texts", () => {
     expect(errorText("something_new")).toBe(t("errors.error"));
   });
 
+  it("chooses plural forms instead of showing the raw ICU text", () => {
+    expect(t("labImages.bases.last", { at: "today", images: 1 })).toBe("Last looked today at 1 image.");
+    expect(t("labImages.bases.last", { at: "today", images: 3 })).toBe("Last looked today at 3 images.");
+    expect(t("labImages.courses.projects", { count: 2 })).toBe("2 projects of their own on older versions");
+    // A missing value leaves the part visible rather than guessing a number.
+    expect(t("labImages.courses.projects")).toMatch(/^\{count, plural,/);
+  });
+
   it("says what a provider answered, so an empty account and a wrong key can be told apart", () => {
     expect(apiErrorText({ code: "integration_no_credit", detail: "Mojeek: Access Denied: no credit" })).toBe(
       `${t("errors.integration_no_credit")} The provider said: Mojeek: Access Denied: no credit`,

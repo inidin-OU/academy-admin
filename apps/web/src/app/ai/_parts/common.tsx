@@ -43,6 +43,18 @@ export function aiError(err: unknown): string {
   return `${text} (${said})`;
 }
 
+/**
+ * A form's onInvalidCapture: opens every closed <details> around the invalid field, so the browser
+ * can focus it and say what is wrong instead of refusing to submit without a word.
+ */
+export function openToInvalid(e: { target: EventTarget | null }) {
+  let section = (e.target as Element | null)?.closest?.("details") ?? null;
+  while (section) {
+    section.open = true;
+    section = section.parentElement?.closest("details") ?? null;
+  }
+}
+
 export function Done({ text }: { text: string | null }) {
   return text ? (
     <p role="status" className="text-sm text-emerald-700">

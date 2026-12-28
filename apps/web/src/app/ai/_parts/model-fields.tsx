@@ -33,6 +33,13 @@ export const PRICE_LABEL: Record<ModelRole, "inputPrice" | "pricePerMinute" | "p
   voice: "pricePerMinute",
 };
 
+/**
+ * The price fields' step: prices are stored with four decimals (numeric(10, 4)), and the price sync
+ * writes such prices (0.0375). A coarser step makes a stored price invalid, and inside the closed
+ * "Prices" section the browser can't show it: Save did nothing ("invalid form control is not focusable").
+ */
+export const PRICE_STEP = "0.0001";
+
 export function Labelled({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="grid gap-1">
