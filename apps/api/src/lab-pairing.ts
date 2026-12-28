@@ -5,6 +5,7 @@ import { request } from "node:http";
 import { connect, type TLSSocket } from "node:tls";
 import { AuthError } from "./auth.js";
 import { ownPeerTls } from "./pq-tls.js";
+import { warnIgnored } from "./ignored.js";
 
 /**
  * A lab node's pairing (portal ADR 0492): the code its installer shows names its private address, the
@@ -166,7 +167,11 @@ export async function pairingFor(
       "lab_pair_internal_only",
       "pairing works in the private network only; a tunnel joins with its token",
     );
-  const ca = caFile ? await readFile(caFile, "utf8").catch(() => "") : "";
+  const ca = caFile
+    ? await readFile(caFile, "utf8").catch(
+        warnIgnored("lab.pairing-ca", "a CA file that can't be read refuses pairing", ""),
+      )
+    : "";
   if (!ca.includes("-----BEGIN CERTIFICATE-----"))
     throw new AuthError(
       409,

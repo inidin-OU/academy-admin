@@ -483,6 +483,7 @@ export function parseTlsTargets(raw: string | undefined): ExportTargets["tls"] {
     });
 }
 
+/** Every metric of one scrape: the servers as their probes said, the portal API's readiness and the certificates. */
 export async function collect(
   db: Db,
   targets: ExportTargets = { readyUrl: null, tls: [] },
@@ -500,6 +501,7 @@ export async function collect(
     await source("tls", out, async () => {
       const certs: Sample[] = [];
       for (const t of targets.tls) {
+        // swallow-ok: a certificate that can't be read is the metric's 0 (not valid), which is the alert itself
         const c = await certificate(t.host, t.port).catch(() => null);
         certs.push({ name: "academy_tls_cert_valid", labels: { role: t.role }, value: c?.valid ? 1 : 0 });
         if (c)

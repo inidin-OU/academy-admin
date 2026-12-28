@@ -18,6 +18,7 @@ import {
   type RtcTarget,
   type SshFact,
 } from "./pq-overview-rows.js";
+import { missingTableIgnored } from "./ignored.js";
 
 /** The console's component name in the handshake tables. */
 export const COMPONENT = "console";
@@ -50,7 +51,9 @@ export const ownHandshakes = (admin: Sql) =>
 async function rtcInUse(db: Db): Promise<RtcTarget[]> {
   return db.core<
     RtcTarget[]
-  >`select kind, name from platform.rtc_targets where state <> 'off' order by kind, name`.catch(() => []);
+  >`select kind, name from platform.rtc_targets where state <> 'off' order by kind, name`.catch(
+    missingTableIgnored("pq.rtc-targets", "RTC targets that can't be read show none", []),
+  );
 }
 
 /** Each server's SSH as its probe last said it. */

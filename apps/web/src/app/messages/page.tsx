@@ -1,5 +1,6 @@
 "use client";
 
+/** Messages: the platform team's conversations with organisations, a list and one conversation with its answers. */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alert, button, card, field, number, Shell, Title, useMay, useData, when } from "@/components/shell";
 import { FormDialog, useConfirm, useDialog } from "@/components/dialog";
@@ -186,6 +187,7 @@ function Conversation({ id }: { id: string }) {
   const load = useCallback(async () => {
     const { conversation } = await api<{ conversation: Detail }>(`/messages/${id}`);
     // Opened by someone who answers: read for the team (auditors read without marking it).
+    // swallow-ok: a mark that didn't go leaves the conversation unread for the team; it is marked at the next opening
     if (conversation.canReply && conversation.unread > 0) await api(`/messages/${id}/read`, {}).catch(() => undefined);
     return conversation;
   }, [id]);

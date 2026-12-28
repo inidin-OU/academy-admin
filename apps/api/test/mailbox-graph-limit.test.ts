@@ -1,5 +1,6 @@
 /** The ticket import enforces its MIME byte budget even when Graph omits the message length. */
 import { describe, expect, it, vi } from "vitest";
+import { setIgnoredLog } from "../src/ignored.js";
 import { graphMailbox } from "../src/mailbox.js";
 
 /** Substitute both Graph calls with local responses and observe the MIME stream lifecycle. */
@@ -45,5 +46,30 @@ describe("bounded Graph ticket mail", () => {
     const { box, cancel } = await mailbox(["unavailable"], 11, 404);
     expect(await box.read("id", 3)).toEqual({ id: "id", size: 0, raw: null });
     expect(cancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe("deleting read Graph mail", () => {
+  it("reports a mail it couldn't delete as an error and goes on with the others", async () => {
+    const errors: unknown[] = [];
+    setIgnoredLog({ error: (obj) => errors.push((obj as { code?: string }).code) });
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ access_token: "unit-test" }))
+      .mockResolvedValueOnce(new Response("busy", { status: 503 }))
+      .mockRejectedValueOnce(new TypeError("fetch failed"))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const box = await graphMailbox(
+      { tenantId: "tenant", clientId: "client", clientSecret: "test", mailbox: "inbox" },
+      fetcher,
+    );
+    try {
+      await expect(box.remove(["a", "b", "c", "d"])).resolves.toBeUndefined();
+    } finally {
+      setIgnoredLog(null);
+    }
+    expect(fetcher).toHaveBeenCalledTimes(5);
+    expect(errors).toEqual(["failed.mail.answers-remove", "failed.mail.answers-remove"]);
   });
 });

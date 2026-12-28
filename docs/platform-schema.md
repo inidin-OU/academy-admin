@@ -88,6 +88,22 @@ the rest; `deploy/db/platform-move.sql` moves them from `public` on an older one
   wrong report), read under Logs → AI outages; the portal's retention sweep deletes rows past the AI records' months.
   `ai_outage_alarms` (migration 0042, ADR 0023): the alarm's bookkeeping, one row per chain (kind and task) with its
   ticket, the first minute counted, the count the ticket heard of and when it was last noted; only the console writes it.
+- **the platform's errors and warnings** (migration 0054, ADR 0049, the portal's ADR 0667): `ops_events`, one row per kind
+  (fingerprint over component, code, the top own stack frame and the message's template) with its count, first and
+  last seen, state (new, known, resolved) and the last sample; `ops_event_samples` (the last 20 occurrences of a kind,
+  redacted: request id, job, organisation id, server) and `ops_event_tenants` (the organisations a kind touched, with
+  counts). Written only through `ops_event_report` (security definer, checks every entry, drops what doesn't fit), by
+  the portal's API, workers and course factory (also its pages' and the learning app's reports, the portal's ADR 0669),
+  by the console itself, and by the servers' shippers through the host port; the website through
+  `ops_event_report_site` (migration 0056, ADR 0051: its reader role, only `site-web` and `site-server`); read under
+  Logs → Errors and events. The portal's retention sweep calls `ops_events_sweep`: kinds not seen for
+  90 days keep only their counts.
+- **the platform's mail log** (migration 0055, ADR 0050, the portal's ADR 0668): `mail_log`, one row per message the
+  portal, the console or the site tried to send: application, kind (template key), the recipient's domain (never the
+  address), organisation id, way (`smtp`, `m365`, `none`), result (`sent`, `deferred`, `failed`), code, a short
+  redacted error and the SHA-256 of the Message-ID. Written only through `mail_log_portal`, `mail_log_site` and
+  `mail_log_console` (security definer, one per sender, checking every entry; a deferred or failed send also becomes an
+  event of `ops_events`); read under Logs → Mail log. The portal's retention sweep calls `mail_log_sweep` (30 days).
 
 The operator's settings that were the portal's environment (the portal no longer reads them) are rows of
 `platform_settings`: `sourceAgent`, `organisationDefaults`, `labPolicy`, `publicCatalogOrg`, next to the earlier ones
@@ -130,7 +146,8 @@ whose platform rows are not the operator's (`creative_settings`, `community_area
   (`companion_models`: state, bytes, times, error), the catalog's signing key (insert), and the swept
   files (delete from `companion_model_cleanup`); later: a voucher's redemption, the scanner's report (`service_state`),
   the RTC targets' probe (`probe_*`), an AI chain's total outage (only through `ai_outage_report_portal`; delete of
-  old rows of `ai_outages` by the retention sweep); a relay node writes its own report through `academy_platform_relay`.
+  old rows of `ai_outages` by the retention sweep), its errors (only through `ops_event_report`, and `ops_events_sweep`
+  for the retention), its mail log (only through `mail_log_portal`, and `mail_log_sweep` for the retention); a relay node writes its own report through `academy_platform_relay`.
   Everything else of these tables the portal only reads:
   it saves no key, no account, no proxy, no price, no source.
 

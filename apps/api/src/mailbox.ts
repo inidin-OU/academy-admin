@@ -1,6 +1,7 @@
 /** Maildir, IMAP and Microsoft Graph adapters for incoming ticket replies. */
 import { readdir, readFile, stat, unlink } from "node:fs/promises";
 import { join } from "node:path";
+import { ignoreCancelFailure, reportFailure, unreadBody, warnIgnored } from "./ignored.js";
 
 /*
  * Where answers to tickets arrive (the console's ADR 0006), each read the same way: list what is
@@ -44,7 +45,9 @@ export function maildirMailbox(dir: string): Mailbox {
     async list() {
       const out: string[] = [];
       for (const box of ["new", "cur"]) {
-        const names = await readdir(join(dir, box)).catch(() => [] as string[]);
+        const names = await readdir(join(dir, box)).catch(
+          warnIgnored("mail.answers-folder", "a Maildir folder that can't be read gives no mails", [] as string[]),
+        );
         out.push(...names.filter((n) => MAILDIR_NAME.test(n)).map((n) => `${box}/${n}`));
       }
       return out;
@@ -56,7 +59,10 @@ export function maildirMailbox(dir: string): Mailbox {
       return { id, size: st.size, raw: st.size > maxBytes ? null : await readFile(file) };
     },
     async remove(ids) {
-      for (const id of ids) await unlink(where(id)).catch(() => undefined);
+      for (const id of ids)
+        await unlink(where(id)).catch(
+          warnIgnored("mail.answers-file", "a read mail that can't be deleted from the Maildir is read again"),
+        );
     },
     close: async () => undefined,
   };
@@ -76,7 +82,7 @@ export interface GraphLogin {
 async function graphMessage(id: string, response: Response, maxBytes: number): Promise<Fetched> {
   const declared = Number(response.headers.get("content-length"));
   if (!response.ok || declared > maxBytes || !response.body) {
-    await response.body?.cancel().catch(() => undefined);
+    await response.body?.cancel().catch(ignoreCancelFailure);
     return { id, size: response.ok && declared > maxBytes ? declared : 0, raw: null };
   }
   const reader = response.body.getReader();
@@ -88,7 +94,7 @@ async function graphMessage(id: string, response: Response, maxBytes: number): P
       if (done) return { id, size, raw: Buffer.concat(chunks, size) };
       size += value.byteLength;
       if (size > maxBytes) {
-        await reader.cancel().catch(() => undefined);
+        await reader.cancel().catch(ignoreCancelFailure);
         return { id, size, raw: null };
       }
       if (value.byteLength) chunks.push(Buffer.from(value));
@@ -113,7 +119,10 @@ export async function graphMailbox(g: GraphLogin, fetcher: typeof fetch = fetch)
     }),
     signal: AbortSignal.timeout(15_000),
   });
-  const tok = (await res.json().catch(() => ({}))) as { access_token?: string; error_description?: string };
+  const tok = (await res.json().catch(unreadBody("mail.m365", {}))) as {
+    access_token?: string;
+    error_description?: string;
+  };
   if (!res.ok || !tok.access_token)
     throw new Error(
       `Microsoft 365 sign-in failed (${res.status}): ${tok.error_description?.split("\r\n")[0] ?? "no token"}`,
@@ -138,12 +147,20 @@ export async function graphMailbox(g: GraphLogin, fetcher: typeof fetch = fetch)
       return graphMessage(id, r, maxBytes);
     },
     async remove(ids) {
+      // A mail left in the box is read again next round: an error event (ADR 0049), the other mails still go.
       for (const id of ids) {
-        await fetcher(`${box}/${encodeURIComponent(id)}`, {
+        const res = await fetcher(`${box}/${encodeURIComponent(id)}`, {
           method: "DELETE",
           headers: auth,
           signal: AbortSignal.timeout(15_000),
-        }).catch(() => undefined);
+        }).catch((err: unknown) => err);
+        if (res instanceof Response && (res.ok || res.status === 404)) continue;
+        await (res instanceof Response ? res.body?.cancel().catch(ignoreCancelFailure) : undefined);
+        reportFailure(
+          "mail.answers-remove",
+          "a read mail couldn't be deleted from the Microsoft 365 mailbox: it is read again next round",
+          res instanceof Response ? new Error(`Microsoft 365 answered ${res.status}`) : res,
+        );
       }
     },
     close: async () => undefined,

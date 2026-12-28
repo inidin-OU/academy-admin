@@ -145,6 +145,7 @@ async function uploadFile(name: string, file: File | undefined, setLive: (value:
       credentials: "same-origin",
       cache: "no-store",
     });
+    // swallow-ok: an answer without a JSON body; its status says what failed
     const body = (await res.json().catch(() => null)) as {
       error?: string;
       message?: string;

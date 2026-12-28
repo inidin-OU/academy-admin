@@ -1,6 +1,3 @@
-import { consoleRunsAlarm, fileAlarmTicket } from "./alarm-switch.js";
-import type { Db, Sql } from "./db.js";
-
 /*
  * The malware scanner's alarm (the portal's ADR 0407, moved here by
  * ADR 0008 of the console). Only the portal's API can see whether its scanner answers, and every upload is refused
@@ -10,6 +7,10 @@ import type { Db, Sql } from "./db.js";
  * and its marks are the portal's own (until its switch `scannerAlarm` says `console`, the portal did the same), so an
  * alert and a ticket the portal opened are neither opened again nor left open.
  */
+
+import { consoleRunsAlarm, fileAlarmTicket } from "./alarm-switch.js";
+import type { Db, Sql } from "./db.js";
+import { warnIgnored } from "./ignored.js";
 
 export const SCANNER_ALARM_EVERY_MS = 5 * 60_000;
 export type ScannerState = "ok" | "off" | "down";
@@ -45,7 +46,9 @@ export async function applyScannerState(sql: Sql, page: string, host: string, st
   >`delete from platform.server_alerts where key = ${key} returning ticket_id`;
   if (!cleared?.ticketId) return;
   const note = { body: `Back to normal: the malware scanner on ${host} answers again.` };
-  await sql`select platform.ticket_note(${cleared.ticketId}::uuid, ${sql.json(note)})`.catch(() => undefined);
+  await sql`select platform.ticket_note(${cleared.ticketId}::uuid, ${sql.json(note)})`.catch(
+    warnIgnored("alarms.scanner-note", "the ticket's note that the scanner is back couldn't be written"),
+  );
 }
 
 /** One round, where the console runs the alarm and the tables are there: every host's last report. */

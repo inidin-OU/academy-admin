@@ -20,6 +20,7 @@ import { invalid, iso, notFound } from "./common.js";
 import { competencyIds } from "./graph.js";
 import { catalogVersion } from "./sources.js";
 import { topicOf } from "./topics.js";
+import { warnIgnored } from "../ignored.js";
 
 interface VersionRow {
   id: string;
@@ -352,7 +353,12 @@ export async function approveVersion(sql: Sql, id: string, acceptThinner?: strin
     where id = ${id} and status = 'draft' and body_hash = ${v.bodyHash} returning id`;
   if (!approved) throw versionChanged();
   // Into the module catalogue; the portal's register upkeep catches up on what fails here.
-  await catalogVersion(sql, id).catch(() => undefined);
+  await catalogVersion(sql, id).catch(
+    warnIgnored(
+      "kits.catalog-version",
+      "a version couldn't go into the module catalogue: the register's upkeep catches up",
+    ),
+  );
 }
 
 /**

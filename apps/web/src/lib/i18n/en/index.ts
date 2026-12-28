@@ -13,15 +13,18 @@ import { kitsWorkTexts } from "./kits-work";
 import { knowledgeTexts } from "./knowledge";
 import { labTexts } from "./lab";
 import { labImagesTexts } from "./lab-images";
+import { mailLogTexts } from "./mail-log";
 import { maintenanceTexts } from "./maintenance";
 import { marketplaceTexts } from "./marketplace";
 import { mascotOperatorTexts } from "./mascot-operator";
 import { moderationTexts } from "./moderation";
+import { opsEventsTexts } from "./ops-events";
 import { organisationsTexts } from "./organisations";
 import { overviewTexts } from "./overview";
 import { payoutsTexts } from "./payouts";
 import { privacyTexts } from "./privacy";
 import { serverTexts } from "./server";
+import { serverLogsTexts } from "./server-logs";
 import { serverPqTexts } from "./server-pq";
 import { serverUpdatesTexts } from "./server-updates";
 import { settingsTexts } from "./settings";
@@ -33,7 +36,10 @@ const en = {
   ...overviewTexts,
   ...serverTexts,
   ...serverUpdatesTexts,
+  ...serverLogsTexts,
   ...serverPqTexts,
+  ...opsEventsTexts,
+  ...mailLogTexts,
   ...organisationsTexts,
   ...settingsTexts,
   ...mascotOperatorTexts,

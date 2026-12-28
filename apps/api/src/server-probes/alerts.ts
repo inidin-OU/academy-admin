@@ -32,8 +32,8 @@ export async function openTicket(core: Sql, t: Ticket, page: string): Promise<st
   });
 }
 
-/** Says on the ticket that it is back to normal. */
-async function noteBack(core: Sql, ticketId: string, text: string): Promise<void> {
+/** Adds a message to a platform ticket of the server status: that it is back to normal, or news (ADR 0053). */
+export async function noteBack(core: Sql, ticketId: string, text: string): Promise<void> {
   await core.begin(async (tx) => {
     await tx`insert into support_ticket_messages (ticket_id, author_account_id, author_user_id, side, body) values (${ticketId}, null, null, 'reporter', ${text})`;
     await tx`update support_tickets set updated_at = now() where id = ${ticketId} and queue = 'platform'`;

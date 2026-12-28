@@ -4,12 +4,13 @@
  * waits in admin.host_update_orders until the server's helper fetches it (host-update-listener.ts), runs it once and
  * answers. The helper (the portal's deploy/host-probe/host-update.sh) checks every order itself; the checks here only
  * keep the console from sending what the helper would refuse anyway. Nothing here creates an order but createOrder,
- * and only a person's request calls that.
+ * and only a person's request calls that. Since ADR 0052 an order may also fetch a server's log lines of a time window
+ * (logs; log-fetch.ts makes those), read and redacted on the server by its log shipper.
  */
 import type { Db } from "./db.js";
 
 /** What an order asks of a server. */
-export type HostUpdateAction = "simulate" | "upgrade" | "restart" | "reboot";
+export type HostUpdateAction = "simulate" | "upgrade" | "restart" | "reboot" | "logs";
 
 /** An order as the console keeps it. */
 export interface HostUpdateOrder {
@@ -19,6 +20,11 @@ export interface HostUpdateOrder {
   packages: string[];
   expect: string[];
   units: string[];
+  /** logs: the window, the request's id (or null) and the person's fetch the order belongs to. */
+  logFrom: string | null;
+  logTo: string | null;
+  requestId: string | null;
+  fetchId: string | null;
   state: "waiting" | "fetched" | "done" | "refused" | "failed" | "expired";
   staffId: string | null;
   reason: string | null;
@@ -55,6 +61,10 @@ export const PACKAGE = /^[a-z0-9][a-z0-9+.-]{0,99}(:[a-z0-9]{1,16})?=[A-Za-z0-9.
 export const UNIT =
   /^(academy-[a-z0-9.@_-]+|Academy[a-z0-9.@_-]*|postgresql@[0-9a-z_-]+|redis-server|nginx|livekit|coturn|docker|containerd|clamav-daemon|prometheus-node-exporter|ssh)[.]service$/;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A request's id as the helper takes it (the portal's log-redaction.ts, REQUEST_ID). */
+const REQUEST = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,63}$/;
+/** The longest window a log fetch may cover: the 31 days the helper takes (the servers keep 30). */
+const MAX_WINDOW_MS = 31 * 86_400_000;
 const ADDRESS = /^[0-9]{1,3}(\.[0-9]{1,3}){3}$/;
 
 /** A fetched order the server never answered (the helper gives up after an hour) counts as failed after this. */
@@ -67,11 +77,32 @@ export interface OrderRequest {
   packages?: string[];
   expect?: string[];
   units?: string[];
+  /** logs: the window and, for a request's lines, its id; the fetch the order belongs to. */
+  logFrom?: Date;
+  logTo?: Date;
+  requestId?: string;
+  fetchId?: string;
   staffId: string | null;
 }
 
+/** A request checked: the fields of its action, each well-formed. */
+type Checked = Required<Omit<OrderRequest, "staffId" | "logFrom" | "logTo" | "requestId" | "fetchId">> &
+  Pick<OrderRequest, "logFrom" | "logTo" | "requestId" | "fetchId">;
+
+/** A log order's window and request id; throws when they are missing or not as the helper takes them. */
+function checkLogs(r: OrderRequest, bad: (why: string) => OrderError): void {
+  if (r.action !== "logs") {
+    if (r.logFrom || r.logTo || r.requestId) throw bad("a window or a request only for logs");
+    return;
+  }
+  const from = r.logFrom?.getTime() ?? NaN;
+  const to = r.logTo?.getTime() ?? NaN;
+  if (!(from <= to) || to - from > MAX_WINDOW_MS) throw bad("logs need a window of at most 31 days");
+  if (r.requestId !== undefined && !REQUEST.test(r.requestId)) throw bad("not a request id");
+}
+
 /** Checks a request as the helper will: the right fields for the action, each well-formed, within the limits. */
-export function checkRequest(r: OrderRequest): Required<Omit<OrderRequest, "staffId">> {
+export function checkRequest(r: OrderRequest): Checked {
   const packages = [...new Set(r.packages ?? [])];
   const expect = [...new Set(r.expect ?? [])];
   const units = [...new Set(r.units ?? [])];
@@ -86,12 +117,17 @@ export function checkRequest(r: OrderRequest): Required<Omit<OrderRequest, "staf
     upgrade: [true, true, false],
     restart: [false, false, true],
     reboot: [false, false, false],
+    // Without services: the lines of all of ours.
+    logs: [false, false, units.length > 0],
   };
   const fields = want[r.action];
   if (!fields) throw bad("an unknown action");
   const have = [packages.length > 0, expect.length > 0, units.length > 0];
   if (have.some((h, i) => h !== fields[i])) throw bad(`the fields of ${r.action} are not as they must be`);
-  return { address: r.address, action: r.action, packages, expect, units };
+  checkLogs(r, bad);
+  const logs =
+    r.action === "logs" ? { logFrom: r.logFrom, logTo: r.logTo, requestId: r.requestId, fetchId: r.fetchId } : {};
+  return { address: r.address, action: r.action, packages, expect, units, ...logs };
 }
 
 /** Keeps a person's order for the server's helper; refused while the server has one open. */
@@ -100,8 +136,9 @@ export async function createOrder(db: Db, r: OrderRequest): Promise<HostUpdateOr
   await expireOrders(db);
   try {
     const [row] = await db.admin<Row[]>`
-      insert into admin.host_update_orders (address, action, packages, expect, units, staff_id)
-      values (${o.address}, ${o.action}, ${o.packages}::text[], ${o.expect}::text[], ${o.units}::text[], ${r.staffId})
+      insert into admin.host_update_orders (address, action, packages, expect, units, staff_id, log_from, log_to, request_id, fetch_id)
+      values (${o.address}, ${o.action}, ${o.packages}::text[], ${o.expect}::text[], ${o.units}::text[], ${r.staffId},
+        ${o.logFrom ?? null}, ${o.logTo ?? null}, ${o.requestId ?? null}, ${o.fetchId ?? null})
       returning *`;
     return orderOf(row!);
   } catch (err) {
@@ -132,6 +169,9 @@ export async function nextOrder(db: Db, address: string): Promise<HostUpdateOrde
   return row ? orderOf(row) : null;
 }
 
+/** An ISO time as whole seconds since 1970, as the helper reads a window. */
+const seconds = (iso: string) => String(Math.floor(Date.parse(iso) / 1000));
+
 /** The order as the helper reads it (host-update.sh's parse): one field per line. */
 export function orderText(o: HostUpdateOrder): string {
   const lines = [
@@ -142,6 +182,8 @@ export function orderText(o: HostUpdateOrder): string {
     ...o.packages.map((p) => `pkg ${p}`),
     ...o.expect.map((p) => `expect ${p}`),
     ...o.units.map((u) => `unit ${u}`),
+    ...(o.action === "logs" && o.logFrom && o.logTo ? [`from ${seconds(o.logFrom)}`, `to ${seconds(o.logTo)}`] : []),
+    ...(o.action === "logs" && o.requestId ? [`request ${o.requestId}`] : []),
   ];
   return lines.join("\n") + "\n";
 }
@@ -200,20 +242,26 @@ export async function recordResult(db: Db, address: string, r: HostUpdateResult)
   return rows.length === 1;
 }
 
-/** A server's last orders, newest first. */
+/**
+ * A server's last update orders, newest first. Log fetches are left out: their lines are for those who may fetch
+ * them (log-fetch.ts), not for everyone who watches the updates.
+ */
 export async function ordersOf(db: Db, address: string, limit = 20): Promise<HostUpdateOrder[]> {
   await expireOrders(db);
   const rows = await db.admin<Row[]>`
-    select * from admin.host_update_orders where address = ${address} order by created_at desc limit ${limit}`;
+    select * from admin.host_update_orders where address = ${address} and action <> 'logs'
+    order by created_at desc limit ${limit}`;
   return rows.map(orderOf);
 }
 
 /** A row as the driver gives it (columns in camelCase, times as dates). */
-type Row = Omit<HostUpdateOrder, "createdAt" | "expiresAt" | "fetchedAt" | "finishedAt"> & {
+type Row = Omit<HostUpdateOrder, "createdAt" | "expiresAt" | "fetchedAt" | "finishedAt" | "logFrom" | "logTo"> & {
   createdAt: Date;
   expiresAt: Date;
   fetchedAt: Date | null;
   finishedAt: Date | null;
+  logFrom: Date | null;
+  logTo: Date | null;
 };
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -225,5 +273,7 @@ function orderOf(r: Row): HostUpdateOrder {
     expiresAt: r.expiresAt.toISOString(),
     fetchedAt: iso(r.fetchedAt),
     finishedAt: iso(r.finishedAt),
+    logFrom: iso(r.logFrom),
+    logTo: iso(r.logTo),
   };
 }

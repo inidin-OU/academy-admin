@@ -14,6 +14,7 @@ import type { Db, Sql } from "./db.js";
 import { parseCatalog, parseLiteLlm, type CatalogEntry, type RawList } from "./litellm.js";
 import { storeCatalog } from "./model-catalog.js";
 import { parseEcb, parseOpenRouter } from "./price-sync-lists.js";
+import { ignoreCancelFailure } from "./ignored.js";
 
 // Read from LiteLLM's file in litellm.ts; named here too, where the sync's tests look for them.
 export { parseLiteLlm, perMillion, type RawList } from "./litellm.js";
@@ -209,7 +210,7 @@ async function fetchText(caller: Caller, url: string, accept: string): Promise<s
       if (done) break;
       size += value.byteLength;
       if (size > MAX_BYTES) {
-        await reader.cancel().catch(() => undefined);
+        await reader.cancel().catch(ignoreCancelFailure);
         throw new Error(`${new URL(url).host} sent more than expected`);
       }
       chunks.push(value);

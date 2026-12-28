@@ -13,7 +13,7 @@ import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import { guard } from "./guard.js";
 import { sendAsConsole } from "./mail-send.js";
-import { handOrgFindings } from "./org-findings.js";
+import { handOrgFindings, orgFindingsFailed } from "./org-findings.js";
 import { hostFindings } from "./security-hosts.js";
 import {
   debianRelease,
@@ -289,7 +289,7 @@ export async function runWatch(db: Db, deps: WatchDeps, opts: { force?: boolean 
       mailError = err instanceof Error ? err.message : String(err);
     }
     // Organisations' own images: their findings to the portal, for their administrators (the portal's ADR 0528).
-    const organisations = await handOrgFindings(db).catch(() => 0);
+    const organisations = await handOrgFindings(db).catch(orgFindingsFailed);
     const counts = { packages, advisories, open: open?.n ?? 0, new: fresh, mailed, organisations };
     await db.admin`update admin.security_watch set finished_at = now(), error = ${mailError}, counts = ${JSON.stringify(counts)}::text::jsonb where id`;
     return { ran: true, counts };
@@ -304,7 +304,7 @@ export async function runWatch(db: Db, deps: WatchDeps, opts: { force?: boolean 
 export const watchDeps = (db: Db, config: Config): WatchDeps => ({
   fetch: (url, init) => fetch(url, init),
   send: async (to, subject, text, html) => {
-    await sendAsConsole(db.core, config.mailKey, { to, subject, text, html });
+    await sendAsConsole(db.core, config.mailKey, { to, subject, text, html, kind: "security_watch" });
   },
   page: `${config.origin}/security`,
 });

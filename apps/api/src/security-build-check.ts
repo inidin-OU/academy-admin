@@ -4,7 +4,7 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { Db } from "./db.js";
 import type { InventoryItem } from "./inventory.js";
-import { handOrgFindings } from "./org-findings.js";
+import { handOrgFindings, orgFindingsFailed } from "./org-findings.js";
 import type { Fetcher, Finding, Place } from "./security-places.js";
 import { findingsIn } from "./security-watch.js";
 
@@ -128,7 +128,7 @@ export async function checkBuild(db: Db, fetch: Fetcher, versionId: string): Pro
     return "failed";
   }
   // An organisation's own image: its findings to the portal now, as after a daily run (the portal's ADR 0528).
-  if (build.tenantId) await handOrgFindings(db).catch(() => 0);
+  if (build.tenantId) await handOrgFindings(db).catch(orgFindingsFailed);
   return "checked";
 }
 

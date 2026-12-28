@@ -1,0 +1,30 @@
+/** Texts of Logs → Mail log (the API's mail-log-routes.ts, ADR 0050): the filters, the counts and the messages. */
+export const mailLogTexts = {
+  mailLog: {
+    title: "Mail log",
+    intro:
+      "Every message the portal, this console and the website tried to send in the last 30 days: when, what kind, to which domain, about which organisation, the way it took and what came of it. Never an address, a subject or a text.",
+    period: "Period",
+    today: "Today",
+    days: "Last {n} days",
+    app: "Sender",
+    allApps: "All senders",
+    apps: { portal: "Portal", console: "Console", site: "Website" },
+    kind: "Kind",
+    allKinds: "All kinds",
+    result: "Result",
+    allResults: "All results",
+    results: { sent: "Sent", deferred: "Deferred", failed: "Failed" },
+    routes: { smtp: "SMTP", m365: "Microsoft 365", none: "no way set up" },
+    domain: "Recipient's domain",
+    tenant: "Organisation id",
+    badDomain: "That isn't a domain: only the part after the @, e.g. example.com",
+    filter: "Filter",
+    day: "Day",
+    at: "When",
+    organisation: "Organisation",
+    none: "No mail in this period.",
+    more: "Older messages",
+    readNote: "Reading this page is itself in the console's log (Data access).",
+  },
+};

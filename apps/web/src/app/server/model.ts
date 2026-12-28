@@ -1,5 +1,6 @@
 /** What the server page reads from the API (state, history) and how it shows a value; shared by the page's parts. */
 import { t } from "@/lib/i18n";
+import type { ShipperHealth } from "@/lib/log-fetch";
 import type { Level } from "./tone";
 
 /** A measure the host probe checks against a limit. */
@@ -45,6 +46,8 @@ export interface Host {
   certs: { cert: string; notAfter: string }[];
   /** A next console certificate waits and this server's update helper hasn't fetched it. */
   clientCaBehind: boolean;
+  /** Its log shipper (ADR 0052): when it last delivered, what it dropped; null where none delivered yet. */
+  shipper: ShipperHealth | null;
   /** The updates apt offers there (ADR 0027); null while its probe writes no package facts. */
   updates: {
     all: number;

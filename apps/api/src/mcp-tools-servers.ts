@@ -1,12 +1,14 @@
+// The MCP tools of the servers we run: lab pools, relay nodes, RTC targets and the servers' log lines on demand.
 import { z } from "zod";
 import { SwitchNode } from "./live-relay.js";
 import { TargetState } from "./live-rtc.js";
 import type { ToolSpec } from "./mcp-tools.js";
+import { SERVER_LOG_TOOLS } from "./mcp-tools-server-logs.js";
 
 /**
  * The tools of the servers we run: the lab's pools (lab.ts), the live relay's nodes and the RTC targets (the
  * console's ADR 0010). In a file of their own, as mcp-tools.ts is full. Adding or changing an RTC target takes its secret:
- * only in the console's page.
+ * only in the console's page. The servers' log lines on demand (ADR 0052) come from mcp-tools-server-logs.ts.
  */
 export const SERVER_TOOLS: readonly ToolSpec[] = [
   {
@@ -63,4 +65,6 @@ export const SERVER_TOOLS: readonly ToolSpec[] = [
     description:
       "active: new live sessions may use it; draining: the sessions already on it stay, no new one comes; off: nothing uses it, sessions on it move to another target at their next connection. Say which target and ask before draining or switching one off.",
   },
+  // The servers' info lines on demand (ADR 0052).
+  ...SERVER_LOG_TOOLS,
 ];

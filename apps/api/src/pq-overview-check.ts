@@ -11,6 +11,7 @@ import type { Db, Sql } from "./db.js";
 import { asCheck, negotiatedGroup, ownPeerTls, takeHandshakes, thirdPartyTls } from "./pq-tls.js";
 import { flushHandshakes, ownHandshakes, portalHandshakes } from "./pq-overview-store.js";
 import { checkTargets, hostOf, isOwn, ownHosts, type CheckTarget } from "./pq-overview-register.js";
+import { missingTableIgnored } from "./ignored.js";
 
 /** How long one handshake may take. */
 const TIMEOUT_MS = 5000;
@@ -63,7 +64,9 @@ export async function checkEndpoint(t: Pick<CheckTarget, "host" | "port">): Prom
 /** The OVHcloud KMS endpoint the platform's content credentials use, if any (a portal without the table: none). */
 async function kmsEndpoint(core: Sql): Promise<string[]> {
   const rows = await core<{ okmsEndpoint: string | null }[]>`
-    select okms_endpoint from platform_content_credentials_settings`.catch(() => []);
+    select okms_endpoint from platform_content_credentials_settings`.catch(
+    missingTableIgnored("pq.kms-endpoint", "a KMS endpoint that can't be read isn't checked", []),
+  );
   return rows.map((r) => hostOf(r.okmsEndpoint)).filter((h): h is string => h !== null);
 }
 
@@ -74,7 +77,12 @@ export async function runChecks(
   check: (t: CheckTarget) => Promise<CheckResult> = checkEndpoint,
 ): Promise<number> {
   const own = ownHosts(config);
-  const seen = [...(await ownHandshakes(db.admin)), ...((await portalHandshakes(db.core).catch(() => null)) ?? [])]
+  const seen = [
+    ...(await ownHandshakes(db.admin)),
+    ...((await portalHandshakes(db.core).catch(
+      missingTableIgnored("pq.portal-handshakes", "the portal's handshakes that can't be read aren't checked", null),
+    )) ?? []),
+  ]
     .map((r) => r.host)
     .filter((h) => !isOwn(h, own));
   const targets = checkTargets(config, seen, await kmsEndpoint(db.core));

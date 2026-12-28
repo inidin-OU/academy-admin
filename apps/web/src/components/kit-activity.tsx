@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { card, quiet, when } from "@/components/shell";
 import { JobCard } from "@/components/kits";
+import { JobEventsLink } from "@/components/ops-event-links";
 import { useConfirm } from "@/components/dialog";
 import { api } from "@/lib/api";
 import { t, type MessageKey } from "@/lib/i18n";
@@ -188,6 +189,7 @@ function Entry({
               <JobCard job={j} write={write} busy={busy} act={act} />
             </ul>
           )}
+          <JobEventsLink jobId={j.id} />
           {activityDetails(j)}
         </div>
       )}

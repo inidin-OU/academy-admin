@@ -36,6 +36,12 @@
   },
   "overrides": [
     {
+      // No silently swallowed errors (ADR 0049): an empty block is an error in the apps'
+      // sources; scripts/swallow-check.mjs finds the `.catch(() => <literal>)` that drop their error.
+      "files": ["apps/*/src/**"],
+      "rules": { "eslint/no-empty": "error" }
+    },
+    {
       // In a test, a value that is not there fails the test anyway.
       "files": ["**/test/**", "**/*.test.ts", "**/*.test.tsx", "**/*.fixture.ts"],
       "rules": { "typescript/no-non-null-assertion": "off", "typescript/no-explicit-any": "off" }

@@ -98,6 +98,13 @@ the change does for the people using it.
   only shrink, like the size baseline (the nightly run lowers them). New code complies at once, and so does
   code you change: a listed gap in lines your branch changed fails too, so a function you change gets its
   doc comment and a file you change gets its header.
+- **No swallowed errors** (ADR 0049), checked by `pnpm lint` through
+  `scripts/swallow-check.mjs` and oxlint's `eslint/no-empty` (an error in `apps/*/src`): a `.catch` whose handler drops
+  its error and gives back a literal (`() => {}`, `() => null`, `() => []` …) and an empty `catch {}` fail. In the API
+  use the handlers of `apps/api/src/ignored.ts` with a stable key and the reason (`warnIgnored`, `debugIgnored`,
+  `unreadBody`, `missingTableIgnored` for a portal table the console may run without), or handle the failure: pass it
+  on, or say it at `error` with `failedWith` / `reportFailure`. A place that is right as it is says why:
+  `// swallow-ok: <why>` (browser code reading an error answer's body, for example).
 - **Robust tests** (ADR 0018, the portal's ADR 0518): a test checks behaviour, not the wording of Node or a
   library; it uses no real clock (a fixed time, or the expectation from the same clock as the code). `pnpm
   lint` runs `scripts/clock-check.mjs`: a test that takes the year, month, day or hour of the real clock

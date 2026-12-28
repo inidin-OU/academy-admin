@@ -6,6 +6,7 @@
  */
 import { AuthError } from "./auth.js";
 import type { Db } from "./db.js";
+import { missingTableIgnored } from "./ignored.js";
 
 /** The packages whose update restarts docker: Docker's own, Debian's, containerd and runc. */
 const DOCKER_PACKAGE = /^(docker|containerd|runc)/;
@@ -25,7 +26,9 @@ export interface UpdateLabNode {
 export async function labNodeAt(db: Db, address: string): Promise<UpdateLabNode | null> {
   const rows = await db.core<{ id: string; name: string; status: string; sessions: number | null }[]>`
     select id, name, status, (capacity->>'sessions')::int as sessions from lab_nodes
-    where address = ${address} and status <> 'removed' limit 1`.catch(() => []);
+    where address = ${address} and status <> 'removed' limit 1`.catch(
+    missingTableIgnored("host-update.lab-node", "a lab node that can't be read counts as none", []),
+  );
   const n = rows[0];
   return n ? { id: n.id, name: n.name, status: n.status, sessions: n.sessions ?? 0 } : null;
 }

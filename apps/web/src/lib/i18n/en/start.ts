@@ -35,6 +35,7 @@ export const startTexts = {
     menu: "Areas",
     signedInAs: "Signed in as {name}",
     signOut: "Sign out",
+    signOutFailed: "Signing out didn't work, so you are still signed in. Try again, or close the browser.",
     roles: "Roles: {roles}",
     mcp: "MCP access",
     account: "Account",
@@ -74,6 +75,9 @@ export const startTexts = {
       platformLog: "audit, organisations, portal, operator, who did what",
       jobsLog: "jobs, queue, portal jobs, background",
       aiOutages: "ai, outage, failed, down, fallback, chain, provider, model, errors, no credit, overloaded",
+      opsEvents:
+        "errors, exceptions, warnings, crashes, stack trace, request id, x-request-id, fingerprint, journal, journalctl",
+      mailLog: "email, mails, sent, delivery, bounced, deferred, failed, smtp, relay, postfix, microsoft 365, domain",
       organisations:
         "companies, tenants, orgs, contracts, sso, sign-ups, signups, unconfirmed, confirmation email, activate",
       erasures: "delete organisation, deletion, erase",

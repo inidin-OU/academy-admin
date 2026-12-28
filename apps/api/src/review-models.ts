@@ -19,6 +19,7 @@ import type { Db } from "./db.js";
 import { guard } from "./guard.js";
 import { openSecret, orgAudit, sealSecret } from "./org-audit.js";
 import { thirdPartyTls } from "./pq-tls.js";
+import { debugIgnored } from "./ignored.js";
 
 const Id = z.object({ id: z.uuid() });
 const Pem = z
@@ -192,7 +193,9 @@ export async function probe(
   if (!list.some((m) => m.id === input.model))
     throw new AuthError(422, "model_missing", `the server doesn't offer the model ${input.model}`);
   const answers = async (path: string, test: (b: Record<string, unknown>) => boolean) => {
-    const r = await io.json(`${root}${path}`, input.apiKey, input.ca).catch(() => null);
+    const r = await io
+      .json(`${root}${path}`, input.apiKey, input.ca)
+      .catch(debugIgnored("review-models.probe", "a path the server doesn't answer counts as not offered", null));
     return (
       r?.status === 200 && typeof r.body === "object" && r.body !== null && test(r.body as Record<string, unknown>)
     );

@@ -8,6 +8,7 @@ import type { Db } from "./db.js";
 import { inOperationPeriod } from "./time/operation.js";
 import { guard } from "./guard.js";
 import { openSecret, sealSecret } from "./org-audit.js";
+import { debugIgnored } from "./ignored.js";
 
 /** Where the portal may read through a proxy after a block (its contracts' proxyAreas). */
 const AREAS = ["commons", "materials", "previews"] as const;
@@ -235,6 +236,8 @@ async function readThrough(via: URL, target: string): Promise<{ ok: boolean; det
       if (part) why = why.split(part).join("…");
     return { ok: false, detail: why };
   } finally {
-    await agent.destroy().catch(() => {});
+    await agent
+      .destroy()
+      .catch(debugIgnored("proxies.agent-close", "a test's connections that fail to close are dropped anyway"));
   }
 }

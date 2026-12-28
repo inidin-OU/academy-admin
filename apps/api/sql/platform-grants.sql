@@ -211,6 +211,31 @@ begin
     execute 'revoke all on function platform.ai_outage_report_portal(text, text, jsonb) from public';
     execute 'grant execute on function platform.ai_outage_report_portal(text, text, jsonb) to academy_platform_writer';
   end if;
+  if to_regprocedure('platform.ops_event_report(jsonb)') is not null then
+    execute 'revoke all on function platform.ops_event_report(jsonb) from public';
+    execute 'grant execute on function platform.ops_event_report(jsonb) to academy_platform_writer';
+    execute 'revoke all on function platform.ops_events_sweep(integer) from public';
+    execute 'grant execute on function platform.ops_events_sweep(integer) to academy_platform_writer';
+  end if;
+  if to_regprocedure('platform.mail_log_keep(text, jsonb)') is not null then
+    execute 'revoke all on function platform.mail_log_keep(text, jsonb) from public';
+    execute 'revoke all on function platform.mail_log_portal(jsonb) from public';
+    execute 'grant execute on function platform.mail_log_portal(jsonb) to academy_platform_writer';
+    execute 'revoke all on function platform.mail_log_sweep(integer) from public';
+    execute 'grant execute on function platform.mail_log_sweep(integer) to academy_platform_writer';
+    execute 'revoke all on function platform.mail_log_console(jsonb) from public';
+    execute format('grant execute on function platform.mail_log_console(jsonb) to %I', '{{core_role}}');
+    execute 'revoke all on function platform.mail_log_site(jsonb) from public';
+    if exists (select from pg_roles where rolname = 'academy_site_reader') then
+      execute 'grant execute on function platform.mail_log_site(jsonb) to academy_site_reader';
+    end if;
+  end if;
+  if to_regprocedure('platform.ops_event_report_site(jsonb)') is not null then
+    execute 'revoke all on function platform.ops_event_report_site(jsonb) from public';
+    if exists (select from pg_roles where rolname = 'academy_site_reader') then
+      execute 'grant execute on function platform.ops_event_report_site(jsonb) to academy_site_reader';
+    end if;
+  end if;
   for w in select p.oid::regprocedure as sig from pg_proc p
            where p.pronamespace = 'platform'::regnamespace and p.prosecdef and (p.proname like 'ticket%' or p.proname like 'tickets%') loop
     execute format('revoke all on function %s from public', w.sig);

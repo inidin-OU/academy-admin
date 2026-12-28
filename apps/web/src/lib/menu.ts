@@ -415,8 +415,7 @@ export const GROUPS: { group: string; icon: IconName; pages: Page[] }[] = [
     icon: "team",
     pages: [{ key: "team", fn: "team", href: "/team", icon: "team", about: "team.intro" }],
   },
-  // What happened: the console's own log by kind (the team's readers, admins and auditors: it holds every
-  // member's sign-ins and addresses), the platform log and jobs the whole watching team reads, and the AI's outages.
+  // What happened: the console's own log by kind (admins, auditors), the platform log and jobs (all watchers), the rest.
   {
     group: "logs",
     icon: "log",
@@ -431,6 +430,9 @@ export const GROUPS: { group: string; icon: IconName; pages: Page[] }[] = [
       { key: "jobsLog", fn: "watch", href: "/logs/jobs", icon: "cog", about: "logs.pages.jobs.intro" },
       // When a whole AI chain of the platform failed (the portal's ADR 0547): for those who read the AI's usage.
       { key: "aiOutages", fn: "ai", href: "/logs/ai-outages", icon: "sparkle", about: "logs.pages.ai-outages.intro" },
+      // The platform's errors by kind (ADR 0049) and every mail it tried (ADR 0050): the console log's readers.
+      { key: "opsEvents", fn: "logs", href: "/logs/events", icon: "attention", about: "opsEvents.intro" },
+      { key: "mailLog", fn: "logs", href: "/logs/mail", icon: "mail", about: "mailLog.intro" },
     ],
   },
 ];

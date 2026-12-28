@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import type postgres from "postgres";
 import type { Db, Sql } from "./db.js";
 import { probeAlerts, type AlertDeps } from "./server-probes/alerts.js";
+import { shipperAlert } from "./server-probes/shipper-alert.js";
 import { bundleBehind, certAlerts, certEndsOf, clientBundle, ownCertAlert } from "./server-probes/cert-ends.js";
 import { ProbeError, fetchProbe, redisAnswers } from "./server-probes/connect.js";
 import { pinFirst, pinMatches, probePin, settlePin, type ProbePin } from "./server-probes/pins.js";
@@ -367,6 +368,7 @@ export async function readServerProbes(
     for (const data of written)
       await probeAlerts(deps, data)
         .then(() => (data.reachable ? certAlerts(deps, data) : undefined))
+        .then(() => shipperAlert(deps, data))
         .catch((err) => opts.log.warn({ err, address: data.address }, "server alerts failed"));
     await ownCertAlert(deps, probe.certFile).catch((err) => opts.log.warn({ err }, "certificate alert failed"));
   }

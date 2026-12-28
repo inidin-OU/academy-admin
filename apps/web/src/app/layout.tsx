@@ -1,6 +1,8 @@
+// The console's root layout: metadata, the nonce-ready render, and the pages' error reports (the portal's ADR 0669).
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
+import { ErrorReports } from "@/components/error-reports";
 import { t } from "@/lib/i18n";
 import "./globals.css";
 
@@ -19,7 +21,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await connection();
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {/* The pages' uncaught errors go to Logs → Errors and events (the portal's ADR 0669). */}
+        <ErrorReports />
+        {children}
+      </body>
     </html>
   );
 }

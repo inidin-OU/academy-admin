@@ -21,7 +21,9 @@ export function useFolded(person: string | undefined): [boolean, () => void] {
     setFolded((c) => {
       try {
         if (person) localStorage.setItem("admin.nav", JSON.stringify({ s: person, c: !c }));
-      } catch {}
+      } catch {
+        // A browser without storage keeps the menu's state for this page only.
+      }
       return !c;
     });
   return [folded, toggle];

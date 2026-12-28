@@ -304,6 +304,7 @@ export const privacyTexts = {
       closed: "after closing",
       received: "after it came in",
       request: "after the request",
+      last_seen: "after it was last seen",
     },
     actions: {
       erase: "erased",
@@ -311,6 +312,7 @@ export const privacyTexts = {
       lock_then_delete: "locked (accounting only), then deleted",
       with_account: "until the person deletes it, at most with the account",
       overwrite: "overwritten",
+      reduce: "reduced to its counts",
     },
     doneBy: {
       sweep: "the portal's daily sweep",
@@ -329,6 +331,8 @@ export const privacyTexts = {
       declarations: "Declarations to cancel or withdraw",
       backups: "Backups",
       account_erasure: "A deleted account",
+      ops_events: "Error events (errors and warnings, no content)",
+      mail_log: "Mail log (per message: the recipient's domain, the kind and the result, no address or content)",
     },
     counts: {
       inactive_accounts: "accounts erased",
@@ -338,6 +342,8 @@ export const privacyTexts = {
       ai_outages: "AI outage entries",
       support_tickets: "tickets",
       declarations: "declarations",
+      ops_events: "kinds of errors reduced to their counts",
+      mail_log: "mail log lines",
     },
     dueNow: "due now: {n}",
     within30: "within 30 days: {n}",
