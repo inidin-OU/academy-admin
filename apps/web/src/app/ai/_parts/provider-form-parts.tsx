@@ -18,7 +18,7 @@ import {
 import { t } from "@/lib/i18n";
 import { effortName } from "./price-context";
 import { roleName, tk, vendorName } from "./common";
-import { Labelled, PRICE_LABEL, RoleModel, VoicePicker } from "./model-fields";
+import { Labelled, PRICE_LABEL, PRICE_STEP, RoleModel, VoicePicker } from "./model-fields";
 import { ListPriceNote } from "./prices";
 import { priceOf } from "./provider-bodies";
 import type { ProviderActions, ProviderFields, ProviderFormProps } from "./use-provider-form";
@@ -245,7 +245,7 @@ export function PriceFields({ f }: { f: ProviderFields }) {
                     className={field}
                     type="number"
                     min={0}
-                    step="0.001"
+                    step={PRICE_STEP}
                     inputMode="decimal"
                     value={prices[r]?.input ?? ""}
                     onChange={(e) =>
@@ -262,7 +262,7 @@ export function PriceFields({ f }: { f: ProviderFields }) {
                       className={field}
                       type="number"
                       min={0}
-                      step="0.001"
+                      step={PRICE_STEP}
                       inputMode="decimal"
                       value={prices[r]?.output ?? ""}
                       onChange={(e) =>
@@ -286,7 +286,7 @@ export function PriceFields({ f }: { f: ProviderFields }) {
                         className={field}
                         type="number"
                         min={0}
-                        step="0.001"
+                        step={PRICE_STEP}
                         inputMode="decimal"
                         value={prices[r]?.[k] ?? ""}
                         onChange={(e) =>
