@@ -6,6 +6,7 @@ import { Auth, type Role } from "../src/auth.js";
 import { loadConfig } from "../src/config.js";
 import { migrate, type Db, type Sql } from "../src/db.js";
 import { connect } from "./db.js";
+import { tokenEnd } from "../src/mcp-tokens.js";
 import { NOT_HERE, TOOLS } from "../src/mcp-tools.js";
 import { base32Decode, hotp, totpStep } from "../src/totp.js";
 
@@ -175,6 +176,22 @@ describe("MCP tokens", () => {
     expect(days).toBeGreaterThan(89.9);
     expect(days).toBeLessThanOrEqual(90);
   }, 30_000);
+
+  it("ends a 90-day token within the table's limit when the clocks change in between", async () => {
+    // Forward on 28 March 2027 (an hour less), back on 31 October 2027 (an hour more), and no change at all.
+    const hours = { "2027-01-15T12:00:00Z": 2159, "2027-09-15T12:00:00Z": 2160, "2027-06-01T12:00:00Z": 2160 };
+    for (const [from, expected] of Object.entries(hours)) {
+      const start = new Date(from);
+      const [row] = await db.admin.begin(async (tx) => {
+        await tx`set local time zone 'Europe/Tallinn'`;
+        return tx<{ end: Date; fits: boolean }[]>`
+          select e as end, e <= ${start}::timestamptz + interval '90 days 1 minute' as fits
+          from (select ${tokenEnd(tx as unknown as Sql, 90, start)} as e) x`;
+      });
+      expect(row!.fits, from).toBe(true);
+      expect((row!.end.getTime() - start.getTime()) / 3_600_000, from).toBe(expected);
+    }
+  });
 });
 
 describe("the MCP endpoint", () => {
