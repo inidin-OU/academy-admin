@@ -18,3 +18,8 @@ blockExoticSubdeps: true
 # New versions are installed only once they are a week old: a hijacked release is usually found
 # and pulled within days.
 minimumReleaseAge: 10080
+
+# domutils before 4.1.0 can be kept busy by deeply nested HTML (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr). html-to-text
+# (from mailparser) still asks for htmlparser2 10 with domutils 3. Goes once html-to-text takes htmlparser2 12.
+overrides:
+  domutils: ^4.1.0
