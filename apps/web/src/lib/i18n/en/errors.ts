@@ -116,6 +116,8 @@ export const errorsTexts = {
     not_off: "Switch it off first.",
     portal_outdated: "Update the portal first: it keeps this (a newer migration).",
     portal_missing: "The portal isn't installed yet. This area shows the portal's data; it fills once the portal runs.",
+    not_ready: "Update the console first: this needs its newest migration.",
+    baseline_too_short: "The baseline must cover four windows at least: more hours, or a shorter window.",
     addon_price_missing: "This add-on needs its price: per month for one billed with the plan, once for one paid once.",
     addon_not_recurring: "Only add-ons billed with a plan can be given with one.",
     addon_quantity: "That is more than the add-on's highest quantity.",
@@ -319,6 +321,8 @@ export const errorsTexts = {
     update_needs_maintenance: "On the database server, restarts wait for the maintenance window's lock.",
     update_drain_first: "This ends the lab node's sessions: drain the node first.",
     update_sessions_running: "The lab node still has open sessions: wait until they have ended.",
+    logs_no_helper: "This server's update helper hasn't asked for five minutes, so it can't send its lines now.",
+    logs_busy: "The server has an order open: wait for its answer, then fetch again.",
     update_busy: "This server has an order under way already: wait for its answer.",
     update_invalid:
       "The server's update helper doesn't take this order (a package, version or service it doesn't know).",

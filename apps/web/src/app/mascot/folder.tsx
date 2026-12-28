@@ -61,6 +61,7 @@ export function Folder({ view, reload }: { view: View; reload: () => Promise<unk
       }
       const taken = done.filter((o) => o.ok).length;
       if (!taken) {
+        // swallow-ok: a draft left behind is replaced by the next upload; the page says nothing was taken either way
         await api("/mascot/draft", undefined, "DELETE").catch(() => null);
         return setResult(t("mascot.folderNothing"));
       }

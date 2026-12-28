@@ -1,14 +1,19 @@
 "use client";
 
+// A platform job's page: what the console asked the portal for, how it ended, and its errors and events.
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
 import { Alert, bytes, card, Shell, Title, useData, when } from "@/components/shell";
 import { Fold } from "@/components/fold";
+import { JobEventsLink } from "@/components/ops-event-links";
 import { api } from "@/lib/api";
 import { errorText, t, type MessageKey } from "@/lib/i18n";
 import type { Job } from "@/lib/jobs";
 
-/** One platform job: what was asked, by whom, how it ended, and its result as the portal wrote it. */
+/**
+ * One platform job: what was asked, by whom, how it ended, its result as the portal wrote it, and a link to its
+ * errors and events (ADR 0053).
+ */
 export default function JobPage() {
   return (
     <Shell>
@@ -63,6 +68,7 @@ function JobBody() {
               </div>
             )}
           </dl>
+          <JobEventsLink jobId={id} />
           {job.result ? (
             <Fold
               title={t("job.result")}

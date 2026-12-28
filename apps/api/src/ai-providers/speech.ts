@@ -4,6 +4,7 @@ import { ProviderError } from "../web-search.js";
 import { Caller, Server, outbound, v1, bearer, serverBase } from "./net.js";
 import type { ModelOption } from "./models.js";
 import type { AiVoiceOption } from "./voices.js";
+import { unreadBody } from "../ignored.js";
 
 // ── Speech recognition ──
 
@@ -107,9 +108,11 @@ export function azureHosts(endpoint: string | null): { tts: string; token: strin
   };
 }
 
+/** The headers that carry an Azure Speech key; none without a key. */
 export const azureKey = (c: { apiKey: string | null }): Record<string, string> =>
   c.apiKey ? { "ocp-apim-subscription-key": c.apiKey } : {};
 
+/** One call to Azure Speech with the caller's TLS and a timeout; an answer other than 2xx is a ProviderError. */
 export async function azureCall(caller: Caller, url: string, init: RequestInit, timeoutMs = 60_000): Promise<Response> {
   let res: Response;
   try {
@@ -122,7 +125,11 @@ export async function azureCall(caller: Caller, url: string, init: RequestInit, 
     );
   }
   if (!res.ok)
-    throw new ProviderError(AZURE, res.status, (await res.text().catch(() => "")).slice(0, 300) || res.statusText);
+    throw new ProviderError(
+      AZURE,
+      res.status,
+      (await res.text().catch(unreadBody("ai.speech", ""))).slice(0, 300) || res.statusText,
+    );
   return res;
 }
 
@@ -168,11 +175,14 @@ export const ELEVENLABS_BASE = "https://api.elevenlabs.io";
 /** The output: MP3, 44.1 kHz, 64 kbit/s, as the portal asks for it. */
 export const ELEVEN_OUTPUT = "mp3_44100_64";
 
+/** ElevenLabs' address without a trailing slash or /v1: the calls add their own path. */
 export const elevenBase = (c: { endpoint: string | null }) =>
   (c.endpoint ?? ELEVENLABS_BASE).replace(/\/$/, "").replace(/\/v1$/, "");
+/** The headers that carry an ElevenLabs key; none without a key. */
 export const elevenKey = (c: { apiKey: string | null }): Record<string, string> =>
   c.apiKey ? { "xi-api-key": c.apiKey } : {};
 
+/** One call to ElevenLabs with the caller's TLS and a timeout; an answer other than 2xx is a ProviderError. */
 export async function elevenCall(
   caller: Caller,
   url: string,
@@ -190,7 +200,11 @@ export async function elevenCall(
     );
   }
   if (!res.ok)
-    throw new ProviderError(ELEVENLABS, res.status, (await res.text().catch(() => "")).slice(0, 300) || res.statusText);
+    throw new ProviderError(
+      ELEVENLABS,
+      res.status,
+      (await res.text().catch(unreadBody("ai.speech", ""))).slice(0, 300) || res.statusText,
+    );
   return res;
 }
 

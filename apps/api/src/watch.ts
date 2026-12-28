@@ -12,6 +12,8 @@ import { can } from "./access.js";
 import { guard, watch } from "./guard.js";
 import { kindOf } from "./logs.js";
 import { portalWarnings } from "./portal-readiness.js";
+import { shipperHealth } from "./ops-events-shipped.js";
+import { SHIPPER_SILENT_MS } from "./server-probes/shipper-alert.js";
 import { iso, org, registerAttention } from "./watch-attention.js";
 import {
   bucketFor,
@@ -95,7 +97,12 @@ function registerServer(app: FastifyInstance, ctx: WatchContext) {
         : []
       ).map((t) => [t.id, t.number]),
     );
-    const hosts = hostsOf(samples);
+    // Each server's log shipper (ADR 0052): when it last delivered, what it dropped; null where none delivered yet.
+    const shippers = await shipperHealth(db);
+    const hosts = hostsOf(samples).map((h) => {
+      const s = shippers.get(h.address);
+      return { ...h, shipper: s ? { ...s, silent: Date.now() - Date.parse(s.shippedAt) >= SHIPPER_SILENT_MS } : null };
+    });
     const connections = info!.connections / Math.max(1, Number(info!.maxConnections));
     const dbLevel = levelOf(connections, LIMITS.connections);
     return {

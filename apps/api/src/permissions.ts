@@ -42,6 +42,8 @@ export const FUNCTIONS = {
   serverProbes: { read: watchers, write: operations.write },
   /** Server → Updates (ADR 0029): the watching team sees the updates and orders; only administrators send one. */
   serverUpdates: { read: watchers, write: ["admin"] },
+  /** A server's info lines on demand (ADR 0052): only administrators fetch them and read what came. */
+  serverLogs: { read: ["admin"], write: ["admin"] },
   restoreChecks: { read: watchers, write: operations.write },
   /** Server → Post-quantum (ADR 0035): which connections use the post-quantum key exchange; read only. */
   postQuantum: readOnly(watchers),

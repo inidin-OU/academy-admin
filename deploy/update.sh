@@ -112,13 +112,14 @@ main() {
   esac
   # The maintenance backup's script of this checkout, on every run (also when the version already runs).
   maintenance_tool "$dir/deploy/maintenance.sh" || warn "academy-maintenance could not be put in place (above): the maintenance backup runs from the checkout's deploy/maintenance.sh meanwhile" 2>&1
-  # The server-wide settings of every update: the clock and the logs (ADR 0007).
-  # What an administrator set in the portal's deploy settings before the console took this over still holds.
-  for k in ACADEMY_LOG_RETENTION ACADEMY_LOG_DAYS; do
-    [ -n "${!k:-}" ] || { v=$(setting "${ACADEMY_PORTAL_DEPLOY:-/etc/academy-portal-deploy.env}" "$k" | tr -d "\"'"); [ -z "$v" ] || export "$k=$v"; }
-  done
+  # The server-wide settings of every update: the clock and the logs (ADR 0007). The logs' retention is the script
+  # every server runs (deploy/host-probe/log-retention.sh, the portal's ADR 0666); it reads ACADEMY_LOG_RETENTION and
+  # ACADEMY_LOG_DAYS from the settings above, else from the portal's or the website's deploy settings on this machine.
   official_time "$dir"
-  log_retention
+  log_retention || warn "the logs' retention could not be set (above)" 2>&1
+  # The log shipper beside this machine's host probe (ADR 0052, the portal's ADR 0670), renewed where it is.
+  [ ! -f "$dir/deploy/host-probe/log-ship.sh" ] || bash "$dir/deploy/host-probe/log-ship.sh" --install ||
+    warn "the log shipper could not be renewed (above)" 2>&1
   move_tool "$dir" || warn "academy-move could not be put in place (above)" 2>&1
   sizing_tools "$dir" || warn "the sizing tools could not be put in place (above)" 2>&1
   restore_check_tool "$dir" || warn "the restore check could not be put in place (above): it stays as it was" 2>&1
@@ -192,6 +193,10 @@ main() {
 
 # shellcheck source=deploy/update/sites-staff.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/update/sites-staff.sh"
+
+# The logs' retention, the same file on every server of the installation (the portal's ADR 0666).
+# shellcheck source=deploy/host-probe/log-retention.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/host-probe/log-retention.sh"
 
 # Parsed in full before it runs, so a deploy that updates this file can't change it mid-run.
 main "$@"; exit $?

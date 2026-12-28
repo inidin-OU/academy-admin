@@ -3,7 +3,9 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
 import type { Sql } from "./db.js";
+import { entryOf, failureOf, logMail } from "./mail-log.js";
 import { thirdPartyTls } from "./pq-tls.js";
+import { unreadBody, warnIgnored } from "./ignored.js";
 
 /*
  * Sending the platform's mail (the console's ADR 0003, the portal's ADR 0455): one SMTP server or
@@ -12,6 +14,11 @@ import { thirdPartyTls } from "./pq-tls.js";
  * later, its own notices). The secrets are sealed with MAIL_SETTINGS_KEY, which opens nothing else.
  */
 
+/** The sender's state for the Mail page that couldn't be written: the page shows the last one until the next mail. */
+const senderStateLost = warnIgnored(
+  "mail.sender-state",
+  "the sender's state couldn't be written: the Mail page shows the last one",
+);
 const MAIL_PREFIX = Buffer.from("MK1");
 const MAIL_AAD = "mail-secret";
 
@@ -94,6 +101,7 @@ export async function readMailSettings(sql: Sql): Promise<StoredMail | null> {
   return s ?? null;
 }
 
+/** One message the console sends: the mail's parts, and what only its log keeps. */
 export interface Message {
   to: string;
   subject: string;
@@ -101,11 +109,16 @@ export interface Message {
   html: string;
   replyTo?: string;
   headers?: Record<string, string>;
+  /** The kind of mail for the mail log (`ticket_new`, `mail_test` …); never sent. */
+  kind?: string;
+  /** The organisation the mail is about, for the mail log (an id); never sent. */
+  tenantId?: string | null;
 }
 
+/** A way that sends one message; the Message-ID where the way gives one (SMTP), for the mail log's hash. */
 export interface Sender {
   route: MailRoute;
-  send(mail: Message): Promise<void>;
+  send(mail: Message): Promise<string | null | void>;
 }
 
 /** A saved way that can send, with what it needs (secrets still sealed). */
@@ -235,7 +248,8 @@ export function senderOf(
     return {
       route: "smtp",
       async send(mail) {
-        await transport.sendMail({ from: line, ...mail });
+        const info = await transport.sendMail({ from: line, ...mail });
+        return typeof info.messageId === "string" ? info.messageId : null;
       },
     };
   }
@@ -290,7 +304,7 @@ export class GraphSender {
       }),
       signal: AbortSignal.timeout(15_000),
     });
-    const body = (await res.json().catch(() => ({}))) as {
+    const body = (await res.json().catch(unreadBody("mail.m365", {}))) as {
       access_token?: string;
       expires_in?: number;
       error_description?: string;
@@ -324,7 +338,9 @@ export class GraphSender {
       res = await post(await this.accessToken());
     }
     if (res.status !== 202 && !res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+      const body = (await res.json().catch(unreadBody("mail.m365", {}))) as {
+        error?: { code?: string; message?: string };
+      };
       throw new Error(
         `Microsoft 365 sendMail failed (${res.status}${body.error?.code ? ` ${body.error.code}` : ""}): ${body.error?.message ?? ""}`,
       );
@@ -344,8 +360,8 @@ export async function reportConsole(sql: Sql, route: MailRoute | null, error: st
 }
 
 /**
- * Sends one message the way the Mail page set, as the console, and notes the result in its line of
- * mail_senders. Throws with the reason when it can't.
+ * Sends one message the way the Mail page set, as the console, notes the result in its line of mail_senders and
+ * the message in the mail log (ADR 0050). Throws with the reason when it can't.
  */
 export async function sendAsConsole(
   sql: Sql,
@@ -353,21 +369,27 @@ export async function sendAsConsole(
   mail: Message,
   make: (way: Way, from: Pick<StoredMail, "fromName" | "fromAddress">, key: Buffer) => Sender = senderOf,
 ): Promise<MailRoute> {
+  const { kind: _kind, tenantId: _tenantId, ...message } = mail;
   const s = await readMailSettings(sql);
   const way = wayOf(s, key);
   if (typeof way === "string" || !s || !key) {
     const why = typeof way === "string" ? way : "no mail is set up under Mail";
-    await reportConsole(sql, s?.route ?? null, why).catch(() => {});
+    await reportConsole(sql, s?.route ?? null, why).catch(senderStateLost);
+    await logMail(sql, entryOf(mail, "none", { result: "deferred", code: "not_configured", error: why }));
     throw new Error(why);
   }
   let sender: Sender;
+  let messageId: string | null | void;
   try {
     sender = make(way, s, key);
-    await sender.send(mail);
+    messageId = await sender.send(message);
   } catch (err) {
-    await reportConsole(sql, way.route, reasonOf(err)).catch(() => {});
+    const reason = reasonOf(err);
+    await reportConsole(sql, way.route, reason).catch(senderStateLost);
+    await logMail(sql, entryOf(mail, way.route, { ...failureOf(err), error: reason }));
     throw err;
   }
-  await reportConsole(sql, sender.route, null).catch(() => {});
+  await reportConsole(sql, sender.route, null).catch(senderStateLost);
+  await logMail(sql, entryOf(mail, sender.route, { result: "sent", messageId }));
   return sender.route;
 }

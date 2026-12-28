@@ -1,26 +1,30 @@
 /**
- * Server and access logs 30 days (ADR 0324): the deploy's own function, run in bash with a stand-in
- * for systemctl. It sets the journal to 30 days and a file a day, and nginx's logrotate file to daily
- * rotation with 30 kept and none older; running again changes nothing.
+ * Server and access logs 30 days (the portal's ADR 0324 and ADR 0666): deploy/host-probe/log-retention.sh, the portal's
+ * script every server runs (a byte-for-byte copy here), run in bash with a stand-in for systemctl. It sets the journal
+ * to 30 days and a file a day, and nginx's logrotate file to daily rotation with 30 kept and none older; running again
+ * changes nothing. The console's update sources it and runs it on every update. The portal's test covers the rest
+ * (the update helper's log, the deploy settings read from the machine).
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { shellText, uiSource } from "./shell-text.js";
 
 const update = shellText("deploy/update.sh");
-const fn = (name: string) => {
-  const m = new RegExp(`^${name}\\(\\) \\{\\n[\\s\\S]*?\\n\\}\\n`, "m").exec(update);
-  if (!m) throw new Error(`${name} not in update.sh`);
-  return m[0];
-};
+const shared = posix(fileURLToPath(new URL("../../../deploy/host-probe/log-retention.sh", import.meta.url)));
+
+/** A path with forward slashes, as bash on Windows takes it. */
+function posix(p: string): string {
+  return p.replace(/\\/g, "/");
+}
+
 const bash =
   process.platform === "win32" && existsSync("C:/Program Files/Git/bin/bash.exe")
     ? "C:/Program Files/Git/bin/bash.exe"
     : "bash";
-const posix = (p: string) => p.replace(/\\/g, "/");
 
 // The files the distributions ship (RHEL-like and Debian), as they are.
 const RHEL = `/var/log/nginx/*log {
@@ -57,11 +61,11 @@ function setUp(nginx: string | null) {
   const run = (env = "") => {
     const script = [
       uiSource(),
-      fn("log_retention"),
       `log() { printf '== %s\\n' "$*"; }`,
       `systemctl() { echo "systemctl $*" >> ${dir}/calls; }`,
-      `ACADEMY_JOURNALD_DIR=${dir}/journald.conf.d ACADEMY_NGINX_LOGROTATE=${dir}/nginx ${env}`,
-      `log_retention`,
+      `export ACADEMY_LOG_SETTINGS=${dir}/none.env HOST_UPDATE_LOG=${dir}/none.log`,
+      `. '${shared}'`,
+      `ACADEMY_JOURNALD_DIR=${dir}/journald.conf.d ACADEMY_NGINX_LOGROTATE=${dir}/nginx ${env} log_retention`,
       `echo "rc=$?"`,
     ].join("\n");
     const r = spawnSync(bash, ["-c", script], { encoding: "utf8" });
@@ -71,7 +75,13 @@ function setUp(nginx: string | null) {
   return { run, read };
 }
 
-describe("log retention (the console's deploy/update.sh, ADR 0007)", () => {
+describe("log retention (deploy/host-probe/log-retention.sh, run by the console's update)", () => {
+  it("is the shared script, sourced by the update and run on every update", () => {
+    expect(update).toContain("ACADEMY_LOG_SETTINGS");
+    expect(update).toMatch(/official_time "\$dir"\n {2}log_retention \|\| warn/);
+    expect(update).not.toMatch(/ACADEMY_PORTAL_DEPLOY/);
+  });
+
   it("keeps the journal 30 days and restarts it only when that changes", () => {
     const s = setUp(RHEL);
     expect(s.run().rc).toBe("0");
@@ -87,7 +97,7 @@ describe("log retention (the console's deploy/update.sh, ADR 0007)", () => {
     for (const shipped of [RHEL, DEBIAN]) {
       const s = setUp(shipped);
       s.run();
-      const once = s.read("nginx")!;
+      const once = s.read("nginx") ?? "";
       expect(once).toMatch(/^\s*daily$/m);
       expect(once).not.toMatch(/weekly/);
       expect(once).toMatch(/^\s*rotate 30$/m);
@@ -111,6 +121,6 @@ describe("log retention (the console's deploy/update.sh, ADR 0007)", () => {
     expect(off.run("ACADEMY_LOG_RETENTION=no").out).toContain("left to you");
     expect(off.read("journald.conf.d/academy-retention.conf")).toBeNull();
     expect(off.read("nginx")).toBe(DEBIAN);
-    expect(setUp(null).run("ACADEMY_LOG_DAYS=thirty").out).toContain("not a number");
+    expect(setUp(null).run("ACADEMY_LOG_DAYS=thirty").out).toContain("not a number of days");
   });
 });

@@ -88,6 +88,7 @@ export async function send(
       headers: { "content-type": raw ? "application/octet-stream" : "application/json" },
     });
     if (res.ok) return { ok: true };
+    // swallow-ok: an answer without a JSON body; its status says what failed
     const data = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
     return { ok: false, message: data?.message ?? errorText(data?.error ?? "error") };
   } catch {

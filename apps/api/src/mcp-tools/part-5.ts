@@ -4,11 +4,14 @@ import * as ai from "../ai.js";
 import * as aiStreaming from "../ai-streaming.js";
 import * as kits from "../kits.js";
 import { AI_LOG_TOOLS } from "../mcp-tools-ai-logs.js";
+import { MAIL_LOG_TOOLS } from "../mcp-tools-mail-log.js";
+import { OPS_EVENT_TOOLS } from "../mcp-tools-ops-events.js";
 import * as material from "../material.js";
 import * as retention from "../retention.js";
 import { confirm, empty, from, id, NO_SECRETS, type ToolSpec } from "../mcp-tool-kit.js";
 import { aiCost, withId, ACCESS, ACCESS_HEADERS, WHY } from "./fields.js";
 
+/** The fifth part of the console's MCP tools: course kits and their sources, standard materials, the platform's AI, the logs and the accounting archive. */
 export const consoleTools5: ToolSpec[] = [
   {
     name: "kit_source_register",
@@ -221,6 +224,8 @@ export const consoleTools5: ToolSpec[] = [
       "What each of the platform's AI providers (one key) served over the last days, per model and task: calls, tokens, seconds of audio, characters read aloud, cost and when last used.",
   },
   ...AI_LOG_TOOLS,
+  ...OPS_EVENT_TOOLS,
+  ...MAIL_LOG_TOOLS,
   {
     name: "update_platform_ai_connection",
     title: "Change a platform AI provider",

@@ -1,5 +1,6 @@
 "use client";
 
+/** The operator's brand in the header and on the sign-in page: its product name and logo, asked once per page load. */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -13,6 +14,7 @@ export interface Brand {
 
 // Asked once per page load: the header is drawn again on every page, and the brand rarely changes.
 let asked: Promise<Brand | null> | null = null;
+// swallow-ok: without the brand the header shows the default name
 const brandOnce = () => (asked ??= api<Brand>("/brand").catch(() => null));
 
 /** The product name as plain text in the brand's colour; the sign-in page shows only this. */

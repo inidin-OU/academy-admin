@@ -12,9 +12,11 @@ import {
 import { ProviderError } from "../web-search.js";
 import { Caller, Server, outbound, providerCall, v1, bearer, serverBase, nameOf } from "./net.js";
 import { azureHosts, azureKey, azureCall, voiceLocale, azureSpeak, elevenSpeak, elevenVoices } from "./speech.js";
+import { unreadBody, warnIgnored } from "../ignored.js";
 
 // ── Voices and speech output (the portal's ai/audio.ts) ──
 
+/** One voice a provider offers: its id, a label to show, the languages it reads and its moods. */
 export interface AiVoiceOption {
   id: string;
   label?: string;
@@ -24,10 +26,18 @@ export interface AiVoiceOption {
   /** A voice made from a real person's recording (ElevenLabs' cloned and professional ones, the portal's ADR 0315). */
   own?: boolean;
 }
+/** A provider's voices to choose from; `listed` false: a server without a voice list, the voice is typed in. */
 export interface ListAiVoicesResponse {
   voices: AiVoiceOption[];
   listed: boolean;
 }
+
+/** Mistral's voice list that can't be read: the voice is checked and read without it. */
+const voiceListLost = warnIgnored(
+  "ai.voice-list",
+  "Mistral's voice list can't be read: the voice is checked without it",
+  null,
+);
 
 /** OpenAI's voices: its API has no list of them. */
 export const OPENAI_VOICES = [
@@ -172,7 +182,7 @@ export async function checkSpeechOutput(
   caller: Caller,
   c: Server & { model: string; voice: string | null },
 ): Promise<void> {
-  const listed = c.vendor === "mistral" ? ((await listVoices(caller, c).catch(() => null))?.voices ?? null) : null;
+  const listed = c.vendor === "mistral" ? ((await listVoices(caller, c).catch(voiceListLost))?.voices ?? null) : null;
   const catalog = listed && voicesForModel(c.vendor, c.model, listed);
   await speak(caller, { ...c, voice: pickVoice(c.vendor, c.voice, catalog) }, "Hallo.");
 }
@@ -281,7 +291,7 @@ export async function listVoices(caller: Caller, c: Server): Promise<ListAiVoice
 export async function readsIn(caller: Caller, link: Server, language: string): Promise<boolean> {
   if (link.vendor !== "mistral" || readsAloud("mistral", language)) return readsAloud(link.vendor, language);
   if (!readsAloud("mistral", language, [language.slice(0, 2).toLowerCase()])) return false;
-  const voices = (await listVoices(caller, link).catch(() => null))?.voices ?? [];
+  const voices = (await listVoices(caller, link).catch(voiceListLost))?.voices ?? [];
   return readsAloud(
     "mistral",
     language,
@@ -327,7 +337,11 @@ export async function checkRealtime(caller: Caller, c: Server & { model: string 
     );
   }
   if (!res.ok)
-    throw new ProviderError(name, res.status, (await res.text().catch(() => "")).slice(0, 300) || res.statusText);
+    throw new ProviderError(
+      name,
+      res.status,
+      (await res.text().catch(unreadBody("ai.voice", ""))).slice(0, 300) || res.statusText,
+    );
   const reply = (await res.json()) as { value?: string };
   if (!reply.value) throw new ProviderError(VENDOR_NAMES.openai, 502, "the server answered without a client secret");
 }

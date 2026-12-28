@@ -1,5 +1,3 @@
-import type { Db } from "./db.js";
-
 /**
  * The security watch's findings of organisations' own lab images, handed to the portal (the portal's ADR 0528; the
  * second half of decision E2 of the plan "Images und Sicherheitswache"). After each run, every organisation with images
@@ -7,6 +5,9 @@ import type { Db } from "./db.js";
  * organisation's administrators about new high and critical ones, and shows them under Manage → Lab images. An
  * organisation whose findings all went gets an empty list, which clears them there.
  */
+
+import type { Db } from "./db.js";
+import { failedWith } from "./ignored.js";
 
 /** At most this many findings per organisation in one job (the portal's limit). */
 const MAX = 5000;
@@ -23,6 +24,16 @@ interface Row {
   fixed: string[];
   firstSeenAt: Date;
 }
+
+/**
+ * The `.catch` of a run that hands the findings over: a failure is an error event (ADR 0049), the run goes on with 0
+ * organisations, and the next run hands them all again.
+ */
+export const orgFindingsFailed = failedWith(
+  "security.org-findings",
+  "organisations' findings couldn't be handed to the portal: the next run hands them again",
+  0,
+);
 
 /** Hands each organisation with images of its own its open findings; the number of organisations. */
 export async function handOrgFindings(db: Db): Promise<number> {

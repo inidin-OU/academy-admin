@@ -189,37 +189,6 @@ maintenance_state() {
   systemctl start academy-maintenance-state.service 9>&- || warn "the maintenance window could not be written for the static page (journalctl -u academy-maintenance-state)" 2>&1
 }
 
-# Server and access logs are kept 30 days (the portal's ADR 0324; the console's ADR 0007): the journal and
-# nginx's access and error logs. The journal starts a new file every day and drops what is older; nginx's logs
-# are rotated daily, 30 kept. Set up on every update; ACADEMY_LOG_DAYS changes the days, and
-# ACADEMY_LOG_RETENTION=no leaves the logs to whoever runs the server. Not set here: Docker's own container
-# logs, the database's log and what the hosting provider keeps. It was the portal's deploy before (ADR 0007).
-log_retention() {
-  log "Log retention"
-  if [ "${ACADEMY_LOG_RETENTION:-yes}" = no ]; then echo "logs: left to you (ACADEMY_LOG_RETENTION=no)"; return 0; fi
-  local days=${ACADEMY_LOG_DAYS:-30} jdir=${ACADEMY_JOURNALD_DIR:-/etc/systemd/journald.conf.d} rotate=${ACADEMY_NGINX_LOGROTATE:-/etc/logrotate.d/nginx}
-  case $days in ''|*[!0-9]*) warn "ACADEMY_LOG_DAYS is not a number: logs left as they are" 2>&1; return 0 ;; esac
-  local want
-  want=$(printf '[Journal]\nMaxRetentionSec=%sday\nMaxFileSec=1day' "$days")
-  mkdir -p "$jdir"
-  if [ "$(cat "$jdir/academy-retention.conf" 2>/dev/null)" != "$want" ]; then
-    printf '%s\n' "$want" > "$jdir/academy-retention.conf"
-    systemctl restart systemd-journald 9>&- >/dev/null 2>&1 || warn "journald did not restart: it keeps $days days from its next start" 2>&1
-  fi
-  echo "journal: $days days"
-  if [ -f "$rotate" ]; then
-    sed -i -E "s/^([[:space:]]*)(weekly|monthly|yearly)[[:space:]]*$/\1daily/; s/^([[:space:]]*)rotate[[:space:]]+[0-9]+/\1rotate $days/; s/^([[:space:]]*)maxage[[:space:]]+[0-9]+/\1maxage $days/" "$rotate"
-    # What the file doesn't say yet goes right after its first opening brace.
-    local add
-    for add in daily "rotate $days" "maxage $days"; do
-      grep -qE "^[[:space:]]*${add%% *}([[:space:]]|$)" "$rotate" || sed -i -E "0,/\{[[:space:]]*$/s//{\n    $add/" "$rotate"
-    done
-    echo "nginx logs: daily, $days kept ($rotate)"
-  elif command -v nginx >/dev/null; then
-    warn "$rotate is missing: nginx's logs are not rotated by the deploy" 2>&1
-  fi
-}
-
 # The server's clock from official time sources (the portal's ADR 0300): PTB, BEV and METAS in chrony, next to the
 # sources it has, while deploy/time.conf says OFFICIAL_TIME=on (deploy/install-time.sh). ACADEMY_OFFICIAL_TIME in
 # the deploy settings (deploy.env: on or off) wins over the file, which is tracked and so can't be changed on a

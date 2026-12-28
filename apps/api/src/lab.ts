@@ -26,6 +26,7 @@ import { securityBuildRoutes } from "./lab-security-builds.js";
 import { labNodeLiveRoutes, withImages, withPoolImages } from "./lab-node-live.js";
 import { organisationLabImageRoutes } from "./organisation-lab-images.js";
 import { planInForceSql } from "./time/customer.js";
+import { warnIgnored } from "./ignored.js";
 
 export { ChangeEnvironment, CreateEnvironment } from "./lab-environment-routes.js";
 
@@ -135,7 +136,14 @@ function registerPlaythroughs(app: FastifyInstance, ctx: LabContext) {
     const out = answer(await wait(sql, id, WAIT_MS));
     if (out.status === 202) return reply.code(202).send(out.body);
     const runId = String((out.body.job as { result: { playthroughId?: string } | null }).result?.playthroughId ?? "");
-    return reply.code(201).send({ ...out.body, playthrough: runId ? await run(runId).catch(() => null) : null });
+    return reply.code(201).send({
+      ...out.body,
+      playthrough: runId
+        ? await run(runId).catch(
+            warnIgnored("lab.playthrough", "a playthrough that can't be read is answered without it", null),
+          )
+        : null,
+    });
   });
 
   app.get<{ Params: { id: string } }>("/api/lab/playthroughs/:id", plays.read, async (req) => ({

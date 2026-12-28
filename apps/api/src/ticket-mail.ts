@@ -1,3 +1,4 @@
+// The ticket mails the console sends itself: the outbox's lines, rendered in the person's language and sent.
 import { randomBytes } from "node:crypto";
 import type { Config } from "./config.js";
 import type { Db, Sql } from "./db.js";
@@ -5,6 +6,7 @@ import { sendAsConsole, type Message } from "./mail-send.js";
 import { addressParts } from "./ticket-inbound.js";
 import { NEWS, TEXTS, type Lang, type Vars } from "./ticket-texts.js";
 import type { TicketQueue, TicketSide, TicketStatus } from "./ticket-types.js";
+import { warnIgnored } from "./ignored.js";
 
 /*
  * The ticket mails, sent by the console itself (its ADR 0004; before, the portal sent them, its ADR
@@ -173,7 +175,13 @@ export async function deliver(db: Db, config: Config, o: Outbox): Promise<number
     from support_tickets t left join tenants o on o.id = t.tenant_id where t.id = ${o.ticketId}`;
   // The ticket is gone (erased, merged away and swept): nothing to tell.
   if (!t) return 0;
-  const domain = await replyDomain(sql).catch(() => null);
+  const domain = await replyDomain(sql).catch(
+    warnIgnored(
+      "tickets.reply-domain",
+      "a ticket mail goes without its reply address when the settings can't be read",
+      null,
+    ),
+  );
   const topic = `#${t.number} ${t.subject}`;
   const organisation = t.tenantName ?? config.mail.siteName;
   const toReporter = o.kind === "ticket_update";
@@ -199,7 +207,12 @@ export async function deliver(db: Db, config: Config, o: Outbox): Promise<number
       replyable: !!replyTo,
       site: config.mail.siteName,
     });
-    await sendAsConsole(sql, config.mailKey, { ...mail, ...(replyTo ? { replyTo } : {}) });
+    await sendAsConsole(sql, config.mailKey, {
+      ...mail,
+      ...(replyTo ? { replyTo } : {}),
+      kind: o.kind,
+      tenantId: t.tenantId,
+    });
     sent += 1;
   }
   return sent;

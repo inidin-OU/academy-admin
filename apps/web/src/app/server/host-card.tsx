@@ -1,11 +1,12 @@
 "use client";
 
-/** One server's card on the "now" tab: its facts, whether it answers, its measures, data folders, certificates, updates and services. */
+/** One server's card on the "now" tab: its facts, whether it answers, its measures, data folders, certificates, updates, logs and services. */
 import { Fold } from "@/components/fold";
 import { More } from "@/components/parts";
 import { bytes, card, number, quiet, when } from "@/components/shell";
 import { t, type MessageKey } from "@/lib/i18n";
 import { HostCerts } from "./host-certs";
+import { HostLogs } from "./host-logs";
 import { HostUpdates } from "./host-updates";
 import { Chip, Meter } from "./meter";
 import { percent, show, type Host, type Metric } from "./model";
@@ -94,6 +95,7 @@ export function HostCard({
       {h.dataFolders.length > 0 && <DataFolders folders={h.dataFolders} />}
       <HostCerts h={h} />
       <HostUpdates h={h} />
+      <HostLogs h={h} />
       <HostTail h={h} />
     </li>
   );

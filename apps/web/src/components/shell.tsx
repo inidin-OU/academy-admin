@@ -142,8 +142,17 @@ export function Shell({ children }: { children: ReactNode }) {
     setFlyout(null);
   }, [path]);
 
+  // A sign-out the API didn't confirm leaves the session alive: the page says so and stays (the console's ADR 0049).
+  // An answer of 401 means the session had ended already.
   async function signOut() {
-    await api("/auth/logout", {}).catch(() => {});
+    try {
+      await api("/auth/logout", {});
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401)) {
+        window.alert(t("shell.signOutFailed"));
+        return;
+      }
+    }
     router.replace("/login");
   }
 

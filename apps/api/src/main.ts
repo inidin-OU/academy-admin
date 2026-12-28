@@ -23,6 +23,7 @@ import { startSecurityWatch, watchDeps } from "./security-watch.js";
 import { startSecurityBuildChecks } from "./security-build-check.js";
 import { checkClock } from "./time/start-check.js";
 import { platformTimeZone } from "./time/platform-zone.js";
+import { setIgnoredLog } from "./ignored.js";
 
 const config = loadConfig();
 if (config.singleRole) {
@@ -59,6 +60,8 @@ if (resealed === "waiting")
     "the mail settings wait to be sealed again: MAIL_SETTINGS_KEY or CONSOLE_KMS_KEY is missing, so nothing can send",
   );
 const app = await buildApp(config, db);
+// The failures the code ignores on purpose say so in the API's log, once per ten minutes and kind (ignored.ts).
+setIgnoredLog(app.log);
 await app.listen({ host: config.host, port: config.port });
 // The platform's legal texts from Termly, looked at once a day (the portal's ADR 0275).
 const stopLegalTexts = startLegalTextRefresh(db.core, config.termlyUrl, app.log);

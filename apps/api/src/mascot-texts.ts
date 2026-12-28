@@ -1,6 +1,3 @@
-import { z } from "zod";
-import { deeplSource, deeplTarget } from "./content-languages.js";
-
 /*
  * The mascot's texts per language (the portal's ADR 0376): the text about the figure and each
  * slot's alt texts are written in a reference language and filled into the others by DeepL or by
@@ -9,6 +6,10 @@ import { deeplSource, deeplTarget } from "./content-languages.js";
  * made from, so a text the reference has moved on from shows as outdated. The portal reads only the
  * texts; a manifest without an origin is read as before.
  */
+
+import { z } from "zod";
+import { deeplSource, deeplTarget } from "./content-languages.js";
+import { unreadBody } from "./ignored.js";
 
 const Language = z.string().regex(/^[a-z]{2}$/, "a two-letter language");
 const Fingerprint = z.string().regex(/^[0-9a-f]{8}$/, "a fingerprint of eight hex digits");
@@ -144,7 +145,9 @@ export async function translateText(
         throw new TranslateError(`DeepL can't be reached: ${(err as Error).message}`.slice(0, 300));
       }
       if (!res.ok) throw new TranslateError(`DeepL answered ${res.status}`);
-      const answer = (await res.json().catch(() => null)) as { translations?: { text?: unknown }[] } | null;
+      const answer = (await res.json().catch(unreadBody("mascot.deepl", null))) as {
+        translations?: { text?: unknown }[];
+      } | null;
       const translated = answer?.translations?.[0]?.text;
       if (typeof translated !== "string" || answer?.translations?.length !== 1)
         throw new TranslateError("DeepL's answer doesn't match the request");

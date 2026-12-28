@@ -7,6 +7,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { AuthError } from "../auth.js";
 import { isPrivateAddress } from "../ai-providers.js";
+import { debugIgnored } from "../ignored.js";
 
 const PEM_CERT = /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g;
 /** What C2PA accepts as the signer's extended key usage (C2PA 2.x, trust model). */
@@ -54,7 +55,11 @@ export async function outbound(value: string, what: string, plainHttp = false): 
   if (isIP(host)) {
     if (isPrivateAddress(host)) throw own();
   } else {
-    const addresses = (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
+    const addresses = (
+      await lookup(host, { all: true }).catch(
+        debugIgnored("content-credentials.lookup", "a name that can't be resolved can't be called either", []),
+      )
+    ).map((a) => a.address);
     if (addresses.some(isPrivateAddress)) throw own();
   }
   return url.toString().replace(/\/$/, "");

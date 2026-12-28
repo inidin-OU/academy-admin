@@ -2,6 +2,7 @@
  * How every provider is called: the error, the one request function with its timeout and no redirects,
  * and the scrubbing that keeps a key out of every message. Shared by the provider files.
  */
+import { unreadBody } from "../ignored.js";
 
 /** A provider's error answer. `status` 0: it could not be reached. The message never holds a key. */
 export class PaymentError extends Error {
@@ -52,7 +53,7 @@ export async function send(
       scrub(`${provider} could not be reached: ${err instanceof Error ? err.message : String(err)}`, secrets),
     );
   }
-  const raw = await res.text().catch(() => "");
+  const raw = await res.text().catch(unreadBody("payments.provider", ""));
   let json: Obj = {};
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : {};

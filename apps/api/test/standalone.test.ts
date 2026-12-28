@@ -143,8 +143,10 @@ describe("the console without a portal", () => {
     // (migration 0032, the portal's ADR 0493); the environments' catalogue and its templates (migration 0033); the
     // inventory of servers and lab images (migration 0036, ADR 0012); the lab image versions nodes keep for running
     // courses (migration 0038, ADR 0014); the AI chains' total outages (migration 0041, the portal's ADR 0547) and
-    // their alarm (migration 0042, ADR 0023); the lab images' security builds (migration 0046, ADR 0028).
-    expect(t!.n).toBe(87);
+    // their alarm (migration 0042, ADR 0023); the lab images' security builds (migration 0046, ADR 0028);
+    // the platform's errors and events (migration 0054, ADR 0049: kinds, samples and organisations); the mail log
+    // (migration 0055, ADR 0050).
+    expect(t!.n).toBe(91);
     // None of the operator's tables is left in the portal's schema (which isn't there).
     const [left] = await db.core<{ n: number }[]>`select count(*)::int as n from pg_tables where schemaname = 'public'`;
     expect(left!.n).toBe(0);
@@ -240,11 +242,12 @@ describe("the console without a portal", () => {
       const [r] = await db.core.unsafe<{ n: number }[]>(`select count(*)::int as n from platform.${table}`);
       expect(r!.n, table).toBe(1);
     }
-    // The price list of the paid features and the retention plan come with the console's migration.
+    // The price list of the paid features and the retention plan come with the console's migration (with the error
+    // events' row of migration 0054 and the mail log's of migration 0055).
     const [features] = await db.core<{ n: number }[]>`select count(*)::int as n from platform.course_features`;
     expect(features!.n).toBe(3);
     const [plan] = await db.core<{ n: number }[]>`select count(*)::int as n from platform.platform_retention_plan`;
-    expect(plan!.n).toBe(9);
+    expect(plan!.n).toBe(11);
   });
 
   it("sets up the platform's AI providers, knowledge providers and live approvals with no portal, in platform", async () => {

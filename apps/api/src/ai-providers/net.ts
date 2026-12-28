@@ -9,6 +9,7 @@ import { AuthError } from "../auth.js";
 import { VENDOR_NAMES, type AiVendor } from "../ai-catalog.js";
 import { ProviderError, providerCode } from "../web-search.js";
 import { thirdPartyTls } from "../pq-tls.js";
+import { debugIgnored, unreadBody } from "../ignored.js";
 
 export interface AiUrls {
   anthropicUrl: string;
@@ -205,7 +206,13 @@ export async function checkServerEndpoint(raw: string, production: boolean): Pro
     throw new AuthError(400, "llm_endpoint_insecure", "the address must start with https://");
   if (production) {
     const host = url.hostname.replace(/^\[|\]$/g, "");
-    const addresses = isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
+    const addresses = isIP(host)
+      ? [host]
+      : (
+          await lookup(host, { all: true }).catch(
+            debugIgnored("ai.endpoint-lookup", "a name that can't be resolved is refused as unreachable", []),
+          )
+        ).map((a) => a.address);
     if (!addresses.length)
       throw new AuthError(400, "llm_endpoint_unreachable", "the server's name could not be resolved");
     if (addresses.some(isPrivateAddress))
@@ -251,7 +258,7 @@ export const nameOf = (urls: AiUrls, c: { vendor: AiVendor; endpoint: string | n
 
 /** A failed answer as an error naming the provider and status (the portal's sse.ts providerError). */
 export async function answerError(provider: string, res: Response): Promise<Error> {
-  const body = await res.text().catch(() => "");
+  const body = await res.text().catch(unreadBody("ai.provider", ""));
   let message = body.slice(0, 500);
   try {
     const parsed = JSON.parse(body) as { error?: { message?: string } | string; message?: string };

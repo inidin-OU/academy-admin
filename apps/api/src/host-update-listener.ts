@@ -10,6 +10,9 @@
  *   GET  /host-update/client-ca           the console's probe client certificates: the current one and, while it
  *                                         rotates, the next one (ADR 0031); the probe trusts them, the helper pins them
  *   POST /host-update/next-cert           the probe's next certificate when it takes a new key (ADR 0031)
+ *   POST /host-update/events              the server's shipper: its journal's warnings and errors, lines of the
+ *                                         common format (ADR 0049, ADR 0052; ops-events-shipped.ts), with its
+ *                                         counts in x-academy-dropped and x-academy-queued
  *
  * The pins are by key (server-probes/pins.ts): a probe that renewed its certificate with the same key still counts.
  * The console's own certificate rotates too: the port reads it again when its files changed (every ten minutes).
@@ -17,12 +20,13 @@
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { createServer, type Server } from "node:https";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from "node:http";
 import type { TLSSocket } from "node:tls";
 import type { Db } from "./db.js";
 import { checkGroup, serverTls } from "./pq-tls.js";
 import { nextOrder, orderText, parseResult, recordResult } from "./host-update-orders.js";
 import { announceNextKey, peerId, pinMatches, probePin } from "./server-probes/pins.js";
+import { recordShipped, shipperState } from "./ops-events-shipped.js";
 
 /** The largest answer a helper may send (its output is cut at 48 KiB). */
 const MAX_BODY = 256 * 1024;
@@ -73,6 +77,30 @@ function readBody(req: IncomingMessage): Promise<string | null> {
   });
 }
 
+/** The routes that take a body (its size already checked): the answer's status and text. */
+async function posted(
+  db: Db,
+  address: string,
+  path: string,
+  body: string,
+  headers: IncomingHttpHeaders = {},
+): Promise<[number, string]> {
+  if (path === "/host-update/next-cert") {
+    const refused = await announceNextKey(db, address, body);
+    return refused ? [400, `${refused}\n`] : [204, ""];
+  }
+  if (path === "/host-update/events") {
+    const shipped = await recordShipped(db, address, body, shipperState(headers));
+    if (!shipped) return [413, "too many lines: at most 500 at once\n"];
+    return [200, `kinds ${shipped.kinds} kept ${shipped.kept} skipped ${shipped.skipped}\n`];
+  }
+  const m = /^\/host-update\/orders\/([0-9a-f-]{36})\/result$/.exec(path);
+  if (!m) return [404, ""];
+  const result = parseResult(body);
+  if (!result || result.id !== m[1]) return [400, "not a result\n"];
+  return (await recordResult(db, address, result)) ? [204, ""] : [409, "no such order open for this server\n"];
+}
+
 /** One request of a helper: who it is first, then the routes; anything else is 404. */
 export async function handle(
   db: Db,
@@ -94,23 +122,15 @@ export async function handle(
     await db.admin`update admin.server_probe_pins set client_ca_sha256 = ${sha}, client_ca_at = now() where address = ${address}`;
     return send(200, pem);
   }
-  if (req.method === "POST" && url.pathname === "/host-update/next-cert") {
-    const body = await readBody(req);
-    if (body === null) return send(413, "too large\n");
-    const refused = await announceNextKey(db, address, body);
-    return refused ? send(400, `${refused}\n`) : send(204);
-  }
   if (req.method === "GET" && url.pathname === "/host-update/order") {
     const order = await nextOrder(db, address);
     return order ? send(200, orderText(order)) : send(204);
   }
-  const m = /^\/host-update\/orders\/([0-9a-f-]{36})\/result$/.exec(url.pathname);
-  if (req.method === "POST" && m) {
+  if (req.method === "POST") {
     const body = await readBody(req);
     if (body === null) return send(413, "too large\n");
-    const result = parseResult(body);
-    if (!result || result.id !== m[1]) return send(400, "not a result\n");
-    return (await recordResult(db, address, result)) ? send(204) : send(409, "no such order open for this server\n");
+    const [status, text] = await posted(db, address, url.pathname, body, req.headers);
+    return send(status, text);
   }
   send(404);
 }

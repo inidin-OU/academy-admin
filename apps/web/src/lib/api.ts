@@ -1,3 +1,5 @@
+// The web's calls of the console's API: JSON in and out, the session cookie along, an answer other than 2xx as ApiError.
+
 /** The console's API is /api on its own host: the session cookie goes along, nothing else is needed. */
 export class ApiError extends Error {
   /** `detail`: the API's own message, e.g. what a provider answered. */
@@ -31,6 +33,7 @@ export async function api<T>(
   } catch {
     throw new ApiError(0, "network");
   }
+  // swallow-ok: an answer without a JSON body; its status says what failed
   const data = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
   if (!res.ok)
     throw new ApiError(res.status, data?.error ?? "error", typeof data?.message === "string" ? data.message : null);
@@ -101,6 +104,7 @@ export async function uploadKitFile(
   } catch {
     throw new ApiError(0, "network");
   }
+  // swallow-ok: an answer without a JSON body; its status says what failed
   const data = (await res.json().catch(() => null)) as { error?: string; message?: string; job?: unknown } | null;
   if (!res.ok)
     throw new ApiError(res.status, data?.error ?? "error", typeof data?.message === "string" ? data.message : null);

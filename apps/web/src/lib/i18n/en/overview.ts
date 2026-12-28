@@ -193,6 +193,8 @@ export const overviewTexts = {
     platformLog: "Platform log",
     jobsLog: "Platform jobs",
     aiOutages: "AI outages",
+    opsEvents: "Errors and events",
+    mailLog: "Mail log",
     organisations: "Organisations",
     operator: "Operator",
     mascot: "Mascot",

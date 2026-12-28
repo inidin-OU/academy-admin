@@ -15,6 +15,7 @@ import type { Db } from "./db.js";
 import { guard } from "./guard.js";
 import { checkLabDrained, labNodeAt } from "./host-update-lab.js";
 import { createOrder, ordersOf, OrderError, type HostUpdateOrder } from "./host-update-orders.js";
+import { missingTableIgnored } from "./ignored.js";
 
 /** A helper that asked within this long counts as listening. */
 const LISTENING_MS = 5 * 60_000;
@@ -33,7 +34,9 @@ const Send = z.discriminatedUnion("action", [
 async function maintenanceLocked(db: Db): Promise<boolean> {
   const rows = await db.core`
     select 1 from maintenance_windows where cancelled_at is null and ended_at is null
-      and least(locked_at, case when announced_at is not null then starts_at end) <= now() limit 1`.catch(() => []);
+      and least(locked_at, case when announced_at is not null then starts_at end) <= now() limit 1`.catch(
+    missingTableIgnored("host-update.maintenance", "a maintenance window that can't be read counts as not locked", []),
+  );
   return rows.length > 0;
 }
 

@@ -6,7 +6,9 @@ import { competencyRows } from "./graph.js";
 import { moduleRows } from "./module-templates.js";
 import { projectSummary, templateRows } from "./project-templates.js";
 import { labEnvironment, topicOf, topicSummary } from "./topics.js";
+import { warnIgnored } from "../ignored.js";
 
+/** One topic as its page shows it: the summary, its competencies, blocks, modules, projects and lab environment. */
 export async function topicView(sql: Sql, id: string) {
   const topic = await topicOf(sql, id);
   const competencies = await competencyRows(sql, id);
@@ -36,7 +38,11 @@ export async function topicView(sql: Sql, id: string) {
     ...topicSummary(topic),
     description: topic.description,
     sourcesOnly: topic.sourcesOnly,
-    labEnvironment: topic.labEnvironmentId ? await labEnvironment(sql, topic.labEnvironmentId).catch(() => null) : null,
+    labEnvironment: topic.labEnvironmentId
+      ? await labEnvironment(sql, topic.labEnvironmentId).catch(
+          warnIgnored("kits.lab-environment", "a topic's lab environment can't be read: it shows none", null),
+        )
+      : null,
     plan: topic.plan,
     competencyList: competencies.map((c) => ({
       ...c,

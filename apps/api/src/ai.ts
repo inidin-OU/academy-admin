@@ -49,6 +49,7 @@ import { CreateConnection, IdParams, UpdateConnection, type RolePrice } from "./
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
 import type { z } from "zod";
+import { warnIgnored } from "./ignored.js";
 
 export {
   ApplyListPrice,
@@ -84,9 +85,11 @@ function checksOf(ctx: AiBase): CheckAll {
     if (!voice && (c.vendor === "compatible" || speechOnly(c.vendor)))
       throw bad("voice: choose the voice it reads with");
     if (c.vendor === "mistral" && voice && mistralReadsNewerVoices(model) === false) {
-      const newer = (await listVoices(caller, s).catch(() => null))?.voices.find(
-        (v) => v.id === voice && !v.moods?.length,
-      );
+      const newer = (
+        await listVoices(caller, s).catch(
+          warnIgnored("ai.voice-list", "Mistral's voice list can't be read: the voice is checked without it", null),
+        )
+      )?.voices.find((v) => v.id === voice && !v.moods?.length);
       if (newer)
         throw new AuthError(
           400,
