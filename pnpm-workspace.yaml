@@ -23,3 +23,7 @@ minimumReleaseAge: 10080
 # (from mailparser) still asks for htmlparser2 10 with domutils 3. Goes once html-to-text takes htmlparser2 12.
 overrides:
   domutils: ^4.1.0
+  # GHSA-g7r4-m6w7-qqqr: tsup 8 asks for esbuild 0.27.
+  tsup>esbuild: ^0.28.1
+  # GHSA-rfgr-cjwv-66j6: fastify takes any semver 7, so the lock would keep an old one.
+  semver@7: ^7.8.6
