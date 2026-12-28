@@ -225,6 +225,8 @@ export const errorsTexts = {
     security_watch_running:
       "A security check is running already. Its result shows here when it is done; try again after it.",
     security_watch_failed: "The security check failed. The reason is on the page under the last check.",
+    lab_registry_failed: "The registry of a base gave no answer, so no version was made. Try again in a while.",
+    lab_security_build_unbuilt: "No node has reported a build of that version yet.",
     lab_bases_running: "A look at the bases is running already. Its result shows here when it is done.",
     lab_base_offer_stale:
       "The image's newest version no longer builds on that base: the offer is out of date. Look again for the current ones.",

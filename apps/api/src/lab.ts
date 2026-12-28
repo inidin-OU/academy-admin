@@ -22,6 +22,7 @@ import { labNodeRoutes, NODE_FRESH_SECONDS, sandboxView, type NodeSandbox } from
 import { labCatalogRoutes } from "./lab-catalog-routes.js";
 import { labImageRoutes } from "./lab-images.js";
 import { baseOfferRoutes } from "./lab-base-offers.js";
+import { securityBuildRoutes } from "./lab-security-builds.js";
 import { labNodeLiveRoutes, withImages, withPoolImages } from "./lab-node-live.js";
 import { organisationLabImageRoutes } from "./organisation-lab-images.js";
 import { planInForceSql } from "./time/customer.js";
@@ -80,6 +81,7 @@ export function labRoutes(app: FastifyInstance, db: Db, config: Config) {
   // The image builder (the portal's ADR 0493): the only way images reach the nodes.
   labImageRoutes(app, db, config);
   baseOfferRoutes(app, db, config);
+  securityBuildRoutes(app, db, config);
   labCatalogRoutes(app, db, config);
   organisationLabImageRoutes(app, db, config);
 }

@@ -143,8 +143,8 @@ describe("the console without a portal", () => {
     // (migration 0032, the portal's ADR 0493); the environments' catalogue and its templates (migration 0033); the
     // inventory of servers and lab images (migration 0036, ADR 0012); the lab image versions nodes keep for running
     // courses (migration 0038, ADR 0014); the AI chains' total outages (migration 0041, the portal's ADR 0547) and
-    // their alarm (migration 0042, ADR 0023).
-    expect(t!.n).toBe(86);
+    // their alarm (migration 0042, ADR 0023); the lab images' security builds (migration 0046, ADR 0028).
+    expect(t!.n).toBe(87);
     // None of the operator's tables is left in the portal's schema (which isn't there).
     const [left] = await db.core<{ n: number }[]>`select count(*)::int as n from pg_tables where schemaname = 'public'`;
     expect(left!.n).toBe(0);

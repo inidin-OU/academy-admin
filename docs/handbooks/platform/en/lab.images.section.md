@@ -157,6 +157,31 @@ GitHub's, Microsoft's and Quay's registries. There is no mail; the offer waits h
   version (see [Running courses tab](/lab/images#running-courses-tab)).
 - "Every image builds on its base's newest build." when there is nothing to take.
 
+### Security builds
+
+When the security watch has a finding in a platform image (an old package in it), bring the image up to date
+with **Build security state** (ADR 0028). It is on the image (open it under **Images**, section **Security
+builds**) and on each of the image's open findings under [Security](/security).
+
+- **Build security state** makes a new version with the recipe of the image's newest version. Each base its
+  `FROM` line pins by digest moves to the newest build under the same tag now: the week **Newer bases** waits
+  does not apply here. Ask yourself whether the newest build is trustworthy; it can be a day old.
+- The nodes that have the image build it **beside** the version they run, **without docker's cache**, so the
+  recipe's `apt-get` and `pip` steps fetch today's packages. Nothing is taken on: new courses keep the version
+  the nodes run. The card shows per node "waits to build", "building", "built, not taken on" or "build failed". The
+  node's list also shows the build under **Kept for running courses**, with **Build again** when it failed.
+- As soon as a node reports the build, the security watch checks it at once (not at the next daily run): per
+  finding the image had open, **fixed** or "not fixed (still …)", and how many other findings the new version
+  has. **Check now** checks again (for example after a failed check, shown in red).
+- **Take on all nodes** chooses the new version on every node of the image, as choosing it for one node does
+  (see [Put an image on a node](/lab/images#put-an-image-on-a-node)). It asks first. From then on new courses
+  start on it.
+- Running courses stay on their version until you move them yourself under
+  [Running courses tab](/lab/images#running-courses-tab); their trainers get a notification then.
+- Building, taking on and moving are three clicks of their own: nothing follows from a finding or a timer.
+  On a finding, **Open in Lab → Images** leads to the image's card. Organisations' administrators have the same
+  button for their own images in the portal (Manage → Lab images).
+
 ### Running courses tab
 
 A course keeps the image version it started with until it ends (ADR 0014). An environment's image

@@ -27,7 +27,7 @@ import {
   type Target,
   type Vuln,
 } from "./security-osv.js";
-import { json, OSV, places, type Fetcher, type Finding } from "./security-places.js";
+import { json, OSV, places, type Fetcher, type Finding, type Place } from "./security-places.js";
 
 export type { Fetcher, Finding } from "./security-places.js";
 
@@ -92,12 +92,20 @@ async function records(fetch: Fetcher, ids: string[]): Promise<Map<string, Vuln>
   return out;
 }
 
-/** What the advisories and Node's releases say about every place. */
-export async function findings(
-  db: Db,
+/** What the advisories and Node's releases say about every place, and the servers' own Debian packages. */
+export async function findings(db: Db, fetch: Fetcher) {
+  const own = await findingsIn(await places(db), fetch);
+  // The servers' own Debian packages: the advisories the updates apt offers fix (ADR 0027).
+  const hosts = await hostFindings(db, fetch);
+  const list = [...own.list, ...hosts.list];
+  return { list, packages: own.packages + hosts.packages, advisories: own.advisories + hosts.advisories };
+}
+
+/** What they say about the given places only: a security build's version checked at once (ADR 0028). */
+export async function findingsIn(
+  all: Place[],
   fetch: Fetcher,
 ): Promise<{ list: Finding[]; packages: number; advisories: number }> {
-  const all = await places(db);
   const wanted = new Map<string, Target>();
   const perPlace = all.map((p) => {
     const release = debianRelease(p.items);
@@ -152,10 +160,7 @@ export async function findings(
         });
     }
   }
-  // The servers' own Debian packages: the advisories the updates apt offers fix (ADR 0027).
-  const hosts = await hostFindings(db, fetch);
-  list.push(...hosts.list);
-  return { list, packages: wanted.size + hosts.packages, advisories: unique.length + hosts.advisories };
+  return { list, packages: wanted.size, advisories: unique.length };
 }
 
 const line = (f: {

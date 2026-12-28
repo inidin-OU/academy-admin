@@ -1,6 +1,6 @@
 "use client";
 
-// The security page: the security watch's findings, open and closed, each with the way to its update.
+// The security page: the security watch's findings, open and closed, each with the way to its update or a security build.
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -9,6 +9,7 @@ import { Count, More } from "@/components/parts";
 import { Alert, button, card, field, heading, quiet, Shell, Title, useData, useMay, when } from "@/components/shell";
 import { api } from "@/lib/api";
 import { t, type MessageKey } from "@/lib/i18n";
+import { FindingBuild, useFindingBuilds } from "./finding-build";
 
 /*
  * The security watch (ADR 0013): what the daily check of the installed packages against the known advisories
@@ -71,6 +72,7 @@ export default function SecurityPage() {
 function SecurityBody() {
   const { data, error, busy, act } = useData(load);
   const write = useMay("security");
+  const builds = useFindingBuilds();
   if (!data)
     return (
       <>
@@ -93,7 +95,7 @@ function SecurityBody() {
         {open.length === 0 ? (
           <p className="text-sm text-slate-500">{t("security.noneOpen")}</p>
         ) : (
-          <Findings list={open} />
+          <Findings list={open} builds={builds} />
         )}
       </section>
       {resolved.length > 0 && (
@@ -130,7 +132,8 @@ function State({ watch, busy, write, run }: { watch: Watch; busy: boolean; write
   );
 }
 
-function Findings({ list }: { list: Finding[] }) {
+/** The findings; an open one of a platform lab image also offers its security state (ADR 0028). */
+function Findings({ list, builds }: { list: Finding[]; builds?: ReturnType<typeof useFindingBuilds> }) {
   return (
     <ul className="space-y-2">
       {list.map((f) => (
@@ -175,6 +178,7 @@ function Findings({ list }: { list: Finding[] }) {
                 {f.resolvedAt && ` · ${t("security.resolvedAt", { at: when(f.resolvedAt) })}`}
               </dd>
               <FixLink finding={f} />
+              {builds && f.scope === "lab" && <FindingBuild finding={f} builds={builds} />}
             </dl>
           </Fold>
         </li>

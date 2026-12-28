@@ -1,3 +1,5 @@
+// The console's own schema `platform` in the rights of its core role, apart from core-grants.ts for its size.
+
 import type { Right } from "./core-grants.js";
 
 /*
@@ -114,6 +116,9 @@ export const PLATFORM = new Set([
   // What is installed where (the console's migration 0036, ADR 0012).
   "server_inventory",
   "lab_image_packages",
+  // A lab image's security builds and their checks (the console's migration 0046, ADR 0028): the console's, the
+  // portal adds an organisation's own.
+  "lab_security_builds",
   // The ticket system (the console's ADR 0004): moved from the portal by deploy/db/platform-move.sql.
   "support_tickets",
   "support_ticket_messages",
