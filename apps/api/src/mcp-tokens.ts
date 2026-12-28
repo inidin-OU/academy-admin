@@ -29,6 +29,13 @@ export interface TokenCaller {
   readOnly: boolean;
 }
 
+/**
+ * When a token made at this moment ends, as SQL. The table takes at most 90 calendar days in the session's zone, which are
+ * an hour short of 90 times 24 hours once the clocks go forward in between: the earlier of the two counts.
+ */
+export const tokenEnd = (sql: Sql, days: number, from: Date | postgres.Fragment = sql`now()`) =>
+  sql`least(${from}::timestamptz + ${days * 24} * interval '1 hour', ${from}::timestamptz + ${days} * interval '1 day')`;
+
 const hash = (token: string) => createHash("sha256").update(token).digest();
 
 /** Do these roles act anywhere (reviewers decide on topic kits)? Someone who only reads (an auditor) only ever gets read tokens. */
@@ -139,7 +146,7 @@ export function mcpTokenRoutes(app: FastifyInstance, db: Db, config: Config, rou
     const secret = `${TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
     const [created] = await sql<{ id: string }[]>`
       insert into admin.mcp_tokens (staff_id, name, token_hash, prefix, scope, expires_at)
-      values (${me.id}, ${body.name}, ${hash(secret)}, ${secret.slice(0, TOKEN_PREFIX.length + 6)}, ${body.scope}, ${new Date(Date.now() + body.days * 86_400_000)})
+      values (${me.id}, ${body.name}, ${hash(secret)}, ${secret.slice(0, TOKEN_PREFIX.length + 6)}, ${body.scope}, ${tokenEnd(sql, body.days)})
       returning id`;
     await auth.audit(
       me.id,
